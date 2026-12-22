@@ -248,8 +248,14 @@ export function GrandMosque({
       {/* Monumental Instanced White Marble Pillars (Interior + Courtyard) */}
       <Pillars />
 
-      {/* Overhead Structural Arcade Beams Connecting Interior Pillar Rows */}
-      <ArcadeBeams />
+      {/* Overhead Pointed-Arch Colonnades Connecting Interior Pillar Rows */}
+      <ArcadeArches />
+
+      {/* Minimalist Suspended Halo Chandelier beneath the Central White Dome */}
+      <DomeChandelier />
+
+      {/* Serene White Marble Reflecting Pool in the Outer Courtyard */}
+      <CourtyardReflectingPool />
 
       {/* Sculpted White Mihrab (Imam Niche) & Stepped Marble Minbar at Qibla Wall */}
       <MihrabAndMinbar />
@@ -367,19 +373,50 @@ function Pillars() {
   );
 }
 
-/** Longitudinal white arcade beams tying the interior marble pillar rows together. */
-function ArcadeBeams() {
+/**
+ * Authentic pointed-arch spandrels spanning every 8 m bay between adjacent
+ * interior marble pillars, replacing plain rectangular beams.
+ */
+function ArcadeArches() {
   const xs = [-18, -10, 10, 18];
-  const depth = MOSQUE.facadeZ - MOSQUE.northZ;
-  const centerZ = (MOSQUE.northZ + MOSQUE.facadeZ) / 2;
+  const bayCentersZ = [-14, -6, 2, 10];
+
+  // 8 m wide spandrel block (height 3.6 m, Y from 8.4 m to 12 m) with pointed-arch cutout
+  const spandrelShape = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-4, 0);
+    s.lineTo(4, 0);
+    s.lineTo(4, 3.6);
+    s.lineTo(-4, 3.6);
+    s.closePath();
+
+    const archHole = new THREE.Path();
+    archHole.moveTo(-3.35, 0);
+    archHole.lineTo(-3.35, 0.35);
+    archHole.quadraticCurveTo(-3.35, 2.35, 0, 2.85);
+    archHole.quadraticCurveTo(3.35, 2.35, 3.35, 0.35);
+    archHole.lineTo(3.35, 0);
+    archHole.closePath();
+    s.holes.push(archHole);
+    return s;
+  }, []);
+
   return (
     <group>
-      {xs.map((x) => (
-        <mesh key={x} position={[x, MOSQUE.height - 0.85, centerZ]}>
-          <boxGeometry args={[0.9, 1.1, depth]} />
-          <meshStandardMaterial color={WHITE_STONE} roughness={0.85} />
-        </mesh>
-      ))}
+      {xs.map((x) =>
+        bayCentersZ.map((z) => (
+          <mesh
+            key={`${x}_${z}`}
+            position={[x - 0.38, MOSQUE.height - 3.6, z]}
+            rotation={[0, Math.PI / 2, 0]}
+          >
+            <extrudeGeometry
+              args={[spandrelShape, { depth: 0.76, bevelEnabled: false, curveSegments: 22 }]}
+            />
+            <meshStandardMaterial color={WHITE_STONE} roughness={0.82} />
+          </mesh>
+        )),
+      )}
       {/* Subtle interior aisle lights for realistic architectural depth */}
       {INTERIOR_PILLARS.filter((_, i) => i % 4 === 0).map(([x, z], idx) => (
         <pointLight
@@ -391,6 +428,85 @@ function ArcadeBeams() {
           color="#ffffff"
         />
       ))}
+    </group>
+  );
+}
+
+/** Minimalist concentric white halo chandelier suspended beneath the central dome. */
+function DomeChandelier() {
+  return (
+    <group position={[0, 7.6, MOSQUE.domeCenterZ]}>
+      {/* Upper halo ring */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.9, 0]}>
+        <torusGeometry args={[2.2, 0.055, 12, 64]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          emissive="#fffcf2"
+          emissiveIntensity={0.85}
+          roughness={0.2}
+        />
+      </mesh>
+      {/* Main lower halo ring */}
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[3.6, 0.075, 14, 72]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          emissive="#fffcf2"
+          emissiveIntensity={0.9}
+          roughness={0.2}
+        />
+      </mesh>
+      {/* 4 delicate suspension rods up to the dome */}
+      {[0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2].map((ang, i) => (
+        <mesh
+          key={i}
+          position={[Math.cos(ang) * 2.2, 4.6, Math.sin(ang) * 2.2]}
+        >
+          <cylinderGeometry args={[0.015, 0.015, 7.5, 6]} />
+          <meshStandardMaterial color="#d2d2cc" metalness={0.4} roughness={0.4} />
+        </mesh>
+      ))}
+      <pointLight position={[0, -0.4, 0]} intensity={24} distance={28} decay={1.2} color="#fffcf5" />
+    </group>
+  );
+}
+
+/** Serene white marble reflecting pool in the center of the Outer Courtyard (Sahn). */
+function CourtyardReflectingPool() {
+  const pool = MOSQUE.courtyardPool;
+  const w = pool.maxX - pool.minX;
+  const d = pool.maxZ - pool.minZ;
+  const cx = (pool.minX + pool.maxX) / 2;
+  const cz = (pool.minZ + pool.maxZ) / 2;
+
+  return (
+    <group position={[cx, 0, cz]}>
+      {/* Low minimalist white marble basin curb */}
+      <mesh position={[0, 0.16, -d / 2]}>
+        <boxGeometry args={[w + 0.4, 0.32, 0.4]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 0.16, d / 2]}>
+        <boxGeometry args={[w + 0.4, 0.32, 0.4]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.35} />
+      </mesh>
+      <mesh position={[-w / 2, 0.16, 0]}>
+        <boxGeometry args={[0.4, 0.32, d]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.35} />
+      </mesh>
+      <mesh position={[w / 2, 0.16, 0]}>
+        <boxGeometry args={[0.4, 0.32, d]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.35} />
+      </mesh>
+      {/* Calm reflective water surface */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.24, 0]}>
+        <planeGeometry args={[w - 0.1, d - 0.1]} />
+        <meshStandardMaterial
+          color="#dcebf4"
+          roughness={0.06}
+          metalness={0.28}
+        />
+      </mesh>
     </group>
   );
 }

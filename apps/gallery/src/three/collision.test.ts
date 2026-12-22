@@ -26,6 +26,11 @@ describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
     expect(next.z).toBeCloseTo(MOSQUE.northZ + BODY_RADIUS);
   });
 
+  it('keeps visitors out of the courtyard reflecting pool', () => {
+    const next = resolveMovement({ x: 0, z: 36 }, { x: 0, z: 31 });
+    expect(next.z).toBeGreaterThanOrEqual(MOSQUE.courtyardPool.maxZ + BODY_RADIUS - 0.01);
+  });
+
   it('spawns every landmark waypoint in valid walkable space', () => {
     for (const wp of HALL_LIST) {
       const [sx, , sz] = wp.spawn;

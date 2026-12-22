@@ -20,17 +20,22 @@ interface MuseumSceneProps {
   onSelectArtwork: (artwork: ArtworkV1) => void;
 }
 
-/** Curated wall positions around the continuous Grand Mosque interior walls. */
-const WALL_SLOTS: { pos: [number, number, number]; rotY: number }[] = [
+/** Curated wall positions around the continuous Grand Mosque interior & courtyard Riwaq walls. */
+export const WALL_SLOTS: { pos: [number, number, number]; rotY: number }[] = [
   // North Qibla wall flanking the Mihrab
   { pos: [-14, 3.2, MOSQUE.northZ + 0.55], rotY: 0 },
   { pos: [14, 3.2, MOSQUE.northZ + 0.55], rotY: 0 },
   // West colonnade gallery wall (facing East)
-  { pos: [-MOSQUE.halfW + 0.55, 3.2, -10], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.55, 3.2, 4], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.55, 3.2, -14], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.55, 3.2, -2], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.55, 3.2, 10], rotY: Math.PI / 2 },
   // East colonnade gallery wall (facing West)
-  { pos: [MOSQUE.halfW - 0.55, 3.2, -10], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.55, 3.2, 4], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.55, 3.2, -14], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.55, 3.2, -2], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.55, 3.2, 10], rotY: -Math.PI / 2 },
+  // Shaded Outer Courtyard Riwaq walls (West & East)
+  { pos: [-MOSQUE.halfW + 0.55, 3.0, 29], rotY: Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.55, 3.0, 29], rotY: -Math.PI / 2 },
 ];
 
 export function MuseumScene({
@@ -54,7 +59,7 @@ export function MuseumScene({
 
   return (
     <Canvas
-      style={{ width: '100%', height: '100%', display: 'block' }}
+      style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
       camera={{ fov: 58, near: 0.1, far: 180, position: initialWaypoint.spawn }}
       dpr={[1, 2]}
       gl={{

@@ -6,6 +6,7 @@ import {
   Home,
   Layers,
   Pause,
+  Sparkles,
   X,
   ArrowUp,
   ArrowDown,
@@ -22,6 +23,7 @@ interface HUDProps {
   onToggleGuidedTour: () => void;
   onSelectHall: (hallId: HallId) => void;
   onOpenDirectory: () => void;
+  onOpenStudio: () => void;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
 
@@ -41,6 +43,7 @@ export function HUD({
   onToggleGuidedTour,
   onSelectHall,
   onOpenDirectory,
+  onOpenStudio,
   onMobileInputChange,
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
@@ -103,6 +106,23 @@ export function HUD({
         </div>
 
         <div style={{ display: 'flex', gap: '0.45rem', pointerEvents: 'auto', flexWrap: 'wrap' }}>
+          <button
+            onClick={onOpenStudio}
+            style={{
+              ...glassPillStyle,
+              backgroundColor: '#1d1d1f',
+              color: '#ffffff',
+              padding: '0.5rem 0.95rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              fontSize: '0.82rem',
+              fontWeight: 500,
+            }}
+          >
+            <Sparkles size={14} /> Create
+          </button>
+
           <button
             onClick={onToggleGuidedTour}
             style={{

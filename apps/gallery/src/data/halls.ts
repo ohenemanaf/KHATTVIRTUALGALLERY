@@ -31,6 +31,8 @@ export const MOSQUE = {
   domeRadius: 11,
   domeCenterZ: -4,
   pillarRadius: 0.58,
+  /** Serene white marble reflecting pool in the center of the outer courtyard. */
+  courtyardPool: { minX: -4.2, maxX: 4.2, minZ: 27.5, maxZ: 33.5 },
   /** Open archways in the facade wall at Z = +18 that let visitors walk in/out. */
   portals: [
     { minX: -16.5, maxX: -11.5 },
@@ -91,8 +93,8 @@ export const HALLS: Record<HallId, HallDefinition> = {
     id: 'entrance',
     name: 'Outer Courtyard (Sahn)',
     arabicName: 'الصحن الخارجي',
-    subtitle: 'Sunlit white marble plaza & grand entrance arches',
-    spawn: [0, 1.75, 34],
+    subtitle: 'Sunlit white marble plaza, reflecting pool & grand arches',
+    spawn: [0, 1.75, 37.5],
     spawnYaw: 0,
   },
   typography: {

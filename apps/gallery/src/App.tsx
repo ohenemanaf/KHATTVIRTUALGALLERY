@@ -66,6 +66,29 @@ export function App() {
     setIsGuidedTour((v) => !v);
   }, []);
 
+  const handleOpenStudio = useCallback(() => {
+    setStudioInspiration({
+      designStyle: 'Geometric Interweaving',
+      weavingStyle: 'Octagonal Halo Braid',
+      palette: { background: '#12151c', arabicFill: '#d4af37', englishFill: '#f4f1ea', accent: '#167c80' },
+      sourceArtworkTitle: 'Khatt Studio',
+    });
+  }, []);
+
+  const handleExhibitArtwork = useCallback(async (newArtwork: ArtworkV1) => {
+    await artworkRepository.saveArtwork(newArtwork);
+    const updated = await artworkRepository.listArtworks();
+    setArtworks(updated);
+    setStudioInspiration(null);
+    // Smoothly walk visitor to the courtyard colonnade where the new artwork is hung
+    setIsGuidedTour(false);
+    setActiveHall('entrance');
+    setWalkGoal((prev) => ({
+      waypoints: [{ x: -18, z: 32, yaw: Math.PI / 2 }],
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }, []);
+
   useEffect(() => {
     artworkRepository.listArtworks().then(setArtworks);
   }, []);
@@ -88,6 +111,7 @@ export function App() {
           <CreationStudioModal
             inspiration={studioInspiration}
             onClose={() => setStudioInspiration(null)}
+            onExhibitArtwork={handleExhibitArtwork}
           />
         )}
       </>
@@ -115,6 +139,7 @@ export function App() {
         onToggleGuidedTour={handleToggleGuidedTour}
         onSelectHall={handleSelectHall}
         onOpenDirectory={() => setShowDirectory(true)}
+        onOpenStudio={handleOpenStudio}
         onMobileInputChange={setMobileInput}
       />
 
@@ -142,6 +167,7 @@ export function App() {
         <CreationStudioModal
           inspiration={studioInspiration}
           onClose={() => setStudioInspiration(null)}
+          onExhibitArtwork={handleExhibitArtwork}
         />
       )}
     </main>

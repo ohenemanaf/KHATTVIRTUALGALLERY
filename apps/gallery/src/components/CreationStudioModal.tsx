@@ -1,21 +1,170 @@
-import { useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
-import type { StudioInspiration } from '../contracts/artwork';
+import { useMemo, useState } from 'react';
+import { Download, Frame, Sparkles, X } from 'lucide-react';
+import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
 
 interface CreationStudioModalProps {
   inspiration: StudioInspiration;
   onClose: () => void;
+  onExhibitArtwork: (artwork: ArtworkV1) => void;
+}
+
+const PALETTE_PRESETS = [
+  { name: 'Obsidian & Gold', background: '#12151c', arabicFill: '#d4af37', englishFill: '#f4f1ea', accent: '#167c80' },
+  { name: 'Samarkand Teal', background: '#0c282b', arabicFill: '#5eead4', englishFill: '#f8fafc', accent: '#2dd4bf' },
+  { name: 'Emerald Ink', background: '#0f2922', arabicFill: '#a7f3d0', englishFill: '#ffffff', accent: '#34d399' },
+  { name: 'Alabaster Minimal', background: '#f5f1e8', arabicFill: '#1d1d1f', englishFill: '#6e6e73', accent: '#c9a24d' },
+  { name: 'Midnight Celestial', background: '#090e1a', arabicFill: '#7dd3fc', englishFill: '#e2e8f0', accent: '#38bdf8' },
+];
+
+const WEAVE_STYLES = [
+  'Octagonal Halo Braid',
+  'Kufic Lattice Lock',
+  'Concentric Medallion Weave',
+  'Horizon Ribbon Interlock',
+  'Astrolabe Arc Cross-Weave',
+];
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildCompositionSvg(
+  english: string,
+  arabic: string,
+  weave: string,
+  palette: ArtworkV1['palette'],
+): string {
+  const accent = palette.accent ?? palette.arabicFill;
+  const en = escapeXml(english.trim().toUpperCase() || 'YOUR NAME');
+  const ar = escapeXml(arabic.trim() || 'اسمك');
+
+  let geometry = '';
+  if (weave === 'Octagonal Halo Braid') {
+    geometry = `<g stroke="${accent}" stroke-width="2.2" fill="none" opacity="0.38">
+      <rect x="210" y="210" width="580" height="580"/>
+      <rect x="210" y="210" width="580" height="580" transform="rotate(45 500 500)"/>
+      <circle cx="500" cy="500" r="345"/>
+    </g>`;
+  } else if (weave === 'Kufic Lattice Lock') {
+    geometry = `<g stroke="${accent}" stroke-width="2.5" fill="none" opacity="0.38">
+      <polygon points="500,120 880,500 500,880 120,500"/>
+      <rect x="240" y="240" width="520" height="520"/>
+    </g>`;
+  } else if (weave === 'Concentric Medallion Weave') {
+    geometry = `<g stroke="${accent}" stroke-width="2.5" fill="none" opacity="0.42">
+      <circle cx="500" cy="500" r="360"/>
+      <circle cx="500" cy="500" r="275" stroke-width="1.5"/>
+    </g>`;
+  } else if (weave === 'Horizon Ribbon Interlock') {
+    geometry = `<g stroke="${accent}" stroke-width="3" fill="none" opacity="0.5">
+      <line x1="120" y1="505" x2="880" y2="505"/>
+      <circle cx="500" cy="505" r="290" stroke-width="1.5" opacity="0.5"/>
+    </g>`;
+  } else {
+    geometry = `<g stroke="${accent}" stroke-width="2" fill="none" opacity="0.42">
+      <circle cx="500" cy="500" r="350"/>
+      <circle cx="500" cy="500" r="240"/>
+      <line x1="150" y1="500" x2="850" y2="500"/>
+      <line x1="500" y1="150" x2="500" y2="850"/>
+    </g>`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+    <rect width="1000" height="1000" fill="${palette.background}"/>
+    ${geometry}
+    <text x="500" y="468" text-anchor="middle" font-family="Amiri, serif" font-size="136" fill="${palette.arabicFill}" font-weight="700">${ar}</text>
+    <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="64" letter-spacing="14" fill="${palette.englishFill}">${en}</text>
+  </svg>`;
 }
 
 export function CreationStudioModal({
   inspiration,
   onClose,
+  onExhibitArtwork,
 }: CreationStudioModalProps) {
   const [englishText, setEnglishText] = useState('');
   const [arabicText, setArabicText] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [weaveStyle, setWeaveStyle] = useState(
+    WEAVE_STYLES.includes(inspiration.weavingStyle) ? inspiration.weavingStyle : WEAVE_STYLES[0],
+  );
+  const [palette, setPalette] = useState<ArtworkV1['palette']>(inspiration.palette);
 
-  const canPreview = englishText.trim().length > 0 && arabicText.trim().length > 0;
+  const canSave = englishText.trim().length > 0 && arabicText.trim().length > 0;
+
+  const liveSvg = useMemo(
+    () => buildCompositionSvg(englishText, arabicText, weaveStyle, palette),
+    [englishText, arabicText, weaveStyle, palette],
+  );
+
+  const handleDownloadSvg = () => {
+    const slug = (englishText.trim() || 'khatt-artwork').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const blob = new Blob([liveSvg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadPng = () => {
+    const slug = (englishText.trim() || 'khatt-artwork').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1600;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, 1600, 1600);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `${slug}.png`;
+        a.click();
+      }
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(liveSvg)}`;
+  };
+
+  const handleExhibit = () => {
+    if (!canSave) return;
+    const enClean = englishText.trim();
+    const arClean = arabicText.trim();
+    const slug = `${enClean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
+    const newArtwork: ArtworkV1 = {
+      contractVersion: '1.0',
+      id: `art_studio_${Date.now()}`,
+      slug,
+      hallId: 'entrance',
+      collection: 'Visitor Creations',
+      title: { en: enClean, ar: arClean },
+      sourceText: { en: enClean.toUpperCase(), ar: arClean },
+      designStyle: inspiration.designStyle,
+      styleId: weaveStyle.toLowerCase().replace(/\s+/g, '-'),
+      weavingStyle: weaveStyle,
+      weavingExplanation: `Original visitor composition crafted using ${weaveStyle}.`,
+      category: 'Personal Names',
+      creator: { name: 'Visitor Studio', origin: 'Original Creation' },
+      dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
+      svg: liveSvg,
+      palette,
+      curatorialNote: `Personal Arabic–English interwoven artwork pairing "${enClean}" with "${arClean}".`,
+      metadata: {
+        medium: 'Interactive Vector Studio',
+        script: 'Contemporary Naskh / Serif',
+        year: new Date().getFullYear().toString(),
+        dimensionsCm: '130 × 130 cm',
+        provenance: 'Created in KhattVirtualGallery Studio',
+      },
+      createdAt: new Date().toISOString(),
+    };
+    onExhibitArtwork(newArtwork);
+  };
 
   return (
     <div
@@ -42,8 +191,13 @@ export function CreationStudioModal({
           border: '1px solid var(--apple-border)',
           boxShadow: 'var(--apple-shadow)',
           borderRadius: '24px',
-          maxWidth: '580px',
+          maxWidth: '940px',
           width: '100%',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: '2rem',
           padding: '2rem',
           position: 'relative',
           color: 'var(--apple-ink)',
@@ -71,110 +225,187 @@ export function CreationStudioModal({
           <X size={17} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--apple-tertiary)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          <Sparkles size={13} /> Creation Studio
+        {/* Left: Live SVG Artwork Preview */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div
+            style={{
+              backgroundColor: palette.background,
+              borderRadius: '18px',
+              overflow: 'hidden',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
+              aspectRatio: '1 / 1',
+            }}
+            dangerouslySetInnerHTML={{ __html: liveSvg }}
+          />
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button onClick={handleDownloadPng} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center' }}>
+              <Download size={14} /> PNG
+            </button>
+            <button onClick={handleDownloadSvg} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center' }}>
+              <Download size={14} /> SVG
+            </button>
+          </div>
         </div>
-        <h2 style={{ fontSize: '1.7rem', fontWeight: 600, letterSpacing: '-0.025em', marginTop: '0.25rem' }}>
-          Compose Your Own Artwork
-        </h2>
-        <p style={{ color: 'var(--apple-secondary)', fontSize: '0.9rem', marginTop: '0.35rem', lineHeight: 1.5 }}>
-          Inspired by <strong style={{ color: 'var(--apple-ink)' }}>{inspiration.sourceArtworkTitle}</strong> ({inspiration.designStyle} · {inspiration.weavingStyle}). Enter your own English and Arabic text below.
-        </p>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (canPreview) setSubmitted(true);
-          }}
-          style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.4rem' }}
-        >
+        {/* Right: Controls */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
-            <label htmlFor="studio-en" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: 'var(--apple-secondary)', marginBottom: '0.35rem' }}>
-              Your English Text
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--apple-tertiary)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              <Sparkles size={13} /> Creation Studio
+            </div>
+            <h2 style={{ fontSize: '1.7rem', fontWeight: 600, letterSpacing: '-0.025em', marginTop: '0.2rem' }}>
+              Compose Your Artwork
+            </h2>
+            <p style={{ color: 'var(--apple-secondary)', fontSize: '0.86rem', marginTop: '0.25rem' }}>
+              Enter your own English &amp; Arabic text, customize the geometry and palette, then hang it directly on the mosque wall.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="studio-en" style={labelStyle}>Your English Text</label>
             <input
               id="studio-en"
               type="text"
-              required
-              placeholder="e.g. YOUR NAME"
+              placeholder="e.g. AMIRA"
               value={englishText}
-              onChange={(e) => {
-                setEnglishText(e.target.value);
-                setSubmitted(false);
-              }}
+              onChange={(e) => setEnglishText(e.target.value)}
               style={inputStyle}
             />
           </div>
 
           <div>
-            <label htmlFor="studio-ar" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: 'var(--apple-secondary)', marginBottom: '0.35rem' }}>
-              Your Arabic Text
-            </label>
+            <label htmlFor="studio-ar" style={labelStyle}>Your Arabic Text</label>
             <input
               id="studio-ar"
               type="text"
               dir="rtl"
-              required
-              placeholder="مثال: اسمك"
+              placeholder="مثال: أميرة"
               value={arabicText}
-              onChange={(e) => {
-                setArabicText(e.target.value);
-                setSubmitted(false);
-              }}
+              onChange={(e) => setArabicText(e.target.value)}
               style={{ ...inputStyle, fontFamily: 'var(--font-arabic)', fontSize: '1.25rem' }}
             />
           </div>
 
-          {submitted && canPreview && (
-            <div
-              style={{
-                backgroundColor: inspiration.palette.background,
-                borderRadius: '18px',
-                padding: '1.75rem',
-                textAlign: 'center',
-              }}
-            >
-              <div dir="rtl" style={{ fontFamily: 'var(--font-arabic)', fontSize: '2.5rem', color: inspiration.palette.arabicFill }}>
-                {arabicText}
-              </div>
-              <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', letterSpacing: '0.18em', color: inspiration.palette.englishFill, marginTop: '0.25rem' }}>
-                {englishText.toUpperCase()}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.65)', marginTop: '0.75rem' }}>
-                Preview using {inspiration.weavingStyle}
-              </div>
+          <div>
+            <div style={labelStyle}>Geometric Weaving Style</div>
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+              {WEAVE_STYLES.map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => setWeaveStyle(w)}
+                  style={{
+                    backgroundColor: weaveStyle === w ? '#1d1d1f' : '#f5f5f7',
+                    color: weaveStyle === w ? '#ffffff' : '#6e6e73',
+                    border: 'none',
+                    borderRadius: '9999px',
+                    padding: '0.36rem 0.72rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 500,
+                  }}
+                >
+                  {w}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
+
+          <div>
+            <div style={labelStyle}>Colour Palette</div>
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+              {PALETTE_PRESETS.map((p) => {
+                const active = p.background === palette.background && p.arabicFill === palette.arabicFill;
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    onClick={() => setPalette(p)}
+                    title={p.name}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.32rem 0.65rem',
+                      borderRadius: '9999px',
+                      backgroundColor: active ? '#1d1d1f' : '#f5f5f7',
+                      color: active ? '#ffffff' : '#1d1d1f',
+                      border: 'none',
+                      fontSize: '0.75rem',
+                      fontWeight: 500,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '12px',
+                        height: '12px',
+                        borderRadius: '9999px',
+                        backgroundColor: p.arabicFill,
+                        border: '1px solid rgba(0,0,0,0.15)',
+                      }}
+                    />
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <button
-            type="submit"
-            disabled={!canPreview}
+            type="button"
+            disabled={!canSave}
+            onClick={handleExhibit}
             style={{
-              marginTop: '0.25rem',
-              backgroundColor: canPreview ? '#1d1d1f' : '#d2d2d7',
+              marginTop: 'auto',
+              backgroundColor: canSave ? '#1d1d1f' : '#d2d2d7',
               color: '#ffffff',
               border: 'none',
               borderRadius: '9999px',
-              padding: '0.85rem 1.4rem',
+              padding: '0.9rem 1.4rem',
               fontWeight: 500,
               fontSize: '0.92rem',
-              cursor: canPreview ? 'pointer' : 'not-allowed',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+              cursor: canSave ? 'pointer' : 'not-allowed',
             }}
           >
-            Generate Composition Preview
+            <Frame size={16} />
+            Exhibit in Mosque
           </button>
-        </form>
+        </div>
       </div>
     </div>
   );
 }
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: '0.76rem',
+  fontWeight: 600,
+  color: 'var(--apple-secondary)',
+  marginBottom: '0.35rem',
+};
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
   backgroundColor: '#f5f5f7',
   border: '1px solid rgba(0,0,0,0.08)',
   borderRadius: '12px',
-  padding: '0.72rem 0.95rem',
+  padding: '0.68rem 0.9rem',
   color: '#1d1d1f',
-  fontSize: '0.98rem',
+  fontSize: '0.96rem',
+};
+
+const secondaryPillStyle: React.CSSProperties = {
+  backgroundColor: '#f5f5f7',
+  border: '1px solid rgba(0,0,0,0.06)',
+  color: '#1d1d1f',
+  borderRadius: '9999px',
+  padding: '0.55rem 0.9rem',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.38rem',
+  fontSize: '0.82rem',
+  fontWeight: 500,
 };

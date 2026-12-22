@@ -57,5 +57,24 @@ export function resolveMovement(
     }
   }
 
+  // Keep visitors smoothly outside the courtyard marble reflecting pool
+  const pool = MOSQUE.courtyardPool;
+  if (
+    x > pool.minX - BODY_RADIUS &&
+    x < pool.maxX + BODY_RADIUS &&
+    z > pool.minZ - BODY_RADIUS &&
+    z < pool.maxZ + BODY_RADIUS
+  ) {
+    const dLeft = Math.abs(x - (pool.minX - BODY_RADIUS));
+    const dRight = Math.abs(pool.maxX + BODY_RADIUS - x);
+    const dTop = Math.abs(z - (pool.minZ - BODY_RADIUS));
+    const dBottom = Math.abs(pool.maxZ + BODY_RADIUS - z);
+    const m = Math.min(dLeft, dRight, dTop, dBottom);
+    if (m === dLeft) x = pool.minX - BODY_RADIUS;
+    else if (m === dRight) x = pool.maxX + BODY_RADIUS;
+    else if (m === dTop) z = pool.minZ - BODY_RADIUS;
+    else z = pool.maxZ + BODY_RADIUS;
+  }
+
   return { x, z };
 }

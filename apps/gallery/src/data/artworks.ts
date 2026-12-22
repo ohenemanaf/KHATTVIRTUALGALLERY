@@ -223,4 +223,146 @@ export const ARTWORKS: ArtworkV1[] = [
       <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="68" letter-spacing="14" fill="#e2e8f0">OMAR</text>
     </svg>`,
   },
+  {
+    contractVersion: '1.0',
+    id: 'art_west_02',
+    slug: 'salam-harmony',
+    hallId: 'turquoise',
+    collection: 'Personal Names',
+    title: { en: 'Salam — Peace', ar: 'سلام' },
+    sourceText: { en: 'SALAM', ar: 'سلام' },
+    designStyle: 'Modern Minimalist',
+    styleId: 'modern-minimalist',
+    weavingStyle: 'Horizon Ribbon Interlock',
+    weavingExplanation:
+      'The elongated Arabic "Sin" stretches into a serene horizon line that weaves through the Latin capitals.',
+    category: 'Arabic and English Calligraphy',
+    creator: { name: 'Khatt Studio', origin: 'Permanent Collection' },
+    dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
+    palette: { background: '#111827', arabicFill: '#e5e7eb', englishFill: '#93c5fd', accent: '#60a5fa' },
+    curatorialNote:
+      'A contemplative composition celebrating stillness and peace through balanced negative space.',
+    metadata: {
+      medium: 'Computational Vector Print',
+      script: 'Modern Naskh / Sans',
+      year: '2026',
+      dimensionsCm: '130 × 130 cm',
+      provenance: 'West Colonnade Commission',
+    },
+    createdAt: '2026-12-22T00:00:00Z',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+      <rect width="1000" height="1000" fill="#111827"/>
+      <circle cx="500" cy="500" r="320" fill="none" stroke="#60a5fa" stroke-width="2" opacity="0.35"/>
+      <line x1="160" y1="505" x2="840" y2="505" stroke="#93c5fd" stroke-width="2.5" opacity="0.5"/>
+      <text x="500" y="465" text-anchor="middle" font-family="Amiri, serif" font-size="146" fill="#e5e7eb" font-weight="700">سلام</text>
+      <text x="500" y="600" text-anchor="middle" font-family="Inter, sans-serif" font-size="64" letter-spacing="18" fill="#93c5fd">SALAM</text>
+    </svg>`,
+  },
+  {
+    contractVersion: '1.0',
+    id: 'art_east_02',
+    slug: 'yusuf-architect',
+    hallId: 'ivory-minimalist',
+    collection: 'Contemporary Typography',
+    title: { en: 'Yusuf — Clarity', ar: 'يوسف' },
+    sourceText: { en: 'YUSUF', ar: 'يوسف' },
+    designStyle: 'Contemporary Typography',
+    styleId: 'contemporary-typography',
+    weavingStyle: 'Kufic Lattice Lock',
+    weavingExplanation:
+      'Geometric architectural grid lines anchor both scripts to an identical vertical rhythm.',
+    category: 'Personal Names',
+    creator: { name: 'Hana Al-Rashid', origin: 'Doha' },
+    dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
+    palette: { background: '#1c1917', arabicFill: '#f5f5f4', englishFill: '#d6d3d1', accent: '#a8a29e' },
+    curatorialNote:
+      'Monochrome typographic architecture inspired by carved limestone reliefs.',
+    metadata: {
+      medium: 'Archival Pigment Print',
+      script: 'Geometric Kufic / Grotesque',
+      year: '2026',
+      dimensionsCm: '125 × 125 cm',
+      provenance: 'East Colonnade Acquisition',
+    },
+    createdAt: '2026-12-22T00:00:00Z',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+      <rect width="1000" height="1000" fill="#1c1917"/>
+      <rect x="180" y="180" width="640" height="640" fill="none" stroke="#a8a29e" stroke-width="2" opacity="0.4"/>
+      <rect x="260" y="260" width="480" height="480" fill="none" stroke="#a8a29e" stroke-width="1.5" opacity="0.25"/>
+      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#f5f5f4" font-weight="700">يوسف</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Inter, sans-serif" font-size="64" letter-spacing="16" fill="#d6d3d1">YUSUF</text>
+    </svg>`,
+  },
+  {
+    contractVersion: '1.0',
+    id: 'art_courtyard_01',
+    slug: 'mariam-courtyard',
+    hallId: 'entrance',
+    collection: 'Arabic and English Calligraphy',
+    title: { en: 'Mariam — Sanctuary', ar: 'مريم' },
+    sourceText: { en: 'MARIAM', ar: 'مريم' },
+    designStyle: 'Traditional-Inspired',
+    styleId: 'traditional-inspired',
+    weavingStyle: 'Concentric Medallion Weave',
+    weavingExplanation:
+      'Twin concentric rings cradle the calligraphic tail of "Mim" as it crosses beneath the Latin baseline.',
+    category: 'Personal Names',
+    creator: { name: 'Khatt Studio', origin: 'Courtyard Riwaq' },
+    dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
+    palette: { background: '#142621', arabicFill: '#d1fae5', englishFill: '#f8fafc', accent: '#34d399' },
+    curatorialNote:
+      'Displayed in the shaded West Riwaq colonnade overlooking the courtyard reflecting pool.',
+    metadata: {
+      medium: 'Computational Vector',
+      script: 'Thuluth / Humanist Serif',
+      year: '2026',
+      dimensionsCm: '135 × 135 cm',
+      provenance: 'Outer Courtyard Collection',
+    },
+    createdAt: '2026-12-22T00:00:00Z',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+      <rect width="1000" height="1000" fill="#142621"/>
+      <circle cx="500" cy="500" r="340" fill="none" stroke="#34d399" stroke-width="2.5" opacity="0.45"/>
+      <circle cx="500" cy="500" r="265" fill="none" stroke="#d1fae5" stroke-width="1.5" opacity="0.3"/>
+      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#d1fae5" font-weight="700">مريم</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="64" letter-spacing="14" fill="#f8fafc">MARIAM</text>
+    </svg>`,
+  },
+  {
+    contractVersion: '1.0',
+    id: 'art_courtyard_02',
+    slug: 'khalid-eternal',
+    hallId: 'entrance',
+    collection: 'Royal Gold',
+    title: { en: 'Khalid — Enduring', ar: 'خالد' },
+    sourceText: { en: 'KHALID', ar: 'خالد' },
+    designStyle: 'Royal Gold',
+    styleId: 'royal-gold',
+    weavingStyle: 'Octagonal Halo Braid',
+    weavingExplanation:
+      'Eight-fold geometric symmetry frames the soaring Alif and vertical Latin stems.',
+    category: 'Personal Names',
+    creator: { name: 'Khatt Studio', origin: 'Courtyard Riwaq' },
+    dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
+    palette: { background: '#181512', arabicFill: '#facc15', englishFill: '#fafaf9', accent: '#ca8a04' },
+    curatorialNote:
+      'Displayed in the shaded East Riwaq colonnade welcoming visitors from the outer plaza.',
+    metadata: {
+      medium: 'Gilded Vector Edition',
+      script: 'Contemporary Thuluth / Serif',
+      year: '2026',
+      dimensionsCm: '135 × 135 cm',
+      provenance: 'Outer Courtyard Collection',
+    },
+    createdAt: '2026-12-22T00:00:00Z',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+      <rect width="1000" height="1000" fill="#181512"/>
+      <g stroke="#facc15" stroke-width="2" fill="none" opacity="0.35">
+        <rect x="210" y="210" width="580" height="580"/>
+        <rect x="210" y="210" width="580" height="580" transform="rotate(45 500 500)"/>
+      </g>
+      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#facc15" font-weight="700">خالد</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="64" letter-spacing="14" fill="#fafaf9">KHALID</text>
+    </svg>`,
+  },
 ];
