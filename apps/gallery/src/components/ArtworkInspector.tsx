@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
-import { X, ZoomIn, ZoomOut } from 'lucide-react';
-import type { ArtworkV1 } from '../contracts/artwork';
+import { Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
+import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
 
 interface ArtworkInspectorProps {
   artwork: ArtworkV1;
   onClose: () => void;
+  onCreateSimilar: (inspiration: StudioInspiration) => void;
 }
 
-export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
+export function ArtworkInspector({
+  artwork,
+  onClose,
+  onCreateSimilar,
+}: ArtworkInspectorProps) {
   const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
@@ -18,6 +23,13 @@ export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
+  const swatches = [
+    { label: 'Ground', hex: artwork.palette.background },
+    { label: 'Arabic', hex: artwork.palette.arabicFill },
+    { label: 'English', hex: artwork.palette.englishFill },
+    ...(artwork.palette.accent ? [{ label: 'Accent', hex: artwork.palette.accent }] : []),
+  ];
+
   return (
     <div
       role="dialog"
@@ -27,7 +39,7 @@ export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
         position: 'fixed',
         inset: 0,
         zIndex: 50,
-        backgroundColor: 'rgba(10, 12, 16, 0.86)',
+        backgroundColor: 'rgba(10, 12, 16, 0.88)',
         backdropFilter: 'blur(12px)',
         display: 'flex',
         alignItems: 'center',
@@ -39,16 +51,16 @@ export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
       <div
         style={{
           backgroundColor: '#14171d',
-          border: '1px solid rgba(201, 162, 77, 0.35)',
+          border: '1px solid rgba(201, 162, 77, 0.38)',
           borderRadius: '14px',
-          maxWidth: '960px',
+          maxWidth: '1020px',
           width: '100%',
-          maxHeight: '90vh',
+          maxHeight: '92vh',
           overflowY: 'auto',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '1.5rem',
-          padding: '1.5rem',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: '1.75rem',
+          padding: '1.75rem',
           position: 'relative',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -71,14 +83,14 @@ export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
           <X size={20} />
         </button>
 
-        {/* Artwork Preview with Zoom */}
+        {/* Left: Large Artwork Preview with Zoom */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div
             style={{
               backgroundColor: artwork.palette.background,
               borderRadius: '10px',
               overflow: 'hidden',
-              border: '1px solid rgba(201, 162, 77, 0.25)',
+              border: '1px solid rgba(201, 162, 77, 0.28)',
               aspectRatio: '1 / 1',
               display: 'flex',
               alignItems: 'center',
@@ -98,51 +110,28 @@ export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
           <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
             <button
               onClick={() => setZoom((z) => Math.max(1, z - 0.25))}
-              style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                color: '#f8f5ef',
-                borderRadius: '6px',
-                padding: '0.4rem 0.75rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.85rem',
-              }}
+              style={zoomBtnStyle}
             >
               <ZoomOut size={16} /> Zoom Out
             </button>
             <button
               onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))}
-              style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                color: '#f8f5ef',
-                borderRadius: '6px',
-                padding: '0.4rem 0.75rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.85rem',
-              }}
+              style={zoomBtnStyle}
             >
               <ZoomIn size={16} /> Zoom In
             </button>
           </div>
         </div>
 
-        {/* Metadata & Curatorial Note */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '0.5rem' }}>
-          <span
-            style={{
-              fontSize: '0.75rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.12em',
-              color: '#c9a24d',
-            }}
-          >
-            {artwork.category}
-          </span>
+        {/* Right: Exhibition Details & CTA */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '0.25rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={badgeStyle}>{artwork.collection}</span>
+            <span style={{ ...badgeStyle, borderColor: 'rgba(255,255,255,0.2)', color: '#cbd5e1' }}>
+              {artwork.designStyle}
+            </span>
+          </div>
+
           <div>
             <h2
               id="inspector-title"
@@ -150,48 +139,146 @@ export function ArtworkInspector({ artwork, onClose }: ArtworkInspectorProps) {
             >
               {artwork.title.en}
             </h2>
-            <p
-              dir="rtl"
+            <div
               style={{
-                fontFamily: 'var(--font-arabic)',
-                fontSize: '1.6rem',
-                color: '#c9a24d',
-                marginTop: '0.2rem',
+                display: 'flex',
+                gap: '1.25rem',
+                alignItems: 'baseline',
+                marginTop: '0.35rem',
+                flexWrap: 'wrap',
               }}
             >
-              {artwork.title.ar}
-            </p>
+              <span style={{ fontSize: '0.9rem', color: '#9ca3af' }}>
+                English: <strong style={{ color: '#f8f5ef' }}>{artwork.sourceText.en}</strong>
+              </span>
+              <span style={{ fontSize: '0.9rem', color: '#9ca3af' }}>
+                Arabic:{' '}
+                <strong
+                  dir="rtl"
+                  style={{ fontFamily: 'var(--font-arabic)', fontSize: '1.35rem', color: '#c9a24d' }}
+                >
+                  {artwork.sourceText.ar}
+                </strong>
+              </span>
+            </div>
           </div>
 
           <p style={{ lineHeight: 1.6, color: '#d6d1c7', fontSize: '0.95rem' }}>
             {artwork.curatorialNote}
           </p>
 
+          {/* Weaving Style Explanation */}
+          <div
+            style={{
+              backgroundColor: 'rgba(201, 162, 77, 0.08)',
+              border: '1px solid rgba(201, 162, 77, 0.25)',
+              borderRadius: '8px',
+              padding: '0.75rem 0.9rem',
+            }}
+          >
+            <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#c9a24d' }}>
+              Weaving Style — {artwork.weavingStyle}
+            </div>
+            <p style={{ marginTop: '0.3rem', fontSize: '0.88rem', color: '#e2e8f0', lineHeight: 1.5 }}>
+              {artwork.weavingExplanation}
+            </p>
+          </div>
+
+          {/* Colour Palette */}
+          <div>
+            <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9ca3af', marginBottom: '0.4rem' }}>
+              Colour Palette
+            </div>
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+              {swatches.map((s) => (
+                <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}>
+                  <span
+                    style={{
+                      width: '18px',
+                      height: '18px',
+                      borderRadius: '4px',
+                      backgroundColor: s.hex,
+                      border: '1px solid rgba(255,255,255,0.25)',
+                    }}
+                  />
+                  <span style={{ color: '#cbd5e1' }}>{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Creator & Source Metadata */}
           <dl
             style={{
               display: 'grid',
               gridTemplateColumns: 'auto 1fr',
-              gap: '0.5rem 1rem',
+              gap: '0.4rem 1rem',
               fontSize: '0.85rem',
               borderTop: '1px solid rgba(255,255,255,0.1)',
-              paddingTop: '1rem',
+              paddingTop: '0.85rem',
             }}
           >
             <dt style={{ color: '#9ca3af' }}>Creator</dt>
-            <dd>
-              {artwork.creator.name} ({artwork.creator.origin})
-            </dd>
-            <dt style={{ color: '#9ca3af' }}>Medium</dt>
-            <dd>{artwork.metadata.medium}</dd>
+            <dd>{artwork.creator.name} ({artwork.creator.origin})</dd>
             <dt style={{ color: '#9ca3af' }}>Scripts</dt>
             <dd>{artwork.metadata.script}</dd>
-            <dt style={{ color: '#9ca3af' }}>Dimensions</dt>
-            <dd>{artwork.metadata.dimensionsCm}</dd>
             <dt style={{ color: '#9ca3af' }}>Provenance</dt>
             <dd>{artwork.metadata.provenance}</dd>
           </dl>
+
+          {/* Prominent CTA: CREATE SOMETHING SIMILAR */}
+          <button
+            onClick={() =>
+              onCreateSimilar({
+                designStyle: artwork.designStyle,
+                weavingStyle: artwork.weavingStyle,
+                palette: artwork.palette,
+                sourceArtworkTitle: artwork.title.en,
+              })
+            }
+            style={{
+              marginTop: '0.25rem',
+              backgroundColor: '#c9a24d',
+              color: '#101216',
+              border: 'none',
+              borderRadius: '10px',
+              padding: '0.85rem 1.25rem',
+              fontWeight: 600,
+              fontSize: '0.95rem',
+              letterSpacing: '0.06em',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <Sparkles size={18} />
+            CREATE SOMETHING SIMILAR
+          </button>
         </div>
       </div>
     </div>
   );
 }
+
+const zoomBtnStyle: React.CSSProperties = {
+  background: 'rgba(255,255,255,0.08)',
+  border: '1px solid rgba(255,255,255,0.15)',
+  color: '#f8f5ef',
+  borderRadius: '6px',
+  padding: '0.4rem 0.75rem',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.35rem',
+  fontSize: '0.85rem',
+};
+
+const badgeStyle: React.CSSProperties = {
+  fontSize: '0.72rem',
+  textTransform: 'uppercase',
+  letterSpacing: '0.1em',
+  color: '#c9a24d',
+  border: '1px solid rgba(201, 162, 77, 0.35)',
+  borderRadius: '999px',
+  padding: '0.2rem 0.65rem',
+};

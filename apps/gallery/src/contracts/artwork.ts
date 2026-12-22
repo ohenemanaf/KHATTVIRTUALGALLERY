@@ -3,10 +3,18 @@ export interface ArtworkV1 {
   id: string;
   slug: string;
   hallId: HallId;
+  collection: string;
   title: {
     en: string;
     ar: string;
   };
+  sourceText: {
+    en: string;
+    ar: string;
+  };
+  designStyle: string;
+  weavingStyle: string;
+  weavingExplanation: string;
   category: string;
   creator: {
     name: string;
@@ -22,6 +30,7 @@ export interface ArtworkV1 {
     background: string;
     arabicFill: string;
     englishFill: string;
+    accent?: string;
   };
   curatorialNote: string;
   metadata: {
@@ -41,3 +50,10 @@ export type HallId =
   | 'typography'
   | 'ivory-minimalist'
   | 'night-exhibition';
+
+export interface StudioInspiration {
+  designStyle: string;
+  weavingStyle: string;
+  palette: ArtworkV1['palette'];
+  sourceArtworkTitle: string;
+}

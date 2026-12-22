@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ArtworkV1, HallId } from './contracts/artwork';
+import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
 import { ArtworkInspector } from './components/ArtworkInspector';
+import { HallDirectoryModal } from './components/HallDirectoryModal';
+import { CreationStudioModal } from './components/CreationStudioModal';
 import { WebGLFallback } from './components/WebGLFallback';
 import type { MobileMoveInput } from './three/PlayerController';
 
@@ -25,6 +27,8 @@ export function App() {
     seq: number;
   } | null>(null);
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
+  const [showDirectory, setShowDirectory] = useState(false);
+  const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
   const [mobileInput, setMobileInput] = useState<MobileMoveInput>({
     forward: 0,
     strafe: 0,
@@ -52,7 +56,20 @@ export function App() {
       <>
         <WebGLFallback onSelectArtwork={setSelectedArtwork} />
         {selectedArtwork && (
-          <ArtworkInspector artwork={selectedArtwork} onClose={() => setSelectedArtwork(null)} />
+          <ArtworkInspector
+            artwork={selectedArtwork}
+            onClose={() => setSelectedArtwork(null)}
+            onCreateSimilar={(inspiration) => {
+              setSelectedArtwork(null);
+              setStudioInspiration(inspiration);
+            }}
+          />
+        )}
+        {studioInspiration && (
+          <CreationStudioModal
+            inspiration={studioInspiration}
+            onClose={() => setStudioInspiration(null)}
+          />
         )}
       </>
     );
@@ -71,11 +88,35 @@ export function App() {
       <HUD
         activeHall={activeHall}
         onSelectHall={handleSelectHall}
+        onOpenDirectory={() => setShowDirectory(true)}
         onMobileInputChange={setMobileInput}
       />
 
+      {showDirectory && (
+        <HallDirectoryModal
+          activeHall={activeHall}
+          onClose={() => setShowDirectory(false)}
+          onSelectHall={handleSelectHall}
+          onInspectArtwork={(art) => setSelectedArtwork(art)}
+        />
+      )}
+
       {selectedArtwork && (
-        <ArtworkInspector artwork={selectedArtwork} onClose={() => setSelectedArtwork(null)} />
+        <ArtworkInspector
+          artwork={selectedArtwork}
+          onClose={() => setSelectedArtwork(null)}
+          onCreateSimilar={(inspiration) => {
+            setSelectedArtwork(null);
+            setStudioInspiration(inspiration);
+          }}
+        />
+      )}
+
+      {studioInspiration && (
+        <CreationStudioModal
+          inspiration={studioInspiration}
+          onClose={() => setStudioInspiration(null)}
+        />
       )}
     </main>
   );

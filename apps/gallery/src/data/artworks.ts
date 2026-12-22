@@ -1,24 +1,30 @@
 import type { ArtworkV1 } from '../contracts/artwork';
 
 /**
- * Curated original Arabic-English interwoven SVG artworks conforming to Artwork v1.
- * Provenance: Original compositions created for KhattVirtualGallery (CC-BY-4.0).
+ * Curated original Arabic-English name compositions conforming to Artwork v1.
+ * Each piece demonstrates a distinct visual & weaving composition.
  */
 export const ARTWORKS: ArtworkV1[] = [
   {
     contractVersion: '1.0',
     id: 'art_entrance_01',
-    slug: 'light-upon-light',
+    slug: 'layla-nocturne',
     hallId: 'entrance',
-    title: { en: 'Light Upon Light', ar: 'نور على نور' },
-    category: 'Interwoven Calligraphy',
-    creator: { name: 'Khatt Studio', origin: 'Original Collection' },
+    collection: 'Personal Names',
+    title: { en: 'Layla — Night & Grace', ar: 'ليلى' },
+    sourceText: { en: 'LAYLA', ar: 'ليلى' },
+    designStyle: 'Geometric Interweaving',
+    weavingStyle: 'Octagonal Halo Braid',
+    weavingExplanation:
+      'The Arabic baseline arcs gently beneath the Latin capitals, while the ascenders of "L" and "Y" pass alternately over and under the diacritic dots.',
+    category: 'Personal Names',
+    creator: { name: 'Khatt Studio', origin: 'Permanent Collection' },
     dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-    palette: { background: '#12151c', arabicFill: '#d4af37', englishFill: '#f4f1ea' },
+    palette: { background: '#12151c', arabicFill: '#d4af37', englishFill: '#f4f1ea', accent: '#167c80' },
     curatorialNote:
-      'An octagonal geometric study intertwining the Arabic phrase "Noor ala Noor" with its English translation through alternating over-and-under strokes.',
+      'A signature bilingual name composition welcoming visitors into the museum, balancing classical Naskh fluidity with architectural Latin proportions.',
     metadata: {
-      medium: 'Digital Vector & Gilded Pigments',
+      medium: 'Computational Vector & Gilded Pigments',
       script: 'Contemporary Naskh / Humanist Sans',
       year: '2026',
       dimensionsCm: '140 × 140 cm',
@@ -33,22 +39,28 @@ export const ARTWORKS: ArtworkV1[] = [
         <circle cx="500" cy="500" r="340"/>
       </g>
       <path d="M180 500 C320 340, 680 340, 820 500 C680 660, 320 660, 180 500 Z" fill="none" stroke="#167c80" stroke-width="14" opacity="0.65"/>
-      <text x="500" y="475" text-anchor="middle" font-family="Amiri, serif" font-size="112" fill="#d4af37" font-weight="700">نور على نور</text>
-      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="62" letter-spacing="8" fill="#f4f1ea">LIGHT UPON LIGHT</text>
+      <text x="500" y="475" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#d4af37" font-weight="700">ليلى</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="72" letter-spacing="14" fill="#f4f1ea">LAYLA</text>
     </svg>`,
   },
   {
     contractVersion: '1.0',
     id: 'art_turquoise_01',
-    slug: 'samarkand-echo',
+    slug: 'tariq-samarkand',
     hallId: 'turquoise',
-    title: { en: 'Samarkand Echo', ar: 'صدى سمرقند' },
-    category: 'Turquoise Collection',
+    collection: 'Traditional-Inspired',
+    title: { en: 'Tariq — Morning Star', ar: 'طارق' },
+    sourceText: { en: 'TARIQ', ar: 'طارق' },
+    designStyle: 'Traditional-Inspired',
+    weavingStyle: 'Kufic Lattice Lock',
+    weavingExplanation:
+      'Vertical Arabic stems interlock with the crossbar of the Latin "T" and "A" using a rhythmic 2-over-2-under lattice.',
+    category: 'Arabic and English Calligraphy',
     creator: { name: 'Layla Al-Mansoor', origin: 'Samarkand / London' },
     dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-    palette: { background: '#0c282b', arabicFill: '#5eead4', englishFill: '#f8fafc' },
+    palette: { background: '#0c282b', arabicFill: '#5eead4', englishFill: '#f8fafc', accent: '#2dd4bf' },
     curatorialNote:
-      'Inspired by Timurid glazed tilework, this piece weaves angular Kufic geometry with vertical Latin letterforms.',
+      'Inspired by Timurid glazed tilework, this personal name composition pairs angular Kufic geometry with crisp geometric Latin letterforms.',
     metadata: {
       medium: 'Archival Vector Print',
       script: 'Square Kufic / Geometric Sans',
@@ -63,22 +75,28 @@ export const ARTWORKS: ArtworkV1[] = [
         <polygon points="500,120 880,500 500,880 120,500"/>
         <circle cx="500" cy="500" r="240"/>
       </g>
-      <text x="500" y="465" text-anchor="middle" font-family="Amiri, serif" font-size="116" fill="#5eead4" font-weight="700">صدى سمرقند</text>
-      <text x="500" y="590" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="56" letter-spacing="10" fill="#f8fafc">SAMARKAND ECHO</text>
+      <text x="500" y="465" text-anchor="middle" font-family="Amiri, serif" font-size="136" fill="#5eead4" font-weight="700">طارق</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="68" letter-spacing="14" fill="#f8fafc">TARIQ</text>
     </svg>`,
   },
   {
     contractVersion: '1.0',
     id: 'art_gold_01',
-    slug: 'golden-proportion',
+    slug: 'amina-royal-gold',
     hallId: 'royal-gold',
-    title: { en: 'Golden Proportion', ar: 'النسبة الذهبية' },
-    category: 'Royal Gold Collection',
+    collection: 'Royal Gold',
+    title: { en: 'Amina — Trustworthy', ar: 'أمينة' },
+    sourceText: { en: 'AMINA', ar: 'أمينة' },
+    designStyle: 'Royal Gold',
+    weavingStyle: 'Concentric Medallion Weave',
+    weavingExplanation:
+      'Both scripts orbit a shared golden-ratio center, with sweeping Thuluth terminals crossing over the serif baseline.',
+    category: 'Royal Gold',
     creator: { name: 'Tariq Haddad', origin: 'Cairo' },
     dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-    palette: { background: '#14120e', arabicFill: '#eab308', englishFill: '#fef3c7' },
+    palette: { background: '#14120e', arabicFill: '#eab308', englishFill: '#fef3c7', accent: '#ca8a04' },
     curatorialNote:
-      'A study in classical calligraphic proportion (Al-Khatt Al-Mansub) paired with golden-ratio typographic spacing.',
+      'A study in classical calligraphic proportion (Al-Khatt Al-Mansub) celebrating the name Amina in illuminated gold leaf tones.',
     metadata: {
       medium: 'Gold Leaf & Digital Vector',
       script: 'Thuluth / Classical Serif',
@@ -91,22 +109,28 @@ export const ARTWORKS: ArtworkV1[] = [
       <rect width="1000" height="1000" fill="#14120e"/>
       <circle cx="500" cy="500" r="360" fill="none" stroke="#eab308" stroke-width="4" opacity="0.5"/>
       <circle cx="500" cy="500" r="260" fill="none" stroke="#eab308" stroke-width="1.5" opacity="0.35"/>
-      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="112" fill="#eab308" font-weight="700">النسبة الذهبية</text>
-      <text x="500" y="590" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="54" letter-spacing="8" fill="#fef3c7">GOLDEN PROPORTION</text>
+      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="132" fill="#eab308" font-weight="700">أمينة</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="68" letter-spacing="12" fill="#fef3c7">AMINA</text>
     </svg>`,
   },
   {
     contractVersion: '1.0',
     id: 'art_typography_01',
-    slug: 'living-script',
+    slug: 'zayd-living-script',
     hallId: 'typography',
-    title: { en: 'Living Script', ar: 'الخط الحي' },
-    category: 'Contemporary Arabic Typography',
+    collection: 'Contemporary Typography',
+    title: { en: 'Zayd — Abundance', ar: 'زيد' },
+    sourceText: { en: 'ZAYD', ar: 'زيد' },
+    designStyle: 'Contemporary Typography',
+    weavingStyle: 'Horizon Ribbon Interlock',
+    weavingExplanation:
+      'A continuous emerald horizon line threads through the Arabic "Zay" and the diagonal stroke of the Latin "Z".',
+    category: 'Contemporary Typography',
     creator: { name: 'Nadia Karam', origin: 'Beirut' },
     dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-    palette: { background: '#0f2922', arabicFill: '#a7f3d0', englishFill: '#ffffff' },
+    palette: { background: '#0f2922', arabicFill: '#a7f3d0', englishFill: '#ffffff', accent: '#34d399' },
     curatorialNote:
-      'Explores bidirectional rhythm where Arabic ascenders and English baselines interlock along a shared horizon.',
+      'Explores bidirectional rhythm where Arabic ascenders and English baselines interlock along a shared architectural horizon.',
     metadata: {
       medium: 'Computational Typography',
       script: 'Modern Naskh / Neo-Grotesque',
@@ -118,20 +142,26 @@ export const ARTWORKS: ArtworkV1[] = [
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
       <rect width="1000" height="1000" fill="#0f2922"/>
       <line x1="120" y1="500" x2="880" y2="500" stroke="#34d399" stroke-width="3" opacity="0.5"/>
-      <text x="500" y="455" text-anchor="middle" font-family="Amiri, serif" font-size="124" fill="#a7f3d0" font-weight="700">الخط الحي</text>
-      <text x="500" y="590" text-anchor="middle" font-family="Inter, sans-serif" font-size="56" letter-spacing="12" fill="#ffffff">LIVING SCRIPT</text>
+      <text x="500" y="455" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#a7f3d0" font-weight="700">زيد</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Inter, sans-serif" font-size="68" letter-spacing="16" fill="#ffffff">ZAYD</text>
     </svg>`,
   },
   {
     contractVersion: '1.0',
     id: 'art_ivory_01',
-    slug: 'silence-and-form',
+    slug: 'nour-minimalist',
     hallId: 'ivory-minimalist',
-    title: { en: 'Silence & Form', ar: 'السكون والشكل' },
-    category: 'Ivory Minimalist Collection',
+    collection: 'Modern Minimalist',
+    title: { en: 'Nour — Radiance', ar: 'نور' },
+    sourceText: { en: 'NOUR', ar: 'نور' },
+    designStyle: 'Modern Minimalist',
+    weavingStyle: 'Negative-Space Counterpoint',
+    weavingExplanation:
+      'Wide breathing room separates the two scripts, with a single hairline frame uniting their visual weight.',
+    category: 'Modern Minimalist',
     creator: { name: 'Zayd Al-Hashimi', origin: 'Amman' },
     dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-    palette: { background: '#f5f1e8', arabicFill: '#2c2822', englishFill: '#8c734b' },
+    palette: { background: '#f5f1e8', arabicFill: '#2c2822', englishFill: '#8c734b', accent: '#c9a24d' },
     curatorialNote:
       'Minimalist dialogue between negative space and restrained calligraphic strokes on warm alabaster ground.',
     metadata: {
@@ -145,22 +175,28 @@ export const ARTWORKS: ArtworkV1[] = [
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
       <rect width="1000" height="1000" fill="#f5f1e8"/>
       <rect x="140" y="140" width="720" height="720" fill="none" stroke="#c9a24d" stroke-width="2" opacity="0.5"/>
-      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="112" fill="#2c2822">السكون والشكل</text>
-      <text x="500" y="585" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="52" letter-spacing="9" fill="#8c734b">SILENCE &amp; FORM</text>
+      <text x="500" y="470" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#2c2822">نور</text>
+      <text x="500" y="590" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="68" letter-spacing="14" fill="#8c734b">NOUR</text>
     </svg>`,
   },
   {
     contractVersion: '1.0',
     id: 'art_night_01',
-    slug: 'celestial-compass',
+    slug: 'omar-celestial',
     hallId: 'night-exhibition',
-    title: { en: 'Celestial Compass', ar: 'بوصلة السماء' },
-    category: 'Night Exhibition Hall',
+    collection: 'Geometric Interweaving',
+    title: { en: 'Omar — Flourishing', ar: 'عمر' },
+    sourceText: { en: 'OMAR', ar: 'عمر' },
+    designStyle: 'Geometric Interweaving',
+    weavingStyle: 'Astrolabe Arc Cross-Weave',
+    weavingExplanation:
+      'Circular astrolabe arcs intersect the rounded "O" and Arabic "Ain", creating a nocturnal celestial balance.',
+    category: 'Geometric Interweaving',
     creator: { name: 'Salma El-Din', origin: 'Alexandria' },
     dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-    palette: { background: '#090e1a', arabicFill: '#7dd3fc', englishFill: '#e2e8f0' },
+    palette: { background: '#090e1a', arabicFill: '#7dd3fc', englishFill: '#e2e8f0', accent: '#38bdf8' },
     curatorialNote:
-      'Inspired by Islamic astrolabes, this nocturnal work maps celestial arcs onto interwoven Arabic and English script.',
+      'Inspired by Islamic astrolabes, this nocturnal work maps celestial arcs onto the interwoven name Omar.',
     metadata: {
       medium: 'Luminescent Pigment & Vector',
       script: 'Maghribi / Sans',
@@ -177,8 +213,8 @@ export const ARTWORKS: ArtworkV1[] = [
         <line x1="150" y1="500" x2="850" y2="500"/>
         <line x1="500" y1="150" x2="500" y2="850"/>
       </g>
-      <text x="500" y="468" text-anchor="middle" font-family="Amiri, serif" font-size="112" fill="#7dd3fc" font-weight="700">بوصلة السماء</text>
-      <text x="500" y="590" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="52" letter-spacing="8" fill="#e2e8f0">CELESTIAL COMPASS</text>
+      <text x="500" y="468" text-anchor="middle" font-family="Amiri, serif" font-size="140" fill="#7dd3fc" font-weight="700">عمر</text>
+      <text x="500" y="595" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="68" letter-spacing="14" fill="#e2e8f0">OMAR</text>
     </svg>`,
   },
 ];

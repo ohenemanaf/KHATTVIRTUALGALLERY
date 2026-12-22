@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Compass, HelpCircle, Home, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Compass, HelpCircle, Home, Layers, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { HALLS, HALL_LIST } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import type { MobileMoveInput } from '../three/PlayerController';
@@ -7,10 +7,16 @@ import type { MobileMoveInput } from '../three/PlayerController';
 interface HUDProps {
   activeHall: HallId;
   onSelectHall: (hallId: HallId) => void;
+  onOpenDirectory: () => void;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
 
-export function HUD({ activeHall, onSelectHall, onMobileInputChange }: HUDProps) {
+export function HUD({
+  activeHall,
+  onSelectHall,
+  onOpenDirectory,
+  onMobileInputChange,
+}: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
   const hall = HALLS[activeHall];
 
@@ -55,6 +61,23 @@ export function HUD({ activeHall, onSelectHall, onMobileInputChange }: HUDProps)
         </div>
 
         <div style={{ display: 'flex', gap: '0.5rem', pointerEvents: 'auto' }}>
+          <button
+            onClick={onOpenDirectory}
+            style={{
+              backgroundColor: 'var(--glass-bg)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid var(--glass-border)',
+              color: '#f8f5ef',
+              borderRadius: '10px',
+              padding: '0.55rem 0.9rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              fontSize: '0.85rem',
+            }}
+          >
+            <Layers size={16} /> Directory
+          </button>
           {activeHall !== 'entrance' && (
             <button
               onClick={() => onSelectHall('entrance')}
