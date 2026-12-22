@@ -62,9 +62,9 @@ export function ArtworkFrame({
   const goldMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: hovered ? '#e5c158' : '#c9a24d',
-        metalness: 0.72,
-        roughness: 0.28,
+        color: hovered ? '#e0be66' : '#b89446',
+        metalness: 0.78,
+        roughness: 0.24,
       }),
     [hovered],
   );
@@ -88,7 +88,13 @@ export function ArtworkFrame({
           onSelect(artwork, position, rotationY);
         }}
       >
-        <boxGeometry args={[frameWidth + 0.24, frameHeight + 0.24, 0.12]} />
+        <boxGeometry args={[frameWidth + 0.32, frameHeight + 0.32, 0.12]} />
+      </mesh>
+
+      {/* Recessed museum mat / passe-partout */}
+      <mesh position={[0, 0, 0.055]}>
+        <planeGeometry args={[frameWidth + 0.16, frameHeight + 0.16]} />
+        <meshStandardMaterial color="#f5f1e8" roughness={0.85} />
       </mesh>
 
       {/* Artwork canvas plane */}

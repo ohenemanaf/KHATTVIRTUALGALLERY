@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
+import * as THREE from 'three';
 import { HALL_LIST, type HallDefinition } from '../data/halls';
 import { createGeometricMedallionTexture, createMarbleTexture } from './materials';
 import type { HallId } from '../contracts/artwork';
@@ -29,6 +31,14 @@ function HallRoom({
     [hall.floorColor, hall.accentColor],
   );
 
+  const oculusRef = useRef<THREE.Mesh>(null);
+
+  useFrame((_, delta) => {
+    if (oculusRef.current) {
+      oculusRef.current.rotation.z += delta * 0.04;
+    }
+  });
+
   const columnPositions: [number, number, number][] = useMemo(
     () => [
       [-w / 2 + 1.4, h / 2, -d / 2 + 1.4],
@@ -41,10 +51,10 @@ function HallRoom({
 
   return (
     <group position={[cx, cy, cz]}>
-      {/* Marble Floor */}
+      {/* Polished Marble Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial map={marbleTex} roughness={0.28} metalness={0.08} />
+        <meshStandardMaterial map={marbleTex} roughness={0.18} metalness={0.12} />
       </mesh>
 
       {/* Central Geometric Medallion */}
@@ -59,13 +69,13 @@ function HallRoom({
         <meshStandardMaterial color={hall.wallColor} roughness={0.8} />
       </mesh>
 
-      {/* Domed Oculus Accent */}
-      <mesh position={[0, h - 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.6, 0.14, 12, 32]} />
+      {/* Domed Oculus Accent with subtle environmental rotation */}
+      <mesh ref={oculusRef} position={[0, h - 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.6, 0.12, 12, 32]} />
         <meshStandardMaterial
           color={hall.accentColor}
-          metalness={0.65}
-          roughness={0.25}
+          metalness={0.68}
+          roughness={0.22}
           emissive={hall.isNight ? hall.accentColor : '#000000'}
           emissiveIntensity={hall.isNight ? 0.5 : 0}
         />

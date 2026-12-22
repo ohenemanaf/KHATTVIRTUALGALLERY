@@ -167,13 +167,13 @@ export function HUD({
 
       {/* Touch-friendly Mobile D-Pad (shown on small/touch screens) */}
       <div
+        className="mobile-dpad"
         aria-label="Touch navigation controls"
         style={{
           position: 'fixed',
           bottom: '4.5rem',
           left: '1rem',
           zIndex: 20,
-          display: 'grid',
           gridTemplateColumns: 'repeat(3, 40px)',
           gridTemplateRows: 'repeat(3, 40px)',
           gap: '4px',

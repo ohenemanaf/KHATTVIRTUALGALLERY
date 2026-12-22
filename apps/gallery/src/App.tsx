@@ -29,6 +29,7 @@ export function App() {
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
   const [showDirectory, setShowDirectory] = useState(false);
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [mobileInput, setMobileInput] = useState<MobileMoveInput>({
     forward: 0,
     strafe: 0,
@@ -38,12 +39,16 @@ export function App() {
 
   const handleSelectHall = useCallback((hallId: HallId) => {
     const target = HALLS[hallId];
-    setActiveHall(hallId);
-    setTeleportTarget((prev) => ({
-      position: target.spawn,
-      yaw: target.spawnYaw,
-      seq: (prev?.seq ?? 0) + 1,
-    }));
+    setIsTransitioning(true);
+    window.setTimeout(() => {
+      setActiveHall(hallId);
+      setTeleportTarget((prev) => ({
+        position: target.spawn,
+        yaw: target.spawnYaw,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+      window.setTimeout(() => setIsTransitioning(false), 180);
+    }, 160);
   }, []);
 
   useEffect(() => {
@@ -90,6 +95,20 @@ export function App() {
         onSelectHall={handleSelectHall}
         onOpenDirectory={() => setShowDirectory(true)}
         onMobileInputChange={setMobileInput}
+      />
+
+      {/* Subtle museum hall transition veil */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 35,
+          backgroundColor: '#0c0e12',
+          opacity: isTransitioning ? 0.85 : 0,
+          pointerEvents: 'none',
+          transition: 'opacity 0.18s ease',
+        }}
       />
 
       {showDirectory && (
