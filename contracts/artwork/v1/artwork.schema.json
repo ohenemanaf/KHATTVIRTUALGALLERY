@@ -11,6 +11,7 @@
     "creator",
     "dimensions",
     "svg",
+    "styleId",
     "palette",
     "curatorialNote",
     "createdAt"
@@ -46,6 +47,8 @@
       }
     },
     "svg": { "type": "string" },
+    "pngPreviewUrl": { "type": "string" },
+    "styleId": { "type": "string" },
     "palette": {
       "type": "object",
       "required": ["background", "arabicFill", "englishFill"],

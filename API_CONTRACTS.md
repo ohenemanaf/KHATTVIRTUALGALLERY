@@ -23,6 +23,8 @@ This is the **sole data boundary** between the Typography Engine and the 3D Virt
     "aspectRatio": 1.0
   },
   "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'>...</svg>",
+  "pngPreviewUrl": "https://cdn.khattvirtualgallery.example/previews/art_01J.png",
+  "styleId": "geometric-interweaving",
   "palette": {
     "background": "#121316",
     "arabicFill": "#D4AF37",

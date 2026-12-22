@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { ARTWORKS } from '../data/artworks';
 import { HALLS } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
 import { MuseumArchitecture } from './MuseumArchitecture';
@@ -8,6 +7,7 @@ import { ArtworkFrame } from './ArtworkFrame';
 import { PlayerController, type MobileMoveInput } from './PlayerController';
 
 interface MuseumSceneProps {
+  artworks: ArtworkV1[];
   activeHall: HallId;
   teleportTarget: { position: [number, number, number]; yaw: number; seq: number } | null;
   mobileInput: MobileMoveInput;
@@ -16,6 +16,7 @@ interface MuseumSceneProps {
 }
 
 export function MuseumScene({
+  artworks,
   activeHall,
   teleportTarget,
   mobileInput,
@@ -36,11 +37,14 @@ export function MuseumScene({
       <Suspense fallback={null}>
         <MuseumArchitecture onEnterHall={onEnterHall} />
 
-        {ARTWORKS.map((art) => {
+        {artworks.map((art) => {
           const artHall = HALLS[art.hallId];
           const [hx, , hz] = artHall.center;
           const [, d] = artHall.size;
-          const pos: [number, number, number] = [hx, 2.5, hz - d / 2 + 0.3];
+          const hallArtworks = artworks.filter((a) => a.hallId === art.hallId);
+          const indexInHall = hallArtworks.findIndex((a) => a.id === art.id);
+          const offsetX = (indexInHall - (hallArtworks.length - 1) / 2) * 4.4;
+          const pos: [number, number, number] = [hx + offsetX, 2.5, hz - d / 2 + 0.3];
 
           return (
             <ArtworkFrame

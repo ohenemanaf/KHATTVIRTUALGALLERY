@@ -14,6 +14,7 @@ export const ARTWORKS: ArtworkV1[] = [
     title: { en: 'Layla — Night & Grace', ar: 'ليلى' },
     sourceText: { en: 'LAYLA', ar: 'ليلى' },
     designStyle: 'Geometric Interweaving',
+    styleId: 'geometric-interweaving',
     weavingStyle: 'Octagonal Halo Braid',
     weavingExplanation:
       'The Arabic baseline arcs gently beneath the Latin capitals, while the ascenders of "L" and "Y" pass alternately over and under the diacritic dots.',
@@ -52,6 +53,7 @@ export const ARTWORKS: ArtworkV1[] = [
     title: { en: 'Tariq — Morning Star', ar: 'طارق' },
     sourceText: { en: 'TARIQ', ar: 'طارق' },
     designStyle: 'Traditional-Inspired',
+    styleId: 'traditional-inspired',
     weavingStyle: 'Kufic Lattice Lock',
     weavingExplanation:
       'Vertical Arabic stems interlock with the crossbar of the Latin "T" and "A" using a rhythmic 2-over-2-under lattice.',
@@ -88,6 +90,7 @@ export const ARTWORKS: ArtworkV1[] = [
     title: { en: 'Amina — Trustworthy', ar: 'أمينة' },
     sourceText: { en: 'AMINA', ar: 'أمينة' },
     designStyle: 'Royal Gold',
+    styleId: 'royal-gold',
     weavingStyle: 'Concentric Medallion Weave',
     weavingExplanation:
       'Both scripts orbit a shared golden-ratio center, with sweeping Thuluth terminals crossing over the serif baseline.',
@@ -122,6 +125,7 @@ export const ARTWORKS: ArtworkV1[] = [
     title: { en: 'Zayd — Abundance', ar: 'زيد' },
     sourceText: { en: 'ZAYD', ar: 'زيد' },
     designStyle: 'Contemporary Typography',
+    styleId: 'contemporary-typography',
     weavingStyle: 'Horizon Ribbon Interlock',
     weavingExplanation:
       'A continuous emerald horizon line threads through the Arabic "Zay" and the diagonal stroke of the Latin "Z".',
@@ -155,6 +159,7 @@ export const ARTWORKS: ArtworkV1[] = [
     title: { en: 'Nour — Radiance', ar: 'نور' },
     sourceText: { en: 'NOUR', ar: 'نور' },
     designStyle: 'Modern Minimalist',
+    styleId: 'modern-minimalist',
     weavingStyle: 'Negative-Space Counterpoint',
     weavingExplanation:
       'Wide breathing room separates the two scripts, with a single hairline frame uniting their visual weight.',
@@ -188,6 +193,7 @@ export const ARTWORKS: ArtworkV1[] = [
     title: { en: 'Omar — Flourishing', ar: 'عمر' },
     sourceText: { en: 'OMAR', ar: 'عمر' },
     designStyle: 'Geometric Interweaving',
+    styleId: 'geometric-interweaving',
     weavingStyle: 'Astrolabe Arc Cross-Weave',
     weavingExplanation:
       'Circular astrolabe arcs intersect the rounded "O" and Arabic "Ain", creating a nocturnal celestial balance.',

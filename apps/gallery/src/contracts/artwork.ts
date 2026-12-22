@@ -13,6 +13,7 @@ export interface ArtworkV1 {
     ar: string;
   };
   designStyle: string;
+  styleId: string;
   weavingStyle: string;
   weavingExplanation: string;
   category: string;
@@ -26,6 +27,7 @@ export interface ArtworkV1 {
     aspectRatio: number;
   };
   svg: string;
+  pngPreviewUrl?: string;
   palette: {
     background: string;
     arabicFill: string;

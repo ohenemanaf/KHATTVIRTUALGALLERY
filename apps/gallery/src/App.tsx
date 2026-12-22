@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
+import { artworkRepository } from './repositories/artworkRepository';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
 import { ArtworkInspector } from './components/ArtworkInspector';
@@ -26,6 +27,7 @@ export function App() {
     yaw: number;
     seq: number;
   } | null>(null);
+  const [artworks, setArtworks] = useState<ArtworkV1[]>([]);
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
   const [showDirectory, setShowDirectory] = useState(false);
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
@@ -52,8 +54,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    // Initialize camera at Grand Entrance Hall spawn
+    // Initialize camera at Grand Entrance Hall spawn and load artworks from repository
     handleSelectHall('entrance');
+    artworkRepository.listArtworks().then(setArtworks);
   }, [handleSelectHall]);
 
   if (!webglSupported) {
@@ -83,6 +86,7 @@ export function App() {
   return (
     <main style={{ width: '100%', height: '100%', position: 'relative' }}>
       <MuseumScene
+        artworks={artworks}
         activeHall={activeHall}
         teleportTarget={teleportTarget}
         mobileInput={mobileInput}
