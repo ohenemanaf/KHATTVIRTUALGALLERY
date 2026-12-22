@@ -1,46 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { BODY_RADIUS, resolveMovement } from './collision';
-import { HALLS, HALL_LIST, getBenchRect } from '../data/halls';
+import { HALL_LIST, INTERIOR_PILLARS, MOSQUE } from '../data/halls';
 
-const entrance = HALLS.entrance; // centre (0,0,0), 18 x 18
-
-describe('resolveMovement (collision)', () => {
-  it('allows free movement in open floor space', () => {
-    const next = resolveMovement(entrance, { x: 4, z: 5 }, { x: 4.2, z: 4.8 });
-    expect(next).toEqual({ x: 4.2, z: 4.8 });
+describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
+  it('allows free walking through the central open archway between courtyard and interior', () => {
+    const next = resolveMovement({ x: 0, z: MOSQUE.facadeZ + 2 }, { x: 0, z: MOSQUE.facadeZ - 2 });
+    expect(next.z).toBe(MOSQUE.facadeZ - 2);
   });
 
-  it('stops the visitor at the north wall', () => {
-    const next = resolveMovement(entrance, { x: 4, z: -8 }, { x: 4, z: -20 });
-    expect(next.z).toBeCloseTo(-9 + BODY_RADIUS);
+  it('blocks walking through the solid part of the facade wall', () => {
+    const from = { x: 8, z: MOSQUE.facadeZ + 2 };
+    const next = resolveMovement(from, { x: 8, z: MOSQUE.facadeZ - 2 });
+    expect(next.z).toBeGreaterThanOrEqual(MOSQUE.facadeZ + 0.45 + BODY_RADIUS - 0.01);
   });
 
-  it('stops the visitor at the east wall', () => {
-    const next = resolveMovement(entrance, { x: 8, z: 3 }, { x: 30, z: 3 });
-    expect(next.x).toBeCloseTo(9 - BODY_RADIUS);
+  it('pushes visitor smoothly around an interior marble pillar', () => {
+    const [px, pz] = INTERIOR_PILLARS[0];
+    const next = resolveMovement({ x: px + 2, z: pz }, { x: px + 0.1, z: pz });
+    const dist = Math.hypot(next.x - px, next.z - pz);
+    expect(dist).toBeCloseTo(MOSQUE.pillarRadius + BODY_RADIUS, 3);
   });
 
-  it('blocks walking through the bench', () => {
-    const bench = getBenchRect(entrance);
-    const from = { x: 0, z: bench.maxZ + BODY_RADIUS + 0.05 };
-    const next = resolveMovement(entrance, from, { x: 0, z: 0 });
-    expect(next.z).toBe(from.z);
+  it('clamps movement to the outer perimeter walls', () => {
+    const next = resolveMovement({ x: 0, z: -20 }, { x: 0, z: -40 });
+    expect(next.z).toBeCloseTo(MOSQUE.northZ + BODY_RADIUS);
   });
 
-  it('slides along the bench instead of sticking', () => {
-    const bench = getBenchRect(entrance);
-    const from = { x: 0, z: bench.maxZ + BODY_RADIUS + 0.05 };
-    const next = resolveMovement(entrance, from, { x: 0.3, z: 0 });
-    expect(next.x).toBeCloseTo(0.3);
-    expect(next.z).toBe(from.z);
-  });
-
-  it('spawns every visitor inside the walkable area, clear of the bench, facing north', () => {
-    for (const hall of HALL_LIST) {
-      const [sx, , sz] = hall.spawn;
-      const resolved = resolveMovement(hall, { x: sx, z: sz }, { x: sx, z: sz });
-      expect(resolved).toEqual({ x: sx, z: sz });
-      expect(hall.spawnYaw).toBe(0);
+  it('spawns every landmark waypoint in valid walkable space', () => {
+    for (const wp of HALL_LIST) {
+      const [sx, , sz] = wp.spawn;
+      const resolved = resolveMovement({ x: sx, z: sz }, { x: sx, z: sz });
+      expect(resolved.x).toBeCloseTo(sx, 2);
+      expect(resolved.z).toBeCloseTo(sz, 2);
     }
   });
 });

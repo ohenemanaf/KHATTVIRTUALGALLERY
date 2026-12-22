@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
 
 interface ArtworkInspectorProps {
@@ -22,6 +22,38 @@ export function ArtworkInspector({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  const handleDownloadSvg = () => {
+    const blob = new Blob([artwork.svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${artwork.slug}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadPng = () => {
+    const img = new Image();
+    const sizedSvg = artwork.svg.includes('width=')
+      ? artwork.svg
+      : artwork.svg.replace('<svg ', '<svg width="1600" height="1600" ');
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1600;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, 1600, 1600);
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = `${artwork.slug}.png`;
+        a.click();
+      }
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
+  };
 
   const swatches = [
     { label: 'Ground', hex: artwork.palette.background },
@@ -226,7 +258,52 @@ export function ArtworkInspector({
             <dd>{artwork.metadata.provenance}</dd>
           </dl>
 
-          {/* Prominent CTA: CREATE SOMETHING SIMILAR */}
+          {/* Download & Create Actions */}
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+            <button
+              onClick={handleDownloadPng}
+              style={{
+                flex: 1,
+                minWidth: '140px',
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#f8f5ef',
+                border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: '10px',
+                padding: '0.75rem 1rem',
+                fontWeight: 500,
+                fontSize: '0.88rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+              }}
+            >
+              <Download size={16} />
+              Download PNG
+            </button>
+            <button
+              onClick={handleDownloadSvg}
+              style={{
+                flex: 1,
+                minWidth: '140px',
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#f8f5ef',
+                border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: '10px',
+                padding: '0.75rem 1rem',
+                fontWeight: 500,
+                fontSize: '0.88rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+              }}
+            >
+              <Download size={16} />
+              Download SVG
+            </button>
+          </div>
+
           <button
             onClick={() =>
               onCreateSimilar({
@@ -237,7 +314,6 @@ export function ArtworkInspector({
               })
             }
             style={{
-              marginTop: '0.25rem',
               backgroundColor: '#c9a24d',
               color: '#101216',
               border: 'none',

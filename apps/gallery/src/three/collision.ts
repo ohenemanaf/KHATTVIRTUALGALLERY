@@ -1,33 +1,61 @@
-import { getBenchRect, type FloorRect, type HallDefinition } from '../data/halls';
+import { ALL_PILLARS, MOSQUE } from '../data/halls';
 
-/** Distance kept between the visitor's eye and any wall or object. */
-export const BODY_RADIUS = 0.6;
+/** Distance kept between the visitor's eye and any wall or pillar. */
+export const BODY_RADIUS = 0.65;
 
-function inside(x: number, z: number, r: FloorRect, pad: number): boolean {
-  return x > r.minX - pad && x < r.maxX + pad && z > r.minZ - pad && z < r.maxZ + pad;
+function inOpenPortal(x: number): boolean {
+  return MOSQUE.portals.some((p) => x > p.minX + BODY_RADIUS && x < p.maxX - BODY_RADIUS);
 }
 
 /**
- * Resolves one movement step inside a hall. Clamps to the walls and slides
- * along obstacles by testing each axis separately, so the visitor glides past
- * a bench instead of sticking to it.
+ * Resolves one movement step inside the continuous Grand Mosque & Courtyard.
+ * - Clamps to the outer perimeter walls (courtyard + mosque).
+ * - Blocks crossing the facade wall at Z = +18 except through the 3 open arch portals.
+ * - Slides smoothly around every interior and courtyard marble pillar.
  */
 export function resolveMovement(
-  hall: HallDefinition,
   from: { x: number; z: number },
   to: { x: number; z: number },
 ): { x: number; z: number } {
-  const [cx, , cz] = hall.center;
-  const [w, d] = hall.size;
-  const clampX = (v: number) => Math.max(cx - w / 2 + BODY_RADIUS, Math.min(cx + w / 2 - BODY_RADIUS, v));
-  const clampZ = (v: number) => Math.max(cz - d / 2 + BODY_RADIUS, Math.min(cz + d / 2 - BODY_RADIUS, v));
-  const obstacles = [getBenchRect(hall)];
+  const minX = -MOSQUE.halfW + BODY_RADIUS;
+  const maxX = MOSQUE.halfW - BODY_RADIUS;
+  const minZ = MOSQUE.northZ + BODY_RADIUS;
+  const maxZ = MOSQUE.southZ - BODY_RADIUS;
 
-  let x = clampX(to.x);
-  if (obstacles.some((o) => inside(x, from.z, o, BODY_RADIUS))) x = from.x;
+  let x = Math.max(minX, Math.min(maxX, to.x));
+  let z = Math.max(minZ, Math.min(maxZ, to.z));
 
-  let z = clampZ(to.z);
-  if (obstacles.some((o) => inside(x, z, o, BODY_RADIUS))) z = from.z;
+  // Facade wall at Z = MOSQUE.facadeZ (thickness band ±0.9m)
+  const wallHalfThick = 0.45 + BODY_RADIUS;
+  const crossingFacade =
+    Math.abs(z - MOSQUE.facadeZ) < wallHalfThick ||
+    (from.z < MOSQUE.facadeZ && z >= MOSQUE.facadeZ) ||
+    (from.z > MOSQUE.facadeZ && z <= MOSQUE.facadeZ);
+
+  if (crossingFacade && !inOpenPortal(x)) {
+    // Keep visitor on whichever side of the facade wall they came from
+    if (from.z >= MOSQUE.facadeZ) {
+      z = Math.max(MOSQUE.facadeZ + wallHalfThick, z);
+    } else {
+      z = Math.min(MOSQUE.facadeZ - wallHalfThick, z);
+    }
+  }
+
+  // Circle-vs-circle push-out around every marble pillar for smooth sliding
+  const minDist = MOSQUE.pillarRadius + BODY_RADIUS;
+  const minDistSq = minDist * minDist;
+  for (const [px, pz] of ALL_PILLARS) {
+    const dx = x - px;
+    const dz = z - pz;
+    const distSq = dx * dx + dz * dz;
+    if (distSq < minDistSq) {
+      const dist = Math.sqrt(distSq) || 0.0001;
+      const nx = dx / dist;
+      const nz = dz / dist;
+      x = px + nx * minDist;
+      z = pz + nz * minDist;
+    }
+  }
 
   return { x, z };
 }

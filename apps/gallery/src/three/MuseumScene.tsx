@@ -1,9 +1,9 @@
 import { Suspense, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
-import { HALLS } from '../data/halls';
+import { HALLS, MOSQUE } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
-import { MuseumHall } from './MuseumArchitecture';
+import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
 import { PlayerController, type MobileMoveInput } from './PlayerController';
 
@@ -16,20 +16,27 @@ interface MuseumSceneProps {
   onEnterHall: (hallId: HallId) => void;
 }
 
+/** Curated wall positions around the continuous Grand Mosque interior walls. */
+const WALL_SLOTS: { pos: [number, number, number]; rotY: number }[] = [
+  // North Qibla wall flanking the Mihrab
+  { pos: [-14, 3.2, MOSQUE.northZ + 0.55], rotY: 0 },
+  { pos: [14, 3.2, MOSQUE.northZ + 0.55], rotY: 0 },
+  // West colonnade gallery wall (facing East)
+  { pos: [-MOSQUE.halfW + 0.55, 3.2, -10], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.55, 3.2, 4], rotY: Math.PI / 2 },
+  // East colonnade gallery wall (facing West)
+  { pos: [MOSQUE.halfW - 0.55, 3.2, -10], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.55, 3.2, 4], rotY: -Math.PI / 2 },
+];
+
 export function MuseumScene({
   artworks,
   activeHall,
   teleportTarget,
   mobileInput,
   onSelectArtwork,
-  onEnterHall,
 }: MuseumSceneProps) {
-  const hall = HALLS[activeHall];
-
-  const hallArtworks = useMemo(
-    () => artworks.filter((a) => a.hallId === activeHall),
-    [artworks, activeHall],
-  );
+  const initialWaypoint = HALLS[activeHall];
 
   const reflectiveFloor = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -39,7 +46,7 @@ export function MuseumScene({
   return (
     <Canvas
       style={{ width: '100%', height: '100%', display: 'block' }}
-      camera={{ fov: 56, near: 0.1, far: 120, position: hall.spawn }}
+      camera={{ fov: 58, near: 0.1, far: 180, position: initialWaypoint.spawn }}
       dpr={[1, 2]}
       gl={{
         antialias: true,
@@ -48,29 +55,33 @@ export function MuseumScene({
         toneMappingExposure: 0.96,
       }}
     >
-      <color attach="background" args={['#f4f4f1']} />
-      <hemisphereLight args={['#ffffff', '#e8e8e4', 0.72]} />
-      <directionalLight position={[6, 12, 8]} intensity={0.5} color="#fffdf8" />
+      {/* Bright serene sky + subtle sunlit atmospheric depth */}
+      <color attach="background" args={['#e8f0f7']} />
+      <fog attach="fog" args={['#edf2f7', 42, 115]} />
+      <hemisphereLight args={['#ffffff', '#e4e3de', 0.72]} />
+      <directionalLight position={[18, 34, 28]} intensity={0.85} color="#fffcf4" />
+      <directionalLight position={[-14, 20, -16]} intensity={0.35} color="#f5f8fc" />
 
       <Suspense fallback={null}>
-        <MuseumHall
-          hall={hall}
-          reflectiveFloor={reflectiveFloor}
-          onEnterHall={onEnterHall}
-        />
+        <GrandMosque reflectiveFloor={reflectiveFloor} />
 
-        {hallArtworks.map((art, indexInHall) => {
-          const [hx, , hz] = hall.center;
-          const [, d] = hall.size;
-          const offsetX = (indexInHall - (hallArtworks.length - 1) / 2) * 5.2;
-          const pos: [number, number, number] = [hx + offsetX, 2.5, hz - d / 2 + 0.3];
+        {artworks.map((art, idx) => {
+          const slot =
+            WALL_SLOTS[idx] ?? {
+              pos: [
+                idx % 2 === 0 ? -MOSQUE.halfW + 0.55 : MOSQUE.halfW - 0.55,
+                3.2,
+                26 + Math.floor((idx - WALL_SLOTS.length) / 2) * 6,
+              ] as [number, number, number],
+              rotY: idx % 2 === 0 ? Math.PI / 2 : -Math.PI / 2,
+            };
 
           return (
             <ArtworkFrame
               key={art.id}
               artwork={art}
-              position={pos}
-              rotationY={0}
+              position={slot.pos}
+              rotationY={slot.rotY}
               onSelect={(selected) => onSelectArtwork(selected)}
             />
           );

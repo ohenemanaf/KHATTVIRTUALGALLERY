@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { HALLS } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import { resolveMovement } from './collision';
 
@@ -22,7 +21,6 @@ const EYE_HEIGHT = 1.7;
 const MOVE_SPEED = 5.5;
 
 export function PlayerController({
-  activeHall,
   teleportTarget,
   mobileInput,
 }: PlayerControllerProps) {
@@ -117,9 +115,8 @@ export function PlayerController({
       const nextX = camera.position.x + dir.x * MOVE_SPEED * dt;
       const nextZ = camera.position.z + dir.z * MOVE_SPEED * dt;
 
-      // Wall + furniture collision (pure, unit-tested in collision.test.ts)
+      // Continuous Grand Mosque wall, portal, and pillar collision
       const resolved = resolveMovement(
-        HALLS[activeHall],
         { x: camera.position.x, z: camera.position.z },
         { x: nextX, z: nextZ },
       );

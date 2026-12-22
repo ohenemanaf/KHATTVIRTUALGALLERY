@@ -54,8 +54,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    // Initialize camera at Grand Entrance Hall spawn and load artworks from repository
-    handleSelectHall('entrance');
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('hall') as HallId | null;
+    const initial: HallId = requested && requested in HALLS ? requested : 'entrance';
+    handleSelectHall(initial);
     artworkRepository.listArtworks().then(setArtworks);
   }, [handleSelectHall]);
 

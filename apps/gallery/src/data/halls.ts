@@ -8,120 +8,138 @@ export interface HallDefinition {
   center: [number, number, number];
   spawn: [number, number, number];
   spawnYaw: number;
-  size: [number, number]; // width (x), depth (z)
+  size: [number, number];
   height: number;
-  /** Signature ceiling form; gives each white hall its own identity. */
-  ceiling: 'dome' | 'star-skylight' | 'linear-skylight';
   wallColor: string;
   floorColor: string;
   ambientColor: string;
   ambientIntensity: number;
 }
 
-const WHITE = {
-  wallColor: '#ffffff',
-  floorColor: '#f6f6f4',
-  ambientColor: '#ffffff',
-  ambientIntensity: 0.55,
+/**
+ * Continuous world geometry for the Grand White Mosque & Courtyard (in metres).
+ * - Courtyard (Sahn): Z from +18 to +44, X from -26 to +26 (open sky)
+ * - Grand Facade Wall: Z = +18 with 3 wide open arched portals to walk inside
+ * - Main Mosque Interior: Z from -26 to +18, X from -26 to +26, H = 12m
+ */
+export const MOSQUE = {
+  halfW: 26,
+  northZ: -26,
+  facadeZ: 18,
+  southZ: 44,
+  height: 12,
+  domeRadius: 11,
+  domeCenterZ: -4,
+  pillarRadius: 0.58,
+  /** Open archways in the facade wall at Z = +18 that let visitors walk in/out. */
+  portals: [
+    { minX: -16.5, maxX: -11.5 },
+    { minX: -4.5, maxX: 4.5 },
+    { minX: 11.5, maxX: 16.5 },
+  ],
 } as const;
 
-/** Visitors arrive near the south doorway, facing the north artwork wall. */
-function spawnFor(center: [number, number, number], depth: number): [number, number, number] {
-  return [center[0], 1.7, center[2] + depth / 2 - 2.6];
-}
+/** Coordinates (x, z) of all interior hypostyle pillars. */
+export const INTERIOR_PILLARS: readonly [number, number][] = (() => {
+  const xs = [-18, -10, 10, 18];
+  const zs = [-18, -10, -2, 6, 14];
+  const pts: [number, number][] = [];
+  for (const x of xs) {
+    for (const z of zs) {
+      pts.push([x, z]);
+    }
+  }
+  return pts;
+})();
 
-function hall(
-  def: Omit<HallDefinition, 'spawn' | 'spawnYaw' | keyof typeof WHITE>,
-): HallDefinition {
-  return { ...def, ...WHITE, spawn: spawnFor(def.center, def.size[1]), spawnYaw: 0 };
-}
+/** Coordinates (x, z) of outer courtyard (Riwaq) colonnade pillars. */
+export const COURTYARD_PILLARS: readonly [number, number][] = (() => {
+  const pts: [number, number][] = [];
+  // West & East courtyard colonnades
+  for (const z of [24, 30, 36, 41]) {
+    pts.push([-22, z], [22, z]);
+  }
+  // South colonnade
+  for (const x of [-16, -8, 0, 8, 16]) {
+    pts.push([x, 41]);
+  }
+  return pts;
+})();
+
+export const ALL_PILLARS: readonly [number, number][] = [
+  ...INTERIOR_PILLARS,
+  ...COURTYARD_PILLARS,
+];
+
+const BASE_WHITE = {
+  center: [0, 0, 0] as [number, number, number],
+  size: [MOSQUE.halfW * 2, MOSQUE.southZ - MOSQUE.northZ] as [number, number],
+  height: MOSQUE.height,
+  wallColor: '#ffffff',
+  floorColor: '#f7f7f5',
+  ambientColor: '#ffffff',
+  ambientIntensity: 0.65,
+};
 
 /**
- * Six white halls. Each hall is a closed room; visitors move between them via
- * the hall bar, directory or the arched return doorway.
+ * Six landmark waypoints across the single continuous Grand Mosque complex.
+ * Keeps existing HallId keys so ArtworkV1 contracts and tests remain 100% compatible.
  */
 export const HALLS: Record<HallId, HallDefinition> = {
-  entrance: hall({
+  entrance: {
+    ...BASE_WHITE,
     id: 'entrance',
-    name: 'Grand Entrance Hall',
-    arabicName: 'بهو الاستقبال الكبير',
-    subtitle: 'White domed atrium',
-    center: [0, 0, 0],
-    size: [18, 18],
-    height: 9,
-    ceiling: 'dome',
-  }),
-  turquoise: hall({
-    id: 'turquoise',
-    name: 'Turquoise Collection',
-    arabicName: 'مجموعة الفيروز',
-    subtitle: 'Arcaded gallery with star skylight',
-    center: [-22, 0, 0],
-    size: [16, 14],
-    height: 8,
-    ceiling: 'star-skylight',
-  }),
-  'royal-gold': hall({
-    id: 'royal-gold',
-    name: 'Royal Gold Collection',
-    arabicName: 'المجموعة الذهبية الملكية',
-    subtitle: 'Arcaded gallery with star skylight',
-    center: [22, 0, 0],
-    size: [16, 14],
-    height: 8,
-    ceiling: 'star-skylight',
-  }),
-  typography: hall({
+    name: 'Outer Courtyard (Sahn)',
+    arabicName: 'الصحن الخارجي',
+    subtitle: 'Sunlit white marble plaza & grand entrance arches',
+    spawn: [0, 1.75, 34],
+    spawnYaw: 0,
+  },
+  typography: {
+    ...BASE_WHITE,
     id: 'typography',
-    name: 'Contemporary Arabic Typography Hall',
-    arabicName: 'قاعة الخط العربي المعاصر',
-    subtitle: 'Long gallery under a linear light slot',
-    center: [0, 0, -22],
-    size: [16, 16],
-    height: 8.5,
-    ceiling: 'linear-skylight',
-  }),
-  'ivory-minimalist': hall({
+    name: 'Grand Pillar Sanctuary',
+    arabicName: 'قاعة الأعمدة الكبرى',
+    subtitle: 'Central dome, marble pillars & prayer mats',
+    spawn: [0, 1.75, 11],
+    spawnYaw: 0,
+  },
+  'royal-gold': {
+    ...BASE_WHITE,
+    id: 'royal-gold',
+    name: 'Mihrab & Imam Minbar',
+    arabicName: 'المحراب والمنبر',
+    subtitle: 'Qibla sanctuary wall & featured calligraphy',
+    spawn: [0, 1.75, -14],
+    spawnYaw: 0,
+  },
+  turquoise: {
+    ...BASE_WHITE,
+    id: 'turquoise',
+    name: 'West Colonnade Gallery',
+    arabicName: 'رواق المعرض الغربي',
+    subtitle: 'Western wall artworks between marble pillars',
+    spawn: [-14, 1.75, -2],
+    spawnYaw: Math.PI / 2,
+  },
+  'ivory-minimalist': {
+    ...BASE_WHITE,
     id: 'ivory-minimalist',
-    name: 'Ivory Minimalist Collection',
-    arabicName: 'مجموعة العاج البسيطة',
-    subtitle: 'Quiet room under a linear light slot',
-    center: [-22, 0, -22],
-    size: [14, 14],
-    height: 7.5,
-    ceiling: 'linear-skylight',
-  }),
-  'night-exhibition': hall({
+    name: 'East Colonnade Gallery',
+    arabicName: 'رواق المعرض الشرقي',
+    subtitle: 'Eastern wall artworks between marble pillars',
+    spawn: [14, 1.75, -2],
+    spawnYaw: -Math.PI / 2,
+  },
+  'night-exhibition': {
+    ...BASE_WHITE,
     id: 'night-exhibition',
-    name: 'Night Exhibition Hall',
-    arabicName: 'قاعة المعرض الليلي',
-    subtitle: 'Secondary domed hall',
-    center: [22, 0, -22],
-    size: [14, 14],
-    height: 8,
-    ceiling: 'dome',
-  }),
+    name: 'North Qibla Alcoves',
+    arabicName: 'أروقة القبلة الشمالية',
+    subtitle: 'Calligraphic works flanking the Mihrab',
+    spawn: [-12, 1.75, -16],
+    spawnYaw: 0,
+  },
 };
 
 export const HALL_LIST: HallDefinition[] = Object.values(HALLS);
-
-/** Axis-aligned rectangle on the floor plane (world coordinates). */
-export interface FloorRect {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-}
-
-export const BENCH = { length: 3.0, depth: 0.62, height: 0.44 } as const;
-
-/** Bench footprint for a hall: one bench at the hall centre, facing the artwork wall. */
-export function getBenchRect(h: HallDefinition): FloorRect {
-  const [cx, , cz] = h.center;
-  return {
-    minX: cx - BENCH.length / 2,
-    maxX: cx + BENCH.length / 2,
-    minZ: cz - BENCH.depth / 2,
-    maxZ: cz + BENCH.depth / 2,
-  };
-}

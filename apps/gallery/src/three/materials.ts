@@ -86,6 +86,53 @@ export function createSoftLightTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Minimalist woven white/pearl-grey prayer mat texture with a delicate
+ * pointed-arch mihrab outline. Keeps the mosque serene and pure white.
+ */
+export function createPrayerMatTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 384;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Soft warm-white woven textile base
+  ctx.fillStyle = '#f2f1ed';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle woven horizontal threads
+  ctx.fillStyle = 'rgba(0,0,0,0.025)';
+  for (let y = 0; y < h; y += 4) {
+    ctx.fillRect(0, y, w, 1);
+  }
+
+  // Outer border frame
+  ctx.strokeStyle = '#d4d3cd';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(22, 22, w - 44, h - 44);
+
+  // Delicate pointed mihrab arch pointing toward Qibla (top)
+  ctx.strokeStyle = '#c4c2ba';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(48, h - 48);
+  ctx.lineTo(48, 150);
+  ctx.quadraticCurveTo(48, 72, w / 2, 48);
+  ctx.quadraticCurveTo(w - 48, 72, w - 48, 150);
+  ctx.lineTo(w - 48, h - 48);
+  ctx.closePath();
+  ctx.stroke();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
  * Linear ambient-occlusion falloff (dark at v=0, clear at v=1), used as floor
  * strips along wall bases so white walls visibly meet the white floor.
  */
