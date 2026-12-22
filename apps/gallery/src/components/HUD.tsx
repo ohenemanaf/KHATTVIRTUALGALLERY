@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Compass, HelpCircle, Home, Layers, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Compass, Footprints, HelpCircle, Home, Layers, Pause, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { HALLS, HALL_LIST } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import type { MobileMoveInput } from '../three/PlayerController';
 
 interface HUDProps {
   activeHall: HallId;
+  isGuidedTour: boolean;
+  onToggleGuidedTour: () => void;
   onSelectHall: (hallId: HallId) => void;
   onOpenDirectory: () => void;
   onMobileInputChange: (input: MobileMoveInput) => void;
@@ -13,6 +15,8 @@ interface HUDProps {
 
 export function HUD({
   activeHall,
+  isGuidedTour,
+  onToggleGuidedTour,
   onSelectHall,
   onOpenDirectory,
   onMobileInputChange,
@@ -61,6 +65,24 @@ export function HUD({
         </div>
 
         <div style={{ display: 'flex', gap: '0.4rem', pointerEvents: 'auto' }}>
+          <button
+            onClick={onToggleGuidedTour}
+            style={{
+              backgroundColor: isGuidedTour ? 'rgba(201, 162, 77, 0.28)' : 'var(--glass-bg)',
+              backdropFilter: 'blur(10px)',
+              border: isGuidedTour ? '1px solid #c9a24d' : '1px solid var(--glass-border)',
+              color: '#f8f5ef',
+              borderRadius: '10px',
+              padding: '0.45rem 0.7rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              fontSize: '0.8rem',
+            }}
+          >
+            {isGuidedTour ? <Pause size={15} /> : <Footprints size={15} />}
+            {isGuidedTour ? 'Pause Walk' : 'Guided Walk'}
+          </button>
           <button
             onClick={onOpenDirectory}
             style={{
@@ -270,11 +292,11 @@ export function HUD({
               Museum Navigation
             </h2>
             <ul style={{ marginTop: '0.75rem', paddingLeft: '1.2rem', lineHeight: 1.7, fontSize: '0.9rem', color: '#d6d1c7' }}>
-              <li><strong>Move:</strong> W A S D or Arrow Keys (or touch D-pad)</li>
-              <li><strong>Look Around:</strong> Click and drag anywhere on the canvas</li>
-              <li><strong>Inspect Artwork:</strong> Click any framed artwork</li>
-              <li><strong>Switch Halls:</strong> Use the bottom hall bar or click hall portals</li>
-              <li><strong>Close Modal:</strong> Press Esc</li>
+              <li><strong>Click to Walk:</strong> Click anywhere on the marble floor to walk there smoothly</li>
+              <li><strong>Guided Walkthrough:</strong> Click &ldquo;Guided Walk&rdquo; to tour the courtyard, pillars, Mihrab &amp; galleries</li>
+              <li><strong>Manual Walk:</strong> W A S D or Arrow Keys (or touch D-pad)</li>
+              <li><strong>Look Around:</strong> Click and drag anywhere on the scene</li>
+              <li><strong>Inspect &amp; Download:</strong> Click any framed artwork on the wall</li>
             </ul>
           </div>
         </div>

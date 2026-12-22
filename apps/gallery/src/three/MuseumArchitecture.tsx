@@ -19,6 +19,8 @@ import { Label } from './Label';
 
 interface GrandMosqueProps {
   reflectiveFloor: boolean;
+  onFloorClick?: (point: { x: number; z: number }) => void;
+  walkIndicator?: { x: number; z: number } | null;
 }
 
 const WHITE_STONE = '#ffffff';
@@ -33,7 +35,11 @@ const NICHE_SHADE = '#ecece7';
  * central white dome, walk around the marble pillars, view the Mihrab, Minbar,
  * and prayer mats, and inspect artworks displayed on the gallery walls.
  */
-export function GrandMosque({ reflectiveFloor }: GrandMosqueProps) {
+export function GrandMosque({
+  reflectiveFloor,
+  onFloorClick,
+  walkIndicator,
+}: GrandMosqueProps) {
   const halfW = MOSQUE.halfW;
   const fullW = halfW * 2;
   const interiorDepth = MOSQUE.facadeZ - MOSQUE.northZ; // 44m
@@ -106,8 +112,16 @@ export function GrandMosque({ reflectiveFloor }: GrandMosqueProps) {
 
   return (
     <group>
-      {/* Continuous Polished White Marble Floor (Courtyard + Interior) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, totalCenterZ]}>
+      {/* Continuous Polished White Marble Floor (Courtyard + Interior) — click anywhere to walk */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0, totalCenterZ]}
+        onClick={(e) => {
+          if (e.delta > 6) return; // Ignore camera look drags
+          e.stopPropagation();
+          onFloorClick?.({ x: e.point.x, z: e.point.z });
+        }}
+      >
         <planeGeometry args={[fullW, totalDepth]} />
         {reflectiveFloor ? (
           <MeshReflectorMaterial
@@ -129,6 +143,14 @@ export function GrandMosque({ reflectiveFloor }: GrandMosqueProps) {
           <meshStandardMaterial map={textures.marble} roughness={0.28} metalness={0} />
         )}
       </mesh>
+
+      {/* Subtle Click-to-Walk Destination Ring on the Marble Floor */}
+      {walkIndicator && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[walkIndicator.x, 0.02, walkIndicator.z]}>
+          <ringGeometry args={[0.28, 0.4, 32]} />
+          <meshBasicMaterial color="#9e9b93" transparent opacity={0.75} />
+        </mesh>
+      )}
 
       {/* Grand Facade Wall with 3 Open Walk-Through Pointed Archways (Z = +18) */}
       <mesh position={[0, 0, MOSQUE.facadeZ - 0.45]}>

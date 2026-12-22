@@ -8,7 +8,7 @@ import { ArtworkInspector } from './components/ArtworkInspector';
 import { HallDirectoryModal } from './components/HallDirectoryModal';
 import { CreationStudioModal } from './components/CreationStudioModal';
 import { WebGLFallback } from './components/WebGLFallback';
-import type { MobileMoveInput } from './three/PlayerController';
+import type { MobileMoveInput, WalkGoal } from './three/PlayerController';
 
 function checkWebGLSupport(): boolean {
   try {
@@ -21,17 +21,18 @@ function checkWebGLSupport(): boolean {
 
 export function App() {
   const [webglSupported] = useState(() => checkWebGLSupport());
-  const [activeHall, setActiveHall] = useState<HallId>('entrance');
-  const [teleportTarget, setTeleportTarget] = useState<{
-    position: [number, number, number];
-    yaw: number;
-    seq: number;
-  } | null>(null);
+  const [activeHall, setActiveHall] = useState<HallId>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('hall') as HallId | null;
+    return requested && requested in HALLS ? requested : 'entrance';
+  });
+  const [walkGoal, setWalkGoal] = useState<WalkGoal | null>(null);
+  const [walkIndicator, setWalkIndicator] = useState<{ x: number; z: number } | null>(null);
+  const [isGuidedTour, setIsGuidedTour] = useState(false);
   const [artworks, setArtworks] = useState<ArtworkV1[]>([]);
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
   const [showDirectory, setShowDirectory] = useState(false);
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [mobileInput, setMobileInput] = useState<MobileMoveInput>({
     forward: 0,
     strafe: 0,
@@ -39,27 +40,35 @@ export function App() {
     lookDeltaY: 0,
   });
 
+  // Smoothly walk to a selected landmark waypoint (no abrupt black-screen teleport)
   const handleSelectHall = useCallback((hallId: HallId) => {
     const target = HALLS[hallId];
-    setIsTransitioning(true);
-    window.setTimeout(() => {
-      setActiveHall(hallId);
-      setTeleportTarget((prev) => ({
-        position: target.spawn,
-        yaw: target.spawnYaw,
-        seq: (prev?.seq ?? 0) + 1,
-      }));
-      window.setTimeout(() => setIsTransitioning(false), 180);
-    }, 160);
+    setIsGuidedTour(false);
+    setActiveHall(hallId);
+    setWalkIndicator({ x: target.spawn[0], z: target.spawn[2] });
+    setWalkGoal((prev) => ({
+      waypoints: [{ x: target.spawn[0], z: target.spawn[2], yaw: target.spawnYaw }],
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }, []);
+
+  const handleFloorClick = useCallback((point: { x: number; z: number }) => {
+    setIsGuidedTour(false);
+    setWalkIndicator(point);
+    setWalkGoal((prev) => ({
+      waypoints: [{ x: point.x, z: point.z }],
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }, []);
+
+  const handleToggleGuidedTour = useCallback(() => {
+    setWalkIndicator(null);
+    setIsGuidedTour((v) => !v);
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get('hall') as HallId | null;
-    const initial: HallId = requested && requested in HALLS ? requested : 'entrance';
-    handleSelectHall(initial);
     artworkRepository.listArtworks().then(setArtworks);
-  }, [handleSelectHall]);
+  }, []);
 
   if (!webglSupported) {
     return (
@@ -90,31 +99,23 @@ export function App() {
       <MuseumScene
         artworks={artworks}
         activeHall={activeHall}
-        teleportTarget={teleportTarget}
+        walkGoal={walkGoal}
+        walkIndicator={walkIndicator}
+        isGuidedTour={isGuidedTour}
         mobileInput={mobileInput}
+        onFloorClick={handleFloorClick}
+        onUserInterruptWalk={() => setIsGuidedTour(false)}
+        onWalkProgress={setWalkIndicator}
         onSelectArtwork={setSelectedArtwork}
-        onEnterHall={handleSelectHall}
       />
 
       <HUD
         activeHall={activeHall}
+        isGuidedTour={isGuidedTour}
+        onToggleGuidedTour={handleToggleGuidedTour}
         onSelectHall={handleSelectHall}
         onOpenDirectory={() => setShowDirectory(true)}
         onMobileInputChange={setMobileInput}
-      />
-
-      {/* Subtle museum hall transition veil */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 35,
-          backgroundColor: '#0c0e12',
-          opacity: isTransitioning ? 0.85 : 0,
-          pointerEvents: 'none',
-          transition: 'opacity 0.18s ease',
-        }}
       />
 
       {showDirectory && (

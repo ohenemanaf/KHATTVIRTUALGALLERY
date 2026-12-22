@@ -5,15 +5,19 @@ import { HALLS, MOSQUE } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
 import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
-import { PlayerController, type MobileMoveInput } from './PlayerController';
+import { PlayerController, type MobileMoveInput, type WalkGoal } from './PlayerController';
 
 interface MuseumSceneProps {
   artworks: ArtworkV1[];
   activeHall: HallId;
-  teleportTarget: { position: [number, number, number]; yaw: number; seq: number } | null;
+  walkGoal: WalkGoal | null;
+  walkIndicator: { x: number; z: number } | null;
+  isGuidedTour: boolean;
   mobileInput: MobileMoveInput;
+  onFloorClick: (point: { x: number; z: number }) => void;
+  onUserInterruptWalk: () => void;
+  onWalkProgress: (pos: { x: number; z: number } | null) => void;
   onSelectArtwork: (artwork: ArtworkV1) => void;
-  onEnterHall: (hallId: HallId) => void;
 }
 
 /** Curated wall positions around the continuous Grand Mosque interior walls. */
@@ -32,8 +36,13 @@ const WALL_SLOTS: { pos: [number, number, number]; rotY: number }[] = [
 export function MuseumScene({
   artworks,
   activeHall,
-  teleportTarget,
+  walkGoal,
+  walkIndicator,
+  isGuidedTour,
   mobileInput,
+  onFloorClick,
+  onUserInterruptWalk,
+  onWalkProgress,
   onSelectArtwork,
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
@@ -63,7 +72,11 @@ export function MuseumScene({
       <directionalLight position={[-14, 20, -16]} intensity={0.35} color="#f5f8fc" />
 
       <Suspense fallback={null}>
-        <GrandMosque reflectiveFloor={reflectiveFloor} />
+        <GrandMosque
+          reflectiveFloor={reflectiveFloor}
+          onFloorClick={onFloorClick}
+          walkIndicator={walkIndicator}
+        />
 
         {artworks.map((art, idx) => {
           const slot =
@@ -88,9 +101,11 @@ export function MuseumScene({
         })}
 
         <PlayerController
-          activeHall={activeHall}
-          teleportTarget={teleportTarget}
+          walkGoal={walkGoal}
+          isGuidedTour={isGuidedTour}
           mobileInput={mobileInput}
+          onUserInterruptWalk={onUserInterruptWalk}
+          onWalkProgress={onWalkProgress}
         />
       </Suspense>
     </Canvas>
