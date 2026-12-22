@@ -31,8 +31,8 @@ export function MuseumScene({
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
     >
-      <color attach="background" args={[hall.isNight ? '#070b14' : '#e8e2d7']} />
-      <hemisphereLight args={[hall.ambientColor, '#2a2622', hall.ambientIntensity]} />
+      <color attach="background" args={['#ffffff']} />
+      <hemisphereLight args={[hall.ambientColor, '#d6d6d2', hall.ambientIntensity]} />
 
       <Suspense fallback={null}>
         <MuseumArchitecture onEnterHall={onEnterHall} />
@@ -43,7 +43,7 @@ export function MuseumScene({
           const [, d] = artHall.size;
           const hallArtworks = artworks.filter((a) => a.hallId === art.hallId);
           const indexInHall = hallArtworks.findIndex((a) => a.id === art.id);
-          const offsetX = (indexInHall - (hallArtworks.length - 1) / 2) * 4.4;
+          const offsetX = (indexInHall - (hallArtworks.length - 1) / 2) * 5.2;
           const pos: [number, number, number] = [hx + offsetX, 2.5, hz - d / 2 + 0.3];
 
           return (

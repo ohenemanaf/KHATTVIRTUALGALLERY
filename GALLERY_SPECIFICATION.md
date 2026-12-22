@@ -4,7 +4,7 @@
 
 The gallery is an **Islamic-inspired contemporary virtual museum**:
 - **Spatial Layout**: An octagonal central atrium (*Sahm* / courtyard) with a high clerestory oculus, branching into four cardinal exhibition bays (North, East, South, West).
-- **Materiality**: Warm limestone/travertine walls, dark bronze/brass framing, geometric inlaid marble floors, and *mashrabiya*-inspired perforated screens that cast soft patterned light.
+- **Materiality (Minimalist White Interior)**: All architecture is white only: matte white walls and ceilings, soft white marble floors with faint grey veining, and a thin light-grey shadow-line skirting. Each artwork sits in a shallow white pointed-arch niche, the only Islamic architectural reference. There are no columns, medallions or coloured accents. Colour comes only from the artworks.
 - **Lighting**:
   - Soft hemisphere ambient light + directional sunlight through the atrium oculus.
   - Dedicated museum spotlights aimed at each artwork frame (`spotAngle`, soft penumbra).

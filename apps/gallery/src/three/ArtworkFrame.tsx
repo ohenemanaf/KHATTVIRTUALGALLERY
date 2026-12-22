@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Text } from '@react-three/drei';
 import type { ArtworkV1 } from '../contracts/artwork';
+import { createPointedArchShape } from './shapes';
 
 interface ArtworkFrameProps {
   artwork: ArtworkV1;
@@ -59,21 +60,35 @@ export function ArtworkFrame({
   const frameWidth = 3.2;
   const frameHeight = 3.2 / artwork.dimensions.aspectRatio;
 
-  const goldMat = useMemo(
+  const frameMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: hovered ? '#e0be66' : '#b89446',
-        metalness: 0.78,
-        roughness: 0.24,
+        color: '#ffffff',
+        roughness: 0.7,
+        metalness: 0,
+        emissive: '#ffffff',
+        emissiveIntensity: hovered ? 0.12 : 0,
       }),
     [hovered],
   );
 
+  // Shallow pointed-arch niche recessed behind each artwork (floor to above frame).
+  const nicheShape = useMemo(
+    () => createPointedArchShape(frameWidth + 1.3, position[1] + frameHeight / 2 + 0.5, 1.2),
+    [frameWidth, frameHeight, position],
+  );
+
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Outer metallic museum frame */}
+      {/* Arched white niche */}
+      <mesh position={[0, -position[1] + 0.001, -0.1]}>
+        <shapeGeometry args={[nicheShape, 24]} />
+        <meshStandardMaterial color="#f0f0ed" roughness={0.95} />
+      </mesh>
+
+      {/* Slim matte white frame */}
       <mesh
-        material={goldMat}
+        material={frameMat}
         onPointerOver={(e) => {
           e.stopPropagation();
           setHovered(true);
@@ -88,18 +103,12 @@ export function ArtworkFrame({
           onSelect(artwork, position, rotationY);
         }}
       >
-        <boxGeometry args={[frameWidth + 0.32, frameHeight + 0.32, 0.12]} />
-      </mesh>
-
-      {/* Recessed museum mat / passe-partout */}
-      <mesh position={[0, 0, 0.055]}>
-        <planeGeometry args={[frameWidth + 0.16, frameHeight + 0.16]} />
-        <meshStandardMaterial color="#f5f1e8" roughness={0.85} />
+        <boxGeometry args={[frameWidth + 0.14, frameHeight + 0.14, 0.08]} />
       </mesh>
 
       {/* Artwork canvas plane */}
       <mesh
-        position={[0, 0, 0.07]}
+        position={[0, 0, 0.045]}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(artwork, position, rotationY);
@@ -115,13 +124,14 @@ export function ArtworkFrame({
 
       {/* Museum placard below frame */}
       <mesh position={[0, -frameHeight / 2 - 0.42, 0.03]}>
-        <boxGeometry args={[1.6, 0.36, 0.04]} />
-        <meshStandardMaterial color="#181a1f" roughness={0.6} />
+        <boxGeometry args={[1.6, 0.36, 0.03]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.85} />
       </mesh>
       <Text
-        position={[0, -frameHeight / 2 - 0.4, 0.06]}
-        fontSize={0.11}
-        color="#f8f5ef"
+        position={[0, -frameHeight / 2 - 0.4, 0.05]}
+        fontSize={0.1}
+        letterSpacing={0.06}
+        color="#55554f"
         anchorX="center"
         anchorY="middle"
         maxWidth={1.45}
@@ -132,9 +142,9 @@ export function ArtworkFrame({
       {/* Dedicated museum spotlight */}
       <pointLight
         position={[0, frameHeight / 2 + 1.4, 1.8]}
-        intensity={hovered ? 4.5 : 2.8}
+        intensity={hovered ? 3.6 : 2.4}
         distance={7}
-        color="#fff6e0"
+        color="#ffffff"
       />
     </group>
   );
