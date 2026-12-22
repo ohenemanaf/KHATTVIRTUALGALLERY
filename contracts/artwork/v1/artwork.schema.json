@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Artwork v1",
+  "type": "object",
+  "required": [
+    "contractVersion",
+    "id",
+    "slug",
+    "title",
+    "category",
+    "creator",
+    "dimensions",
+    "svg",
+    "palette",
+    "curatorialNote",
+    "createdAt"
+  ],
+  "properties": {
+    "contractVersion": { "const": "1.0" },
+    "id": { "type": "string" },
+    "slug": { "type": "string" },
+    "title": {
+      "type": "object",
+      "required": ["en", "ar"],
+      "properties": {
+        "en": { "type": "string" },
+        "ar": { "type": "string" }
+      }
+    },
+    "category": { "type": "string" },
+    "creator": {
+      "type": "object",
+      "required": ["name", "origin"],
+      "properties": {
+        "name": { "type": "string" },
+        "origin": { "type": "string" }
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "required": ["width", "height", "aspectRatio"],
+      "properties": {
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "aspectRatio": { "type": "number" }
+      }
+    },
+    "svg": { "type": "string" },
+    "palette": {
+      "type": "object",
+      "required": ["background", "arabicFill", "englishFill"],
+      "properties": {
+        "background": { "type": "string" },
+        "arabicFill": { "type": "string" },
+        "englishFill": { "type": "string" }
+      }
+    },
+    "curatorialNote": { "type": "string" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}
