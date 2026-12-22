@@ -48,6 +48,62 @@ export function createMarbleTexture(baseHex: string, veinHex: string): THREE.Can
 }
 
 /**
+ * Soft radial contact shadow (128x128, alpha only) placed under furniture.
+ * A baked stand-in for real-time shadows at a fraction of the cost.
+ */
+export function createSoftShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(0,0,0,0.42)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.14)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/**
+ * Soft radial skylight pool (128x128) so floor daylight diffuses naturally
+ * instead of casting a hard-edged white disc.
+ */
+export function createSoftLightTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,254,248,0.55)');
+  g.addColorStop(0.5, 'rgba(255,254,248,0.22)');
+  g.addColorStop(1, 'rgba(255,254,248,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/**
+ * Linear ambient-occlusion falloff (dark at v=0, clear at v=1), used as floor
+ * strips along wall bases so white walls visibly meet the white floor.
+ */
+export function createEdgeOcclusionTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 4;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, 'rgba(0,0,0,0.22)');
+  g.addColorStop(0.35, 'rgba(0,0,0,0.08)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/**
  * Generates an Islamic 8-pointed Khatam star geometric medallion texture
  * with balanced proportions and restrained line weight.
  */

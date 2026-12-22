@@ -10,116 +10,118 @@ export interface HallDefinition {
   spawnYaw: number;
   size: [number, number]; // width (x), depth (z)
   height: number;
+  /** Signature ceiling form; gives each white hall its own identity. */
+  ceiling: 'dome' | 'star-skylight' | 'linear-skylight';
   wallColor: string;
-  accentColor: string;
   floorColor: string;
   ambientColor: string;
   ambientIntensity: number;
-  isNight?: boolean;
+}
+
+const WHITE = {
+  wallColor: '#ffffff',
+  floorColor: '#f6f6f4',
+  ambientColor: '#ffffff',
+  ambientIntensity: 0.55,
+} as const;
+
+/** Visitors arrive near the south doorway, facing the north artwork wall. */
+function spawnFor(center: [number, number, number], depth: number): [number, number, number] {
+  return [center[0], 1.7, center[2] + depth / 2 - 2.6];
+}
+
+function hall(
+  def: Omit<HallDefinition, 'spawn' | 'spawnYaw' | keyof typeof WHITE>,
+): HallDefinition {
+  return { ...def, ...WHITE, spawn: spawnFor(def.center, def.size[1]), spawnYaw: 0 };
 }
 
 /**
- * Spatial layout of the 6 connected museum halls.
- * Grand Entrance Hall is at (0, 0, 0).
- * Wings branch out cleanly along cardinal and diagonal axes.
+ * Six white halls. Each hall is a closed room; visitors move between them via
+ * the hall bar, directory or the arched return doorway.
  */
 export const HALLS: Record<HallId, HallDefinition> = {
-  entrance: {
+  entrance: hall({
     id: 'entrance',
     name: 'Grand Entrance Hall',
     arabicName: 'بهو الاستقبال الكبير',
-    subtitle: 'Octagonal Domed Atrium & Central Medallion',
+    subtitle: 'White domed atrium',
     center: [0, 0, 0],
-    spawn: [0, 1.7, 6.5],
-    spawnYaw: 0,
     size: [18, 18],
-    height: 11,
-    wallColor: '#ffffff',
-    accentColor: '#d9d9d5',
-    floorColor: '#f6f6f4',
-    ambientColor: '#ffffff',
-    ambientIntensity: 0.8,
-  },
-  turquoise: {
+    height: 9,
+    ceiling: 'dome',
+  }),
+  turquoise: hall({
     id: 'turquoise',
     name: 'Turquoise Collection',
     arabicName: 'مجموعة الفيروز',
-    subtitle: 'Samarkand-Inspired Glazed Geometry',
+    subtitle: 'Arcaded gallery with star skylight',
     center: [-22, 0, 0],
-    spawn: [-16, 1.7, 0],
-    spawnYaw: Math.PI / 2,
     size: [16, 14],
-    height: 8.5,
-    wallColor: '#ffffff',
-    accentColor: '#d9d9d5',
-    floorColor: '#f6f6f4',
-    ambientColor: '#ffffff',
-    ambientIntensity: 0.8,
-  },
-  'royal-gold': {
+    height: 8,
+    ceiling: 'star-skylight',
+  }),
+  'royal-gold': hall({
     id: 'royal-gold',
     name: 'Royal Gold Collection',
     arabicName: 'المجموعة الذهبية الملكية',
-    subtitle: 'Illuminated Manuscript & Gilded Forms',
+    subtitle: 'Arcaded gallery with star skylight',
     center: [22, 0, 0],
-    spawn: [16, 1.7, 0],
-    spawnYaw: -Math.PI / 2,
     size: [16, 14],
-    height: 8.5,
-    wallColor: '#ffffff',
-    accentColor: '#d9d9d5',
-    floorColor: '#f6f6f4',
-    ambientColor: '#ffffff',
-    ambientIntensity: 0.8,
-  },
-  typography: {
+    height: 8,
+    ceiling: 'star-skylight',
+  }),
+  typography: hall({
     id: 'typography',
     name: 'Contemporary Arabic Typography Hall',
     arabicName: 'قاعة الخط العربي المعاصر',
-    subtitle: 'Interwoven Bilingual Calligraphic Systems',
+    subtitle: 'Long gallery under a linear light slot',
     center: [0, 0, -22],
-    spawn: [0, 1.7, -16],
-    spawnYaw: 0,
     size: [16, 16],
-    height: 9.0,
-    wallColor: '#ffffff',
-    accentColor: '#d9d9d5',
-    floorColor: '#f6f6f4',
-    ambientColor: '#ffffff',
-    ambientIntensity: 0.8,
-  },
-  'ivory-minimalist': {
+    height: 8.5,
+    ceiling: 'linear-skylight',
+  }),
+  'ivory-minimalist': hall({
     id: 'ivory-minimalist',
     name: 'Ivory Minimalist Collection',
     arabicName: 'مجموعة العاج البسيطة',
-    subtitle: 'Pure Proportion, Light & Negative Space',
+    subtitle: 'Quiet room under a linear light slot',
     center: [-22, 0, -22],
-    spawn: [-16, 1.7, -22],
-    spawnYaw: Math.PI / 2,
     size: [14, 14],
-    height: 8.0,
-    wallColor: '#ffffff',
-    accentColor: '#d9d9d5',
-    floorColor: '#f6f6f4',
-    ambientColor: '#ffffff',
-    ambientIntensity: 0.8,
-  },
-  'night-exhibition': {
+    height: 7.5,
+    ceiling: 'linear-skylight',
+  }),
+  'night-exhibition': hall({
     id: 'night-exhibition',
     name: 'Night Exhibition Hall',
     arabicName: 'قاعة المعرض الليلي',
-    subtitle: 'Nocturnal Contemplation & Starlit Oculus',
+    subtitle: 'Secondary domed hall',
     center: [22, 0, -22],
-    spawn: [16, 1.7, -22],
-    spawnYaw: -Math.PI / 2,
     size: [14, 14],
-    height: 9.5,
-    wallColor: '#ffffff',
-    accentColor: '#d9d9d5',
-    floorColor: '#f6f6f4',
-    ambientColor: '#ffffff',
-    ambientIntensity: 0.8,
-  },
+    height: 8,
+    ceiling: 'dome',
+  }),
 };
 
 export const HALL_LIST: HallDefinition[] = Object.values(HALLS);
+
+/** Axis-aligned rectangle on the floor plane (world coordinates). */
+export interface FloorRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export const BENCH = { length: 3.0, depth: 0.62, height: 0.44 } as const;
+
+/** Bench footprint for a hall: one bench at the hall centre, facing the artwork wall. */
+export function getBenchRect(h: HallDefinition): FloorRect {
+  const [cx, , cz] = h.center;
+  return {
+    minX: cx - BENCH.length / 2,
+    maxX: cx + BENCH.length / 2,
+    minZ: cz - BENCH.depth / 2,
+    maxZ: cz + BENCH.depth / 2,
+  };
+}

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
-import { Text } from '@react-three/drei';
 import type { ArtworkV1 } from '../contracts/artwork';
-import { createPointedArchShape } from './shapes';
+import { createArchMouldingShape, createPointedArchShape } from './shapes';
+import { Label } from './Label';
 
 interface ArtworkFrameProps {
   artwork: ArtworkV1;
@@ -27,15 +27,11 @@ export function ArtworkFrame({
 
   useEffect(() => {
     let active = true;
+    let createdTex: THREE.CanvasTexture | null = null;
     const img = new Image();
-    const svgBlob = new Blob([artwork.svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
 
     img.onload = () => {
-      if (!active) {
-        URL.revokeObjectURL(url);
-        return;
-      }
+      if (!active) return;
       const canvas = document.createElement('canvas');
       canvas.width = 1024;
       canvas.height = 1024;
@@ -45,15 +41,19 @@ export function ArtworkFrame({
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
+        tex.needsUpdate = true;
+        createdTex = tex;
         setTexture(tex);
       }
-      URL.revokeObjectURL(url);
     };
-    img.src = url;
+    const sizedSvg = artwork.svg.includes('width=')
+      ? artwork.svg
+      : artwork.svg.replace('<svg ', '<svg width="1024" height="1024" ');
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
 
     return () => {
       active = false;
-      URL.revokeObjectURL(url);
+      createdTex?.dispose();
     };
   }, [artwork.svg]);
 
@@ -72,19 +72,37 @@ export function ArtworkFrame({
     [hovered],
   );
 
-  // Shallow pointed-arch niche recessed behind each artwork (floor to above frame).
+  // Shallow pointed-arch niche with raised white moulding behind each artwork.
+  const nicheW = frameWidth + 1.3;
+  const nicheSpring = position[1] + frameHeight / 2 + 0.45;
+  const nicheRise = 1.15;
   const nicheShape = useMemo(
-    () => createPointedArchShape(frameWidth + 1.3, position[1] + frameHeight / 2 + 0.5, 1.2),
-    [frameWidth, frameHeight, position],
+    () => createPointedArchShape(nicheW, nicheSpring, nicheRise),
+    [nicheW, nicheSpring, nicheRise],
+  );
+  const nicheMoulding = useMemo(
+    () => createArchMouldingShape(nicheW + 0.28, nicheSpring + 0.14, nicheRise + 0.14, 0.14),
+    [nicheW, nicheSpring, nicheRise],
   );
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Arched white niche */}
-      <mesh position={[0, -position[1] + 0.001, -0.1]}>
-        <shapeGeometry args={[nicheShape, 24]} />
-        <meshStandardMaterial color="#f0f0ed" roughness={0.95} />
-      </mesh>
+      {/* Arched white niche + raised moulding */}
+      <group position={[0, -position[1] + 0.001, -0.11]}>
+        <mesh>
+          <shapeGeometry args={[nicheShape, 24]} />
+          <meshStandardMaterial color="#f0f0ec" roughness={0.95} />
+        </mesh>
+        <mesh>
+          <extrudeGeometry
+            args={[
+              nicheMoulding,
+              { depth: 0.055, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 24 },
+            ]}
+          />
+          <meshStandardMaterial color="#ffffff" roughness={0.86} />
+        </mesh>
+      </group>
 
       {/* Slim matte white frame */}
       <mesh
@@ -116,9 +134,9 @@ export function ArtworkFrame({
       >
         <planeGeometry args={[frameWidth, frameHeight]} />
         {texture ? (
-          <meshStandardMaterial map={texture} roughness={0.45} metalness={0.05} />
+          <meshStandardMaterial key="art-tex" map={texture} roughness={0.42} metalness={0.04} />
         ) : (
-          <meshStandardMaterial color={artwork.palette.background} />
+          <meshStandardMaterial key="art-fallback" color={artwork.palette.background} />
         )}
       </mesh>
 
@@ -127,7 +145,7 @@ export function ArtworkFrame({
         <boxGeometry args={[1.6, 0.36, 0.03]} />
         <meshStandardMaterial color="#ffffff" roughness={0.85} />
       </mesh>
-      <Text
+      <Label
         position={[0, -frameHeight / 2 - 0.4, 0.05]}
         fontSize={0.1}
         letterSpacing={0.06}
@@ -137,7 +155,7 @@ export function ArtworkFrame({
         maxWidth={1.45}
       >
         {artwork.title.en}
-      </Text>
+      </Label>
 
       {/* Dedicated museum spotlight */}
       <pointLight

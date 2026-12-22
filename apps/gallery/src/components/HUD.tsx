@@ -49,18 +49,18 @@ export function HUD({
             backdropFilter: 'blur(10px)',
             border: '1px solid var(--glass-border)',
             borderRadius: '10px',
-            padding: '0.6rem 1rem',
+            padding: '0.45rem 0.75rem',
           }}
         >
-          <div style={{ fontSize: '0.7rem', letterSpacing: '0.1em', color: '#c9a24d', textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#c9a24d', textTransform: 'uppercase' }}>
             KhattVirtualGallery
           </div>
-          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.2rem', fontWeight: 600 }}>
+          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.05rem', fontWeight: 600 }}>
             {hall.name}
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', pointerEvents: 'auto' }}>
+        <div style={{ display: 'flex', gap: '0.4rem', pointerEvents: 'auto' }}>
           <button
             onClick={onOpenDirectory}
             style={{
@@ -69,14 +69,14 @@ export function HUD({
               border: '1px solid var(--glass-border)',
               color: '#f8f5ef',
               borderRadius: '10px',
-              padding: '0.55rem 0.9rem',
+              padding: '0.45rem 0.7rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.85rem',
+              gap: '0.35rem',
+              fontSize: '0.8rem',
             }}
           >
-            <Layers size={16} /> Directory
+            <Layers size={15} /> Directory
           </button>
           {activeHall !== 'entrance' && (
             <button

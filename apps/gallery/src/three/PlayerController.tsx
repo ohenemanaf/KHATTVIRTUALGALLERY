@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HALLS } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
+import { resolveMovement } from './collision';
 
 export interface MobileMoveInput {
   forward: number; // -1 to 1
@@ -19,7 +20,6 @@ interface PlayerControllerProps {
 
 const EYE_HEIGHT = 1.7;
 const MOVE_SPEED = 5.5;
-const WALL_MARGIN = 0.85;
 
 export function PlayerController({
   activeHall,
@@ -117,17 +117,14 @@ export function PlayerController({
       const nextX = camera.position.x + dir.x * MOVE_SPEED * dt;
       const nextZ = camera.position.z + dir.z * MOVE_SPEED * dt;
 
-      // AABB collision clamping against the active hall's perimeter walls
-      const hall = HALLS[activeHall];
-      const [cx, , cz] = hall.center;
-      const [w, d] = hall.size;
-      const minX = cx - w / 2 + WALL_MARGIN;
-      const maxX = cx + w / 2 - WALL_MARGIN;
-      const minZ = cz - d / 2 + WALL_MARGIN;
-      const maxZ = cz + d / 2 - WALL_MARGIN;
-
-      camera.position.x = Math.max(minX, Math.min(maxX, nextX));
-      camera.position.z = Math.max(minZ, Math.min(maxZ, nextZ));
+      // Wall + furniture collision (pure, unit-tested in collision.test.ts)
+      const resolved = resolveMovement(
+        HALLS[activeHall],
+        { x: camera.position.x, z: camera.position.z },
+        { x: nextX, z: nextZ },
+      );
+      camera.position.x = resolved.x;
+      camera.position.z = resolved.z;
       camera.position.y = EYE_HEIGHT;
     }
   });

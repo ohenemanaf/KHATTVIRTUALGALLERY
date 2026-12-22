@@ -1,8 +1,9 @@
-import { Suspense } from 'react';
+import { Suspense, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import { HALLS } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
-import { MuseumArchitecture } from './MuseumArchitecture';
+import { MuseumHall } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
 import { PlayerController, type MobileMoveInput } from './PlayerController';
 
@@ -25,24 +26,42 @@ export function MuseumScene({
 }: MuseumSceneProps) {
   const hall = HALLS[activeHall];
 
+  const hallArtworks = useMemo(
+    () => artworks.filter((a) => a.hallId === activeHall),
+    [artworks, activeHall],
+  );
+
+  const reflectiveFloor = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth >= 768;
+  }, []);
+
   return (
     <Canvas
-      camera={{ fov: 60, near: 0.1, far: 120, position: hall.spawn }}
+      style={{ width: '100%', height: '100%', display: 'block' }}
+      camera={{ fov: 56, near: 0.1, far: 120, position: hall.spawn }}
       dpr={[1, 2]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{
+        antialias: true,
+        powerPreference: 'high-performance',
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 0.96,
+      }}
     >
-      <color attach="background" args={['#ffffff']} />
-      <hemisphereLight args={[hall.ambientColor, '#d6d6d2', hall.ambientIntensity]} />
+      <color attach="background" args={['#f4f4f1']} />
+      <hemisphereLight args={['#ffffff', '#e8e8e4', 0.72]} />
+      <directionalLight position={[6, 12, 8]} intensity={0.5} color="#fffdf8" />
 
       <Suspense fallback={null}>
-        <MuseumArchitecture onEnterHall={onEnterHall} />
+        <MuseumHall
+          hall={hall}
+          reflectiveFloor={reflectiveFloor}
+          onEnterHall={onEnterHall}
+        />
 
-        {artworks.map((art) => {
-          const artHall = HALLS[art.hallId];
-          const [hx, , hz] = artHall.center;
-          const [, d] = artHall.size;
-          const hallArtworks = artworks.filter((a) => a.hallId === art.hallId);
-          const indexInHall = hallArtworks.findIndex((a) => a.id === art.id);
+        {hallArtworks.map((art, indexInHall) => {
+          const [hx, , hz] = hall.center;
+          const [, d] = hall.size;
           const offsetX = (indexInHall - (hallArtworks.length - 1) / 2) * 5.2;
           const pos: [number, number, number] = [hx + offsetX, 2.5, hz - d / 2 + 0.3];
 
