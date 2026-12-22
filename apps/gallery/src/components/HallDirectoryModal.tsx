@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Compass, Eye, Info, X } from 'lucide-react';
+import { Compass, Eye, X } from 'lucide-react';
 import { HALL_LIST } from '../data/halls';
 import { ARTWORKS } from '../data/artworks';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
@@ -34,26 +34,29 @@ export function HallDirectoryModal({
         position: 'fixed',
         inset: 0,
         zIndex: 45,
-        backgroundColor: 'rgba(10, 12, 16, 0.85)',
-        backdropFilter: 'blur(12px)',
+        backgroundColor: 'rgba(0, 0, 0, 0.28)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1rem',
+        padding: '1.25rem',
       }}
       onClick={onClose}
     >
       <div
         style={{
-          backgroundColor: '#14171d',
-          border: '1px solid rgba(201, 162, 77, 0.35)',
-          borderRadius: '14px',
-          maxWidth: '960px',
+          backgroundColor: 'var(--apple-surface)',
+          border: '1px solid var(--apple-border)',
+          boxShadow: 'var(--apple-shadow)',
+          borderRadius: '24px',
+          maxWidth: '940px',
           width: '100%',
-          maxHeight: '90vh',
+          maxHeight: '88vh',
           overflowY: 'auto',
-          padding: '1.75rem',
+          padding: '2rem',
           position: 'relative',
+          color: 'var(--apple-ink)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -62,42 +65,43 @@ export function HallDirectoryModal({
           aria-label="Close exhibition directory"
           style={{
             position: 'absolute',
-            top: '1rem',
-            right: '1rem',
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.15)',
-            color: '#f8f5ef',
-            borderRadius: '8px',
-            padding: '0.4rem',
+            top: '1.25rem',
+            right: '1.25rem',
+            width: '34px',
+            height: '34px',
+            borderRadius: '9999px',
+            backgroundColor: '#f0f0f2',
+            border: 'none',
+            color: '#6e6e73',
             display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          <X size={20} />
+          <X size={17} />
         </button>
 
-        {/* Exhibition Information */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#c9a24d', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-            <Info size={14} /> Exhibition Directory &amp; Curatorial Guide
+        <div style={{ marginBottom: '1.75rem' }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--apple-tertiary)' }}>
+            Directory
           </div>
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', marginTop: '0.25rem' }}>
-            Arabic–English Interwoven Typography
+          <h2 style={{ fontSize: '1.85rem', fontWeight: 600, letterSpacing: '-0.025em', marginTop: '0.2rem' }}>
+            Grand Mosque &amp; Exhibition Guide
           </h2>
-          <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.4rem', maxWidth: '72ch' }}>
-            Explore six architectural halls showcasing original bilingual name compositions. Visit any hall in 3D or browse by collection below to inspect weaving techniques and launch your own creation.
+          <p style={{ color: 'var(--apple-secondary)', fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.35rem', maxWidth: '64ch' }}>
+            Walk smoothly to any area of the mosque or browse curated Arabic–English artworks below.
           </p>
         </div>
 
-        {/* Hall Directory */}
-        <h3 style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#9ca3af', marginBottom: '0.65rem' }}>
-          Museum Halls
+        <h3 style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--apple-tertiary)', marginBottom: '0.7rem' }}>
+          Walkthrough Landmarks
         </h3>
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
             gap: '0.75rem',
-            marginBottom: '1.75rem',
+            marginBottom: '2rem',
           }}
         >
           {HALL_LIST.map((h) => {
@@ -110,48 +114,47 @@ export function HallDirectoryModal({
                   onClose();
                 }}
                 style={{
-                  backgroundColor: isCurrent ? 'rgba(201, 162, 77, 0.16)' : 'rgba(255,255,255,0.03)',
-                  border: isCurrent ? '1px solid #c9a24d' : '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: '10px',
-                  padding: '0.85rem 1rem',
+                  backgroundColor: isCurrent ? '#1d1d1f' : 'var(--apple-subtle)',
+                  color: isCurrent ? '#ffffff' : 'var(--apple-ink)',
+                  border: '1px solid var(--apple-border)',
+                  borderRadius: '16px',
+                  padding: '1rem 1.1rem',
                   textAlign: 'left',
-                  color: '#f8f5ef',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.25rem',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{h.name}</span>
-                  <Compass size={15} color="#c9a24d" />
+                  <span style={{ fontWeight: 600, fontSize: '0.94rem' }}>{h.name}</span>
+                  <Compass size={15} opacity={0.7} />
                 </div>
-                <span dir="rtl" style={{ fontFamily: 'var(--font-arabic)', color: '#c9a24d', fontSize: '0.95rem' }}>
+                <span dir="rtl" style={{ fontFamily: 'var(--font-arabic)', fontSize: '0.98rem', opacity: 0.75 }}>
                   {h.arabicName}
                 </span>
-                <span style={{ fontSize: '0.8rem', color: '#9ca3af' }}>{h.subtitle}</span>
+                <span style={{ fontSize: '0.8rem', opacity: 0.65 }}>{h.subtitle}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Collection Filter & Artwork Browsing */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
-          <h3 style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#9ca3af' }}>
-            Browse by Collection
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
+          <h3 style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--apple-tertiary)' }}>
+            Artworks by Collection
           </h3>
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
             {collections.map((col) => (
               <button
                 key={col}
                 onClick={() => setSelectedCollection(col)}
                 style={{
-                  backgroundColor: selectedCollection === col ? '#c9a24d' : 'rgba(255,255,255,0.06)',
-                  color: selectedCollection === col ? '#101216' : '#cbd5e1',
+                  backgroundColor: selectedCollection === col ? '#1d1d1f' : '#f5f5f7',
+                  color: selectedCollection === col ? '#ffffff' : '#6e6e73',
                   border: 'none',
-                  borderRadius: '999px',
-                  padding: '0.3rem 0.75rem',
+                  borderRadius: '9999px',
+                  padding: '0.36rem 0.8rem',
                   fontSize: '0.78rem',
-                  fontWeight: selectedCollection === col ? 600 : 400,
+                  fontWeight: 500,
                 }}
               >
                 {col}
@@ -163,7 +166,7 @@ export function HallDirectoryModal({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
             gap: '0.85rem',
           }}
         >
@@ -171,19 +174,18 @@ export function HallDirectoryModal({
             <div
               key={art.id}
               style={{
-                backgroundColor: 'rgba(255,255,255,0.03)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: '10px',
-                padding: '0.85rem',
+                backgroundColor: 'var(--apple-subtle)',
+                borderRadius: '16px',
+                padding: '1rem',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.5rem',
+                gap: '0.4rem',
               }}
             >
-              <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>{art.title.en}</div>
-              <div style={{ fontSize: '0.8rem', color: '#c9a24d' }}>{art.weavingStyle}</div>
-              <div style={{ fontSize: '0.78rem', color: '#9ca3af' }}>
-                {art.sourceText.en} • <span dir="rtl">{art.sourceText.ar}</span>
+              <div style={{ fontWeight: 600, fontSize: '0.94rem' }}>{art.title.en}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--apple-secondary)' }}>{art.weavingStyle}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--apple-tertiary)' }}>
+                {art.sourceText.en} · <span dir="rtl">{art.sourceText.ar}</span>
               </div>
               <button
                 onClick={() => {
@@ -191,13 +193,14 @@ export function HallDirectoryModal({
                   onInspectArtwork(art);
                 }}
                 style={{
-                  marginTop: 'auto',
-                  backgroundColor: 'rgba(201, 162, 77, 0.15)',
-                  border: '1px solid rgba(201, 162, 77, 0.4)',
-                  color: '#f8f5ef',
-                  borderRadius: '6px',
-                  padding: '0.4rem 0.65rem',
+                  marginTop: '0.5rem',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid var(--apple-border)',
+                  color: 'var(--apple-ink)',
+                  borderRadius: '9999px',
+                  padding: '0.45rem 0.8rem',
                   fontSize: '0.8rem',
+                  fontWeight: 500,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

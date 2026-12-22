@@ -7,11 +7,6 @@ interface CreationStudioModalProps {
   onClose: () => void;
 }
 
-/**
- * Creation Studio handoff modal.
- * Transfers inspiration settings (style, weaving style, palette) while requiring
- * the visitor to enter their own English and Arabic text.
- */
 export function CreationStudioModal({
   inspiration,
   onClose,
@@ -31,24 +26,27 @@ export function CreationStudioModal({
         position: 'fixed',
         inset: 0,
         zIndex: 55,
-        backgroundColor: 'rgba(10, 12, 16, 0.88)',
-        backdropFilter: 'blur(12px)',
+        backgroundColor: 'rgba(0, 0, 0, 0.28)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1rem',
+        padding: '1.25rem',
       }}
       onClick={onClose}
     >
       <div
         style={{
-          backgroundColor: '#14171d',
-          border: '1px solid rgba(201, 162, 77, 0.4)',
-          borderRadius: '14px',
-          maxWidth: '640px',
+          backgroundColor: 'var(--apple-surface)',
+          border: '1px solid var(--apple-border)',
+          boxShadow: 'var(--apple-shadow)',
+          borderRadius: '24px',
+          maxWidth: '580px',
           width: '100%',
-          padding: '1.75rem',
+          padding: '2rem',
           position: 'relative',
+          color: 'var(--apple-ink)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -57,27 +55,30 @@ export function CreationStudioModal({
           aria-label="Close creation studio"
           style={{
             position: 'absolute',
-            top: '1rem',
-            right: '1rem',
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.15)',
-            color: '#f8f5ef',
-            borderRadius: '8px',
-            padding: '0.4rem',
+            top: '1.25rem',
+            right: '1.25rem',
+            width: '34px',
+            height: '34px',
+            borderRadius: '9999px',
+            backgroundColor: '#f0f0f2',
+            border: 'none',
+            color: '#6e6e73',
             display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          <X size={20} />
+          <X size={17} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#c9a24d', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-          <Sparkles size={14} /> Creation Studio
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--apple-tertiary)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          <Sparkles size={13} /> Creation Studio
         </div>
-        <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.85rem', marginTop: '0.25rem' }}>
-          Compose Your Own Interwoven Artwork
+        <h2 style={{ fontSize: '1.7rem', fontWeight: 600, letterSpacing: '-0.025em', marginTop: '0.25rem' }}>
+          Compose Your Own Artwork
         </h2>
-        <p style={{ color: '#cbd5e1', fontSize: '0.9rem', marginTop: '0.35rem', lineHeight: 1.5 }}>
-          Inspired by <strong>{inspiration.sourceArtworkTitle}</strong> ({inspiration.designStyle} • {inspiration.weavingStyle}). Enter your own English and Arabic text below to begin.
+        <p style={{ color: 'var(--apple-secondary)', fontSize: '0.9rem', marginTop: '0.35rem', lineHeight: 1.5 }}>
+          Inspired by <strong style={{ color: 'var(--apple-ink)' }}>{inspiration.sourceArtworkTitle}</strong> ({inspiration.designStyle} · {inspiration.weavingStyle}). Enter your own English and Arabic text below.
         </p>
 
         <form
@@ -85,10 +86,10 @@ export function CreationStudioModal({
             e.preventDefault();
             if (canPreview) setSubmitted(true);
           }}
-          style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.25rem' }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1.4rem' }}
         >
           <div>
-            <label htmlFor="studio-en" style={{ display: 'block', fontSize: '0.82rem', color: '#9ca3af', marginBottom: '0.35rem' }}>
+            <label htmlFor="studio-en" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: 'var(--apple-secondary)', marginBottom: '0.35rem' }}>
               Your English Text
             </label>
             <input
@@ -106,7 +107,7 @@ export function CreationStudioModal({
           </div>
 
           <div>
-            <label htmlFor="studio-ar" style={{ display: 'block', fontSize: '0.82rem', color: '#9ca3af', marginBottom: '0.35rem' }}>
+            <label htmlFor="studio-ar" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 500, color: 'var(--apple-secondary)', marginBottom: '0.35rem' }}>
               Your Arabic Text
             </label>
             <input
@@ -128,9 +129,8 @@ export function CreationStudioModal({
             <div
               style={{
                 backgroundColor: inspiration.palette.background,
-                border: '1px solid rgba(201, 162, 77, 0.35)',
-                borderRadius: '10px',
-                padding: '1.5rem',
+                borderRadius: '18px',
+                padding: '1.75rem',
                 textAlign: 'center',
               }}
             >
@@ -140,8 +140,8 @@ export function CreationStudioModal({
               <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.4rem', letterSpacing: '0.18em', color: inspiration.palette.englishFill, marginTop: '0.25rem' }}>
                 {englishText.toUpperCase()}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: '0.75rem' }}>
-                Preview using {inspiration.weavingStyle} • Full vector weaving engine connects in Phase 3
+              <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.65)', marginTop: '0.75rem' }}>
+                Preview using {inspiration.weavingStyle}
               </div>
             </div>
           )}
@@ -150,12 +150,13 @@ export function CreationStudioModal({
             type="submit"
             disabled={!canPreview}
             style={{
-              backgroundColor: canPreview ? '#c9a24d' : 'rgba(201, 162, 77, 0.3)',
-              color: '#101216',
+              marginTop: '0.25rem',
+              backgroundColor: canPreview ? '#1d1d1f' : '#d2d2d7',
+              color: '#ffffff',
               border: 'none',
-              borderRadius: '10px',
-              padding: '0.8rem 1.25rem',
-              fontWeight: 600,
+              borderRadius: '9999px',
+              padding: '0.85rem 1.4rem',
+              fontWeight: 500,
               fontSize: '0.92rem',
               cursor: canPreview ? 'pointer' : 'not-allowed',
             }}
@@ -170,10 +171,10 @@ export function CreationStudioModal({
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
-  backgroundColor: '#0e1015',
-  border: '1px solid rgba(255,255,255,0.18)',
-  borderRadius: '8px',
-  padding: '0.65rem 0.85rem',
-  color: '#f8f5ef',
-  fontSize: '1rem',
+  backgroundColor: '#f5f5f7',
+  border: '1px solid rgba(0,0,0,0.08)',
+  borderRadius: '12px',
+  padding: '0.72rem 0.95rem',
+  color: '#1d1d1f',
+  fontSize: '0.98rem',
 };

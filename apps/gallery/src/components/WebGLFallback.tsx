@@ -7,20 +7,19 @@ interface WebGLFallbackProps {
 
 export function WebGLFallback({ onSelectArtwork }: WebGLFallbackProps) {
   return (
-    <div style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto', overflowY: 'auto', height: '100%' }}>
-      <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '2.2rem', color: '#c9a24d' }}>
+    <div style={{ padding: '2.5rem 1.5rem', maxWidth: '1040px', margin: '0 auto', overflowY: 'auto', height: '100%' }}>
+      <h1 style={{ fontSize: '2.2rem', fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--apple-ink)' }}>
         KhattVirtualGallery
       </h1>
-      <p style={{ marginTop: '0.5rem', color: '#d6d1c7' }}>
-        3D WebGL rendering is unavailable on this device. You can still explore the curated
-        collection below.
+      <p style={{ marginTop: '0.4rem', color: 'var(--apple-secondary)', fontSize: '0.98rem' }}>
+        3D WebGL is unavailable on this device. Explore the curated collection below.
       </p>
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
           gap: '1.25rem',
-          marginTop: '1.5rem',
+          marginTop: '1.75rem',
         }}
       >
         {ARTWORKS.map((art) => (
@@ -28,17 +27,18 @@ export function WebGLFallback({ onSelectArtwork }: WebGLFallbackProps) {
             key={art.id}
             onClick={() => onSelectArtwork(art)}
             style={{
-              background: '#161920',
-              border: '1px solid rgba(201,162,77,0.3)',
-              borderRadius: '10px',
+              backgroundColor: '#ffffff',
+              border: '1px solid var(--apple-border)',
+              boxShadow: 'var(--apple-pill-shadow)',
+              borderRadius: '20px',
               padding: '1rem',
               textAlign: 'left',
-              color: '#f8f5ef',
+              color: 'var(--apple-ink)',
             }}
           >
-            <div dangerouslySetInnerHTML={{ __html: art.svg }} />
-            <div style={{ marginTop: '0.75rem', fontWeight: 600 }}>{art.title.en}</div>
-            <div style={{ fontSize: '0.85rem', color: '#c9a24d' }}>{art.category}</div>
+            <div style={{ borderRadius: '12px', overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: art.svg }} />
+            <div style={{ marginTop: '0.85rem', fontWeight: 600, fontSize: '0.96rem' }}>{art.title.en}</div>
+            <div style={{ fontSize: '0.82rem', color: 'var(--apple-secondary)', marginTop: '0.15rem' }}>{art.category}</div>
           </button>
         ))}
       </div>

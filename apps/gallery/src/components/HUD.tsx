@@ -1,5 +1,17 @@
 import { useState } from 'react';
-import { Compass, Footprints, HelpCircle, Home, Layers, Pause, X, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import {
+  Compass,
+  Footprints,
+  HelpCircle,
+  Home,
+  Layers,
+  Pause,
+  X,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react';
 import { HALLS, HALL_LIST } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import type { MobileMoveInput } from '../three/PlayerController';
@@ -12,6 +24,16 @@ interface HUDProps {
   onOpenDirectory: () => void;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
+
+const glassPillStyle: React.CSSProperties = {
+  backgroundColor: 'var(--apple-glass)',
+  backdropFilter: 'blur(24px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+  border: '1px solid var(--apple-border)',
+  boxShadow: 'var(--apple-pill-shadow)',
+  color: 'var(--apple-ink)',
+  borderRadius: '9999px',
+};
 
 export function HUD({
   activeHall,
@@ -30,132 +52,138 @@ export function HUD({
 
   return (
     <>
-      {/* Top Bar: Hall Indicator + Return to Lobby + Help */}
+      {/* Top Floating Bar */}
       <header
         style={{
           position: 'fixed',
-          top: '0.85rem',
-          left: '0.85rem',
-          right: '0.85rem',
+          top: '1rem',
+          left: '1rem',
+          right: '1rem',
           zIndex: 20,
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '0.75rem',
+          gap: '0.6rem',
           pointerEvents: 'none',
         }}
       >
         <div
           style={{
+            ...glassPillStyle,
             pointerEvents: 'auto',
-            backgroundColor: 'var(--glass-bg)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: '10px',
-            padding: '0.45rem 0.75rem',
+            borderRadius: '18px',
+            padding: '0.5rem 1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.05rem',
           }}
         >
-          <div style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: '#c9a24d', textTransform: 'uppercase' }}>
+          <span
+            style={{
+              fontSize: '0.65rem',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              color: 'var(--apple-tertiary)',
+              textTransform: 'uppercase',
+            }}
+          >
             KhattVirtualGallery
-          </div>
-          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '1.05rem', fontWeight: 600 }}>
+          </span>
+          <span
+            style={{
+              fontSize: '0.98rem',
+              fontWeight: 600,
+              letterSpacing: '-0.01em',
+              color: 'var(--apple-ink)',
+            }}
+          >
             {hall.name}
-          </div>
+          </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.4rem', pointerEvents: 'auto' }}>
+        <div style={{ display: 'flex', gap: '0.45rem', pointerEvents: 'auto', flexWrap: 'wrap' }}>
           <button
             onClick={onToggleGuidedTour}
             style={{
-              backgroundColor: isGuidedTour ? 'rgba(201, 162, 77, 0.28)' : 'var(--glass-bg)',
-              backdropFilter: 'blur(10px)',
-              border: isGuidedTour ? '1px solid #c9a24d' : '1px solid var(--glass-border)',
-              color: '#f8f5ef',
-              borderRadius: '10px',
-              padding: '0.45rem 0.7rem',
+              ...glassPillStyle,
+              backgroundColor: isGuidedTour ? '#1d1d1f' : 'var(--apple-glass)',
+              color: isGuidedTour ? '#ffffff' : 'var(--apple-ink)',
+              padding: '0.5rem 0.95rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.35rem',
-              fontSize: '0.8rem',
+              gap: '0.4rem',
+              fontSize: '0.82rem',
+              fontWeight: 500,
             }}
           >
-            {isGuidedTour ? <Pause size={15} /> : <Footprints size={15} />}
+            {isGuidedTour ? <Pause size={14} /> : <Footprints size={14} />}
             {isGuidedTour ? 'Pause Walk' : 'Guided Walk'}
           </button>
+
           <button
             onClick={onOpenDirectory}
             style={{
-              backgroundColor: 'var(--glass-bg)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid var(--glass-border)',
-              color: '#f8f5ef',
-              borderRadius: '10px',
-              padding: '0.45rem 0.7rem',
+              ...glassPillStyle,
+              padding: '0.5rem 0.95rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.35rem',
-              fontSize: '0.8rem',
+              gap: '0.4rem',
+              fontSize: '0.82rem',
+              fontWeight: 500,
             }}
           >
-            <Layers size={15} /> Directory
+            <Layers size={14} /> Directory
           </button>
+
           {activeHall !== 'entrance' && (
             <button
               onClick={() => onSelectHall('entrance')}
               style={{
-                backgroundColor: 'var(--glass-bg)',
-                backdropFilter: 'blur(10px)',
-                border: '1px solid var(--glass-border)',
-                color: '#f8f5ef',
-                borderRadius: '10px',
-                padding: '0.55rem 0.9rem',
+                ...glassPillStyle,
+                padding: '0.5rem 0.95rem',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.4rem',
-                fontSize: '0.85rem',
+                fontSize: '0.82rem',
+                fontWeight: 500,
               }}
             >
-              <Home size={16} /> Return to Lobby
+              <Home size={14} /> Courtyard
             </button>
           )}
+
           <button
             onClick={() => setShowHelp((v) => !v)}
             aria-label="Navigation instructions"
             style={{
-              backgroundColor: 'var(--glass-bg)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid var(--glass-border)',
-              color: '#f8f5ef',
-              borderRadius: '10px',
-              padding: '0.55rem 0.8rem',
+              ...glassPillStyle,
+              padding: '0.5rem 0.9rem',
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
-              fontSize: '0.85rem',
+              fontSize: '0.82rem',
+              fontWeight: 500,
             }}
           >
-            <HelpCircle size={16} /> Controls
+            <HelpCircle size={14} /> Controls
           </button>
         </div>
       </header>
 
-      {/* Bottom Hall Switcher */}
+      {/* Bottom Floating Apple-Style Segmented Dock */}
       <nav
-        aria-label="Museum Halls"
+        aria-label="Mosque Waypoints"
         style={{
+          ...glassPillStyle,
           position: 'fixed',
-          bottom: '0.85rem',
+          bottom: '1.1rem',
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 20,
-          backgroundColor: 'var(--glass-bg)',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: '12px',
-          padding: '0.4rem',
+          padding: '0.32rem',
           display: 'flex',
-          gap: '0.35rem',
+          gap: '0.2rem',
           maxWidth: '94vw',
           overflowX: 'auto',
         }}
@@ -168,37 +196,38 @@ export function HUD({
               onClick={() => onSelectHall(h.id)}
               aria-current={isActive ? 'page' : undefined}
               style={{
-                backgroundColor: isActive ? 'rgba(201, 162, 77, 0.25)' : 'transparent',
-                border: isActive ? '1px solid #c9a24d' : '1px solid transparent',
-                color: isActive ? '#f8f5ef' : '#cbd5e1',
-                borderRadius: '8px',
-                padding: '0.4rem 0.7rem',
+                backgroundColor: isActive ? '#1d1d1f' : 'transparent',
+                border: 'none',
+                color: isActive ? '#ffffff' : 'var(--apple-secondary)',
+                borderRadius: '9999px',
+                padding: '0.45rem 0.85rem',
                 fontSize: '0.78rem',
+                fontWeight: isActive ? 500 : 400,
                 whiteSpace: 'nowrap',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.3rem',
+                gap: '0.35rem',
               }}
             >
               <Compass size={13} />
-              {h.name.replace(' Collection', '').replace(' Hall', '')}
+              {h.name}
             </button>
           );
         })}
       </nav>
 
-      {/* Touch-friendly Mobile D-Pad (shown on small/touch screens) */}
+      {/* Touch-friendly Mobile D-Pad */}
       <div
         className="mobile-dpad"
         aria-label="Touch navigation controls"
         style={{
           position: 'fixed',
-          bottom: '4.5rem',
+          bottom: '5rem',
           left: '1rem',
           zIndex: 20,
-          gridTemplateColumns: 'repeat(3, 40px)',
-          gridTemplateRows: 'repeat(3, 40px)',
-          gap: '4px',
+          gridTemplateColumns: 'repeat(3, 42px)',
+          gridTemplateRows: 'repeat(3, 42px)',
+          gap: '5px',
         }}
       >
         <div />
@@ -244,7 +273,7 @@ export function HUD({
         <div />
       </div>
 
-      {/* Navigation Instructions Modal */}
+      {/* Controls Sheet */}
       {showHelp && (
         <div
           role="dialog"
@@ -254,7 +283,9 @@ export function HUD({
             position: 'fixed',
             inset: 0,
             zIndex: 40,
-            backgroundColor: 'rgba(10, 12, 16, 0.75)',
+            backgroundColor: 'rgba(0, 0, 0, 0.25)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -264,39 +295,57 @@ export function HUD({
         >
           <div
             style={{
-              backgroundColor: '#14171d',
-              border: '1px solid var(--glass-border)',
-              borderRadius: '12px',
-              padding: '1.5rem',
+              backgroundColor: 'var(--apple-surface)',
+              border: '1px solid var(--apple-border)',
+              boxShadow: 'var(--apple-shadow)',
+              borderRadius: '22px',
+              padding: '1.75rem',
               maxWidth: '420px',
               width: '100%',
               position: 'relative',
+              color: 'var(--apple-ink)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowHelp(false)}
               aria-label="Close instructions"
+              style={closeCircleBtnStyle}
+            >
+              <X size={16} />
+            </button>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 600, letterSpacing: '-0.02em' }}>
+              Walkthrough Controls
+            </h2>
+            <p style={{ fontSize: '0.88rem', color: 'var(--apple-secondary)', marginTop: '0.25rem' }}>
+              Explore the courtyard, marble pillars, and wall calligraphy freely.
+            </p>
+            <ul
               style={{
-                position: 'absolute',
-                top: '0.85rem',
-                right: '0.85rem',
-                background: 'transparent',
-                border: 'none',
-                color: '#f8f5ef',
+                marginTop: '1rem',
+                listStyle: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem',
+                fontSize: '0.88rem',
+                color: 'var(--apple-secondary)',
               }}
             >
-              <X size={18} />
-            </button>
-            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', color: '#c9a24d' }}>
-              Museum Navigation
-            </h2>
-            <ul style={{ marginTop: '0.75rem', paddingLeft: '1.2rem', lineHeight: 1.7, fontSize: '0.9rem', color: '#d6d1c7' }}>
-              <li><strong>Click to Walk:</strong> Click anywhere on the marble floor to walk there smoothly</li>
-              <li><strong>Guided Walkthrough:</strong> Click &ldquo;Guided Walk&rdquo; to tour the courtyard, pillars, Mihrab &amp; galleries</li>
-              <li><strong>Manual Walk:</strong> W A S D or Arrow Keys (or touch D-pad)</li>
-              <li><strong>Look Around:</strong> Click and drag anywhere on the scene</li>
-              <li><strong>Inspect &amp; Download:</strong> Click any framed artwork on the wall</li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Click to Walk:</strong> Click anywhere on the marble floor to walk there smoothly.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Guided Walk:</strong> Start an automatic tour through the courtyard, pillars, Mihrab &amp; galleries.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Manual Walk:</strong> Use W A S D or Arrow Keys (or touch D-pad).
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Look Around:</strong> Click and drag anywhere on the scene.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Inspect &amp; Download:</strong> Click any framed wall artwork.
+              </li>
             </ul>
           </div>
         </div>
@@ -306,12 +355,30 @@ export function HUD({
 }
 
 const dpadBtnStyle: React.CSSProperties = {
-  backgroundColor: 'rgba(16, 18, 22, 0.65)',
-  border: '1px solid rgba(201, 162, 77, 0.35)',
-  color: '#f8f5ef',
-  borderRadius: '8px',
+  backgroundColor: 'var(--apple-glass)',
+  backdropFilter: 'blur(20px)',
+  WebkitBackdropFilter: 'blur(20px)',
+  border: '1px solid var(--apple-border)',
+  boxShadow: 'var(--apple-pill-shadow)',
+  color: 'var(--apple-ink)',
+  borderRadius: '12px',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   touchAction: 'none',
+};
+
+const closeCircleBtnStyle: React.CSSProperties = {
+  position: 'absolute',
+  top: '1.1rem',
+  right: '1.1rem',
+  width: '32px',
+  height: '32px',
+  borderRadius: '9999px',
+  backgroundColor: '#f0f0f2',
+  border: 'none',
+  color: '#6e6e73',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
 };
