@@ -55,7 +55,6 @@ const WHITE_MARBLE = '#f8f8f5';
 const GOLD_TRIM = '#c9a148';
 const SKIRTING_TEAL = '#5aa2a8';
 const DADO_ICE = '#dcedef';
-const EMERALD = '#0e4c4b';
 
 function buildRibbonGeometry(
   layout: CircularLayout,
@@ -94,50 +93,12 @@ function buildRibbonGeometry(
   return geo;
 }
 
-function createRotundaSignTexture(arabicTitle: string, englishTitle: string): THREE.CanvasTexture {
-  const w = 1024;
-  const h = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = EMERALD;
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(12, 12, w - 24, h - 24);
-  ctx.strokeStyle = 'rgba(245, 222, 160, 0.55)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(26, 26, w - 52, h - 52);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.direction = 'rtl';
-  ctx.fillStyle = '#f8e3a3';
-  ctx.font = '400 84px Amiri, "KFGQPC Uthmanic", serif';
-  ctx.fillText(arabicTitle, w / 2, 102);
-
-  ctx.direction = 'ltr';
-  ctx.fillStyle = '#d8ecea';
-  ctx.font = '600 26px Inter, system-ui, sans-serif';
-  ctx.fillText(englishTitle, w / 2, 192);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 interface RotundaSharedTextures {
   marble: THREE.CanvasTexture;
   carpet: THREE.CanvasTexture;
   tileWall: THREE.CanvasTexture;
   frieze: THREE.CanvasTexture;
   stainedWindow: THREE.CanvasTexture;
-  entrySign: THREE.CanvasTexture;
-  endSign: THREE.CanvasTexture;
 }
 
 /** Single curved structural bay spanning `[s0, s1]` along the circular/helical rotunda. */
@@ -388,20 +349,16 @@ function RotundaBaySegment({
   );
 }
 
-/** Curved entry & end-cap walls connecting back to the East/West Mosque portals. */
-function RotundaEndWall({
+/** Invisible click plane across an open Rotunda end so visitors can click to re-enter the Mosque. */
+function RotundaOpenExitHitbox({
   layout,
   s,
   faceForward,
-  texture,
-  isNight,
   onClickPortal,
 }: {
   layout: CircularLayout;
   s: number;
   faceForward: boolean;
-  texture: THREE.CanvasTexture;
-  isNight: boolean;
   onClickPortal?: () => void;
 }) {
   const sample = useMemo(() => sampleRotundaPoint(s, layout, 0, 0), [layout, s]);
@@ -410,34 +367,19 @@ function RotundaEndWall({
   const wh = ROTUNDA_WALL_HEIGHT;
 
   return (
-    <group
-      position={sample.position}
+    <mesh
+      position={[sample.position[0], sample.position[1] + wh / 2, sample.position[2]]}
       rotation={[0, yaw, 0]}
+      visible={false}
       onClick={(e) => {
         if (e.delta > 6) return;
         e.stopPropagation();
         onClickPortal?.();
       }}
     >
-      <mesh receiveShadow position={[0, wh / 2, 0]}>
-        <boxGeometry args={[hw * 2 + 0.4, wh + 0.2, 0.4]} />
-        <meshStandardMaterial color={WHITE_MARBLE} roughness={0.84} />
-      </mesh>
-      <mesh position={[0, wh * 0.56, 0.24]}>
-        <planeGeometry args={[6.8, 1.7]} />
-        <meshStandardMaterial
-          map={texture}
-          roughness={0.45}
-          metalness={0.08}
-          emissive={isNight ? '#0e4c4b' : '#000000'}
-          emissiveIntensity={isNight ? 0.35 : 0}
-        />
-      </mesh>
-      <mesh position={[0, 0.12, 0.22]}>
-        <boxGeometry args={[hw * 2, 0.24, 0.08]} />
-        <meshStandardMaterial color={SKIRTING_TEAL} roughness={0.62} />
-      </mesh>
-    </group>
+      <planeGeometry args={[hw * 2, wh]} />
+      <meshBasicMaterial />
+    </mesh>
   );
 }
 
@@ -678,16 +620,8 @@ export function CircularGalleryScene({
     frieze.wrapS = THREE.RepeatWrapping;
     frieze.wrapT = THREE.ClampToEdgeWrapping;
     const stainedWindow = createIslamicStainedWindowTexture();
-    const entrySign = createRotundaSignTexture(
-      'العودة إلى المسجد',
-      `MOSQUE EAST PORTAL  ·  ${layout.leftCount} LEFT · ${layout.rightCount} RIGHT`,
-    );
-    const endSign = createRotundaSignTexture(
-      'العودة إلى المسجد',
-      'RE-ENTER GRAND MOSQUE (WEST PORTAL)  ·  CLICK OR SCROLL',
-    );
-    return { marble, carpet, tileWall, frieze, stainedWindow, entrySign, endSign };
-  }, [layout.leftCount, layout.rightCount]);
+    return { marble, carpet, tileWall, frieze, stainedWindow };
+  }, []);
 
   useEffect(
     () => () => {
@@ -787,12 +721,10 @@ export function CircularGalleryScene({
                 isNight={isNight}
                 showArchRib={false}
               />
-              <RotundaEndWall
+              <RotundaOpenExitHitbox
                 layout={layout}
                 s={0}
                 faceForward
-                texture={textures.entrySign}
-                isNight={isNight}
                 onClickPortal={() => onReenterMosque?.('east')}
               />
             </>
@@ -828,12 +760,10 @@ export function CircularGalleryScene({
                 isNight={isNight}
                 showArchRib
               />
-              <RotundaEndWall
+              <RotundaOpenExitHitbox
                 layout={layout}
                 s={layout.totalArc}
                 faceForward={false}
-                texture={textures.endSign}
-                isNight={isNight}
                 onClickPortal={() => onReenterMosque?.('west')}
               />
             </>
