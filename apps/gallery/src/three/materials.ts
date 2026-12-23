@@ -540,9 +540,8 @@ export function createFootprintDiscTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Cambridge Central Mosque–inspired continuous minimalist pale-ivory sanctuary carpet (512x512):
- * subtle woven textile grain, crisp parallel horizontal prayer-row lines, and faint
- * minimalist pointed-arch stitch outlines along each row.
+ * Serene pale sky-turquoise & warm honey-ochre floral prayer carpet (512x512)
+ * matching the reference photograph's alternating horizontal prayer rows.
  */
 export function createSanctuaryCarpetTexture(): THREE.CanvasTexture {
   const size = 512;
@@ -551,46 +550,223 @@ export function createSanctuaryCarpetTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#efeee9';
+  // Soft pale sky-turquoise woven base
+  ctx.fillStyle = '#9bc9cf';
   ctx.fillRect(0, 0, size, size);
 
   // Subtle horizontal & vertical woven textile grain
-  ctx.fillStyle = 'rgba(0,0,0,0.02)';
-  for (let y = 0; y < size; y += 4) ctx.fillRect(0, y, size, 1);
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  for (let x = 0; x < size; x += 6) ctx.fillRect(x, 0, 1, size);
+  ctx.fillStyle = 'rgba(0,0,0,0.028)';
+  for (let y = 0; y < size; y += 3) ctx.fillRect(0, y, size, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (let x = 0; x < size; x += 5) ctx.fillRect(x, 0, 1, size);
 
-  // Two crisp horizontal prayer-row alignment bands per tile
+  // Two alternating prayer-row stripes per tile
   for (const rowY of [0, size / 2]) {
-    ctx.fillStyle = '#d4d1c8';
-    ctx.fillRect(0, rowY + 8, size, 5);
-    ctx.fillStyle = '#e2dfd7';
-    ctx.fillRect(0, rowY + 18, size, 2);
+    // Warm honey-ochre alignment band
+    ctx.fillStyle = '#cfa069';
+    ctx.fillRect(0, rowY + 6, size, 32);
+    ctx.fillStyle = '#b9834c';
+    ctx.fillRect(0, rowY + 6, size, 4);
+    ctx.fillRect(0, rowY + 34, size, 4);
 
-    // Subtle repeated pointed-arch prayer-space stitch motifs across each row
-    ctx.strokeStyle = 'rgba(182, 178, 168, 0.48)';
-    ctx.lineWidth = 2;
+    // Repeating geometric botanical motifs inside honey-ochre band
+    ctx.fillStyle = '#e7cfa9';
+    for (let x = 16; x < size; x += 48) {
+      ctx.beginPath();
+      ctx.moveTo(x, rowY + 13);
+      ctx.lineTo(x + 9, rowY + 22);
+      ctx.lineTo(x, rowY + 31);
+      ctx.lineTo(x - 9, rowY + 22);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Fine cream row divider inside turquoise prayer zone
+    ctx.fillStyle = '#d9ecee';
+    ctx.fillRect(0, rowY + 46, size, 3);
+    ctx.fillRect(0, rowY + size / 2 - 12, size, 3);
+
+    // Subtle honey-ochre crescent/botanical floral scrollwork across turquoise field
     const cols = 4;
     const cw = size / cols;
     for (let i = 0; i < cols; i++) {
       const cx = i * cw + cw / 2;
-      const topY = rowY + 42;
-      const botY = rowY + size / 2 - 22;
+      const cy = rowY + 136;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(207, 160, 105, 0.58)';
+      ctx.fillStyle = 'rgba(207, 160, 105, 0.36)';
+      ctx.lineWidth = 2.2;
+      // Subtle 8-petal floral motif
+      for (let p = 0; p < 8; p++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.ellipse(0, -28, 7, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Small ivory heart center
+      ctx.fillStyle = '#e7f2f3';
       ctx.beginPath();
-      ctx.moveTo(cx - cw * 0.34, botY);
-      ctx.lineTo(cx - cw * 0.34, topY + 42);
-      ctx.quadraticCurveTo(cx - cw * 0.34, topY + 6, cx, topY);
-      ctx.quadraticCurveTo(cx + cw * 0.34, topY + 6, cx + cw * 0.34, topY + 42);
-      ctx.lineTo(cx + cw * 0.34, botY);
-      ctx.closePath();
-      ctx.stroke();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(3, 5);
+  texture.repeat.set(4, 6);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Arched alcove calligraphy crest medallion (256x256): antique gold-bronze
+ * filigree backdrop surrounding a pale ivory & ice-turquoise disc inscribed
+ * in bold warm-gold Amiri script (المؤمن · السلام · القدوس).
+ */
+export function createAlcoveCalligraphyCrestTexture(arabicWord: string): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Antique bronze-gold outer filigree disc
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.48, 0, Math.PI * 2);
+  ctx.fillStyle = '#8b5e28';
+  ctx.fill();
+
+  // Outer carved gold petal halo
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = 'rgba(232, 198, 134, 0.72)';
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 16; i++) {
+    ctx.rotate(Math.PI / 8);
+    ctx.beginPath();
+    ctx.ellipse(0, -104, 6, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Crisp ivory inner calligraphic disc
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.37, 0, Math.PI * 2);
+  ctx.fillStyle = '#f5eee2';
+  ctx.fill();
+
+  // Soft ice-turquoise inner ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
+  ctx.strokeStyle = '#9fcad0';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Bold warm-gold Amiri Arabic calligraphy
+  ctx.fillStyle = '#b67d34';
+  ctx.font = '700 66px Amiri, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText(arabicWord, cx, cy + 4);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Recessed warm walnut-wood 3-shelf Quran bookcase back texture (256x512).
+ * Top shelf: classic ivory & olive-brown gold-tooled manuscripts.
+ * Middle shelf: vibrant turquoise-teal & deep-teal volumes.
+ * Bottom shelf: unified serene sky-turquoise bound volumes with silver spine bands.
+ */
+export function createQuranBookshelfTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Dark warm interior shadow background
+  ctx.fillStyle = '#312116';
+  ctx.fillRect(0, 0, w, h);
+
+  const shelfCount = 3;
+  const shelfH = h / shelfCount;
+
+  const palettes = [
+    // Top: classic cream, ivory, warm olive-brown & dark leather
+    ['#d7cbb4', '#c9b492', '#8c7d63', '#5f523e', '#2f3d3f', '#dfd4bf', '#9b8767'],
+    // Middle: turquoise-teal & deep-teal bound Quran volumes
+    ['#1d7b85', '#2a96a0', '#165f68', '#3da9b2', '#266d74', '#1b4e57', '#48b2ba'],
+    // Bottom: unified serene sky-turquoise volumes
+    ['#68b9c2', '#7bc4cc', '#58adb7', '#86cbd2', '#62b3bc', '#73bfc7'],
+  ];
+
+  for (let s = 0; s < shelfCount; s++) {
+    const sy0 = s * shelfH;
+    const shelfBottom = sy0 + shelfH - 18;
+
+    // Draw neatly standing books across shelf
+    let x = 14;
+    let bookIdx = 0;
+    const rowColors = palettes[s];
+    while (x < w - 22) {
+      const bw = 12 + ((s * 7 + bookIdx * 5) % 8);
+      if (x + bw > w - 12) break;
+      const bh = shelfH * (s === 2 ? 0.62 : 0.64 + ((bookIdx * 3) % 4) * 0.04);
+      const by = shelfBottom - bh;
+
+      ctx.fillStyle = rowColors[(bookIdx + s * 2) % rowColors.length];
+      ctx.fillRect(x, by, bw - 1.5, bh);
+
+      // Subtle vertical spine shading
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(x + bw - 3.5, by, 2, bh);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(x, by, 1.5, bh);
+
+      // Delicate gold/silver horizontal spine bands
+      ctx.fillStyle = s === 0 ? 'rgba(222, 190, 120, 0.72)' : 'rgba(235, 245, 246, 0.62)';
+      ctx.fillRect(x + 2, by + 12, bw - 5, 2.2);
+      ctx.fillRect(x + 2, by + bh * 0.45, bw - 5, 2.2);
+      ctx.fillRect(x + 2, shelfBottom - 14, bw - 5, 2.2);
+
+      x += bw;
+      bookIdx += 1;
+    }
+
+    // Subtle soft ambient shadow cast under upper shelf lip
+    const grad = ctx.createLinearGradient(0, sy0, 0, sy0 + 42);
+    grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, sy0, w, 42);
+
+    // Warm walnut horizontal shelf plank
+    ctx.fillStyle = '#6f4725';
+    ctx.fillRect(0, shelfBottom, w, 18);
+    ctx.fillStyle = '#926237';
+    ctx.fillRect(0, shelfBottom, w, 4);
+  }
+
+  // Side walnut frame edges
+  ctx.fillStyle = '#6f4725';
+  ctx.fillRect(0, 0, 12, h);
+  ctx.fillRect(w - 12, 0, 12, h);
+
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;

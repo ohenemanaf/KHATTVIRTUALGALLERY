@@ -121,10 +121,10 @@ export const HALLS: Record<HallId, HallDefinition> = {
   'royal-gold': {
     ...BASE_WHITE,
     id: 'royal-gold',
-    name: 'Mihrab & Imam Minbar',
-    arabicName: 'المحراب والمنبر',
-    subtitle: 'Qibla sanctuary wall & featured calligraphy',
-    spawn: [0, 1.75, -14],
+    name: 'Qibla Sanctuary',
+    arabicName: 'جدار القبلة والمكتبة',
+    subtitle: 'Tripartite arched Quran alcoves & calligraphy frieze',
+    spawn: [0, 1.75, -13.2],
     spawnYaw: 0,
   },
   turquoise: {
