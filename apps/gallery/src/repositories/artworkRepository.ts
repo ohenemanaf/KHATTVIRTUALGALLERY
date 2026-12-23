@@ -12,6 +12,10 @@ export interface WeaveParams {
   englishText: string;
   weavingStyle: string;
   designStyle: string;
+  englishFont?: string;
+  kashida?: number;
+  inkStyle?: string;
+  watermark?: string;
   weaveGap: number;
   rhythm: WeaveRhythm;
   palette: ArtworkV1['palette'];
@@ -119,6 +123,10 @@ export class ArtworkRepository {
           englishText: params.englishText,
           weavingStyle: params.weavingStyle,
           designStyle: params.designStyle,
+          englishFont: params.englishFont ?? 'montserrat',
+          kashida: params.kashida ?? 0,
+          inkStyle: params.inkStyle ?? 'flat',
+          watermark: params.watermark ?? 'none',
           weaveGap: params.weaveGap,
           rhythm: params.rhythm,
           palette: params.palette,

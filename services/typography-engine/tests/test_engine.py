@@ -3,8 +3,13 @@
 from pathlib import Path
 from shapely.geometry import Polygon
 
-from app.engine.shaper import shape_text
-from app.engine.vectorizer import normalize_and_compose, vectorize_shaped_run
+from app.engine.shaper import apply_kashida, shape_text
+from app.engine.vectorizer import (
+    normalize_and_compose,
+    normalize_and_compose_with_marks,
+    vectorize_arabic_separated,
+    vectorize_shaped_run,
+)
 from app.engine.weaver import compose_artwork_svg, weave_geometries
 
 FONTS_DIR = Path(__file__).resolve().parents[1] / "assets" / "fonts"
@@ -74,3 +79,37 @@ def test_canonical_svg_layers_and_paths():
     assert 'id="arabic-layer"' in result.svg
     assert 'id="english-layer"' in result.svg
     assert "<path" in result.svg
+
+
+def test_apply_kashida_inserts_tatweel_at_valid_joints():
+    stretched = apply_kashida("نور", 60)
+    assert "ـ" in stretched
+    assert stretched.startswith("نـ")
+    # Non-joining trailing letters should not have tatweel after them
+    assert not stretched.endswith("ـ")
+    # Zero percent strips existing tatweels
+    assert apply_kashida("نـوـر", 0) == "نور"
+
+
+def test_detached_arabic_marks_layer_emitted():
+    ar_run = shape_text("طارق", AR_FONT, direction="rtl", script="Arab", language="ar")
+    en_run = shape_text("TARIQ", EN_FONT, direction="ltr", script="Latn", language="en")
+    ar_body, ar_marks = vectorize_arabic_separated(ar_run, AR_FONT)
+    en_geom = vectorize_shaped_run(en_run, EN_FONT)
+    assert not ar_body.is_empty
+    assert not ar_marks.is_empty
+
+    b_comp, m_comp, en_comp = normalize_and_compose_with_marks(
+        ar_body, ar_marks, en_geom, style_id="clean-wallpaper"
+    )
+    result = compose_artwork_svg(
+        b_comp,
+        en_comp,
+        weaving_style="Clean Wallpaper",
+        background="#C4DFCE",
+        arabic_fill="#149E72",
+        english_fill="#111111",
+        arabic_marks_geom=m_comp,
+    )
+    assert 'id="arabic-dots-and-marks"' in result.svg
+    assert result.woven_intersection_area < 1.0

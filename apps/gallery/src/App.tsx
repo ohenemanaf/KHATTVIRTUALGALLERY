@@ -108,8 +108,8 @@ export function App() {
     setEditingArtwork(null);
     setStudioInspiration({
       designStyle: 'Geometric Interweaving',
-      weavingStyle: 'Octagonal Halo Braid',
-      palette: { background: '#12151c', arabicFill: '#d4af37', englishFill: '#f4f1ea', accent: '#167c80' },
+      weavingStyle: 'Clean Wallpaper',
+      palette: { background: '#11141C', arabicFill: '#E6B856', englishFill: '#D8DEEA', accent: '#E6B856' },
       sourceArtworkTitle: 'Khatt Studio',
     });
   }, []);
@@ -210,6 +210,7 @@ export function App() {
       {showDirectory && (
         <HallDirectoryModal
           activeHall={activeHall}
+          artworks={artworks}
           onClose={() => setShowDirectory(false)}
           onSelectHall={handleSelectHall}
           onInspectArtwork={(art) => setSelectedArtwork(art)}

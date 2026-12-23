@@ -1,6 +1,23 @@
-import { useEffect, useState } from 'react';
-import { Download, Pencil, Sparkles, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  BadgeCheck,
+  Download,
+  Pencil,
+  Sparkles,
+  Trash2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
+import {
+  DEVICE_ORDER,
+  DEVICE_PRESETS,
+  lookupVerifiedIdentity,
+  type DeviceId,
+  type ExportFormat,
+} from '../data/khattStudioData';
+import { exportWallpaper } from '../utils/wallpaperExport';
 
 interface ArtworkInspectorProps {
   artwork: ArtworkV1;
@@ -10,10 +27,13 @@ interface ArtworkInspectorProps {
   onDeleteArtwork?: (artwork: ArtworkV1) => void;
 }
 
+const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg'];
+
 /**
  * Apple-style floating frosted side sheet anchored to the right so visitors
  * keep seeing the artwork hanging live on the white mosque wall while reading
- * its identity, weaving style, palette, downloads, and creation CTA.
+ * its verified identity, weaving style, palette, device wallpaper downloads,
+ * and creation CTA.
  */
 export function ArtworkInspector({
   artwork,
@@ -23,6 +43,14 @@ export function ArtworkInspector({
   onDeleteArtwork,
 }: ArtworkInspectorProps) {
   const [zoom, setZoom] = useState(1);
+  const [deviceId, setDeviceId] = useState<DeviceId>('phone');
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
+  const [isExporting, setIsExporting] = useState(false);
+
+  const identity = useMemo(
+    () => lookupVerifiedIdentity(artwork.sourceText.en, artwork.sourceText.ar),
+    [artwork.sourceText.en, artwork.sourceText.ar],
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -32,36 +60,13 @@ export function ArtworkInspector({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const handleDownloadSvg = () => {
-    const blob = new Blob([artwork.svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${artwork.slug}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleDownloadPng = () => {
-    const img = new Image();
-    const sizedSvg = artwork.svg.includes('width=')
-      ? artwork.svg
-      : artwork.svg.replace('<svg ', '<svg width="1600" height="1600" ');
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1600;
-      canvas.height = 1600;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, 1600, 1600);
-        const pngUrl = canvas.toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `${artwork.slug}.png`;
-        a.click();
-      }
-    };
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
+  const handleDownloadWallpaper = async () => {
+    setIsExporting(true);
+    try {
+      await exportWallpaper(artwork, deviceId, exportFormat);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const swatches = [
@@ -70,6 +75,8 @@ export function ArtworkInspector({
     { label: 'English', hex: artwork.palette.englishFill },
     ...(artwork.palette.accent ? [{ label: 'Accent', hex: artwork.palette.accent }] : []),
   ];
+
+  const activeDevice = DEVICE_PRESETS[deviceId];
 
   return (
     <aside
@@ -82,18 +89,18 @@ export function ArtworkInspector({
         right: '1rem',
         bottom: '1rem',
         zIndex: 50,
-        width: 'min(410px, calc(100vw - 2rem))',
-        backgroundColor: 'rgba(255, 255, 255, 0.86)',
+        width: 'min(420px, calc(100vw - 2rem))',
+        backgroundColor: 'rgba(255, 255, 255, 0.88)',
         backdropFilter: 'blur(28px) saturate(180%)',
         WebkitBackdropFilter: 'blur(28px) saturate(180%)',
         border: '1px solid var(--apple-border)',
         boxShadow: 'var(--apple-shadow)',
         borderRadius: '24px',
         overflowY: 'auto',
-        padding: '1.5rem',
+        padding: '1.4rem',
         display: 'flex',
         flexDirection: 'column',
-        gap: '1rem',
+        gap: '0.9rem',
         color: 'var(--apple-ink)',
       }}
     >
@@ -122,7 +129,7 @@ export function ArtworkInspector({
       </button>
 
       {/* Compact Zoomable Artwork Preview */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         <div
           style={{
             backgroundColor: artwork.palette.background,
@@ -130,7 +137,7 @@ export function ArtworkInspector({
             overflow: 'hidden',
             boxShadow: '0 6px 18px rgba(0, 0, 0, 0.08)',
             aspectRatio: '1 / 1',
-            maxHeight: '220px',
+            maxHeight: '215px',
             width: '100%',
             display: 'flex',
             alignItems: 'center',
@@ -171,7 +178,7 @@ export function ArtworkInspector({
       <div>
         <h2
           id="inspector-title"
-          style={{ fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15 }}
+          style={{ fontSize: '1.45rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15 }}
         >
           {artwork.title.en}
         </h2>
@@ -199,7 +206,41 @@ export function ArtworkInspector({
         </div>
       </div>
 
-      <p style={{ lineHeight: 1.55, color: 'var(--apple-secondary)', fontSize: '0.88rem' }}>
+      {/* Verified Identity Card (shown only when matched in Khatt Studio's authentic library) */}
+      {identity && (
+        <div
+          style={{
+            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+            border: '1px solid rgba(16, 185, 129, 0.2)',
+            borderRadius: '14px',
+            padding: '0.72rem 0.9rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.2rem',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              fontSize: '0.7rem',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              color: '#047857',
+            }}
+          >
+            <BadgeCheck size={13} /> {identity.label}
+            {identity.reference ? ` · ${identity.reference}` : ''}
+          </div>
+          <p style={{ fontSize: '0.84rem', color: '#064e3b', lineHeight: 1.42 }}>
+            {identity.meaning}
+          </p>
+        </div>
+      )}
+
+      <p style={{ lineHeight: 1.52, color: 'var(--apple-secondary)', fontSize: '0.85rem' }}>
         {artwork.curatorialNote}
       </p>
 
@@ -208,25 +249,25 @@ export function ArtworkInspector({
         style={{
           backgroundColor: 'var(--apple-subtle)',
           borderRadius: '14px',
-          padding: '0.75rem 0.9rem',
+          padding: '0.7rem 0.88rem',
         }}
       >
-        <div style={{ fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--apple-tertiary)' }}>
+        <div style={{ fontSize: '0.67rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--apple-tertiary)' }}>
           Weaving · {artwork.weavingStyle}
         </div>
-        <p style={{ marginTop: '0.25rem', fontSize: '0.82rem', color: 'var(--apple-ink)', lineHeight: 1.48 }}>
+        <p style={{ marginTop: '0.22rem', fontSize: '0.8rem', color: 'var(--apple-ink)', lineHeight: 1.45 }}>
           {artwork.weavingExplanation}
         </p>
       </div>
 
       {/* Palette */}
-      <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
         {swatches.map((s) => (
-          <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '0.32rem', fontSize: '0.76rem', color: 'var(--apple-secondary)' }}>
+          <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.74rem', color: 'var(--apple-secondary)' }}>
             <span
               style={{
-                width: '15px',
-                height: '15px',
+                width: '14px',
+                height: '14px',
                 borderRadius: '9999px',
                 backgroundColor: s.hex,
                 border: '1px solid rgba(0,0,0,0.12)',
@@ -241,11 +282,11 @@ export function ArtworkInspector({
       <dl
         style={{
           display: 'grid',
-          gridTemplateColumns: '80px 1fr',
-          gap: '0.35rem 0.6rem',
-          fontSize: '0.8rem',
+          gridTemplateColumns: '72px 1fr',
+          gap: '0.3rem 0.55rem',
+          fontSize: '0.78rem',
           borderTop: '1px solid var(--apple-border)',
-          paddingTop: '0.75rem',
+          paddingTop: '0.65rem',
         }}
       >
         <dt style={{ color: 'var(--apple-tertiary)' }}>Creator</dt>
@@ -256,14 +297,84 @@ export function ArtworkInspector({
         <dd>{artwork.metadata.provenance}</dd>
       </dl>
 
-      {/* Actions */}
-      <div style={{ display: 'flex', gap: '0.45rem', marginTop: 'auto', paddingTop: '0.25rem' }}>
-        <button onClick={handleDownloadPng} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.65rem 0.75rem' }}>
-          <Download size={14} /> PNG
-        </button>
-        <button onClick={handleDownloadSvg} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.65rem 0.75rem' }}>
-          <Download size={14} /> SVG
-        </button>
+      {/* Device-Sized Wallpaper Exporter */}
+      <div
+        style={{
+          backgroundColor: 'var(--apple-subtle)',
+          borderRadius: '16px',
+          padding: '0.8rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.55rem',
+          marginTop: 'auto',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--apple-tertiary)' }}>
+            Download Wallpaper
+          </span>
+          <span style={{ fontSize: '0.7rem', color: 'var(--apple-secondary)', fontWeight: 500 }}>
+            {activeDevice.dimensionLabel}
+          </span>
+        </div>
+
+        <div style={segmentedBarStyle}>
+          {DEVICE_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setDeviceId(id)}
+              style={{
+                ...segmentedBtnStyle,
+                backgroundColor: deviceId === id ? '#1d1d1f' : 'transparent',
+                color: deviceId === id ? '#ffffff' : '#6e6e73',
+              }}
+            >
+              {DEVICE_PRESETS[id].shortLabel}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+          <div style={{ ...segmentedBarStyle, flex: 1 }}>
+            {FORMAT_OPTIONS.map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => setExportFormat(fmt)}
+                style={{
+                  ...segmentedBtnStyle,
+                  backgroundColor: exportFormat === fmt ? '#ffffff' : 'transparent',
+                  color: exportFormat === fmt ? '#1d1d1f' : '#6e6e73',
+                  boxShadow: exportFormat === fmt ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                }}
+              >
+                {fmt.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={handleDownloadWallpaper}
+            style={{
+              backgroundColor: '#1d1d1f',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '9999px',
+              padding: '0.46rem 0.9rem',
+              fontSize: '0.76rem',
+              fontWeight: 500,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.32rem',
+              opacity: isExporting ? 0.65 : 1,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Download size={13} /> {isExporting ? 'Saving…' : 'Save'}
+          </button>
+        </div>
       </div>
 
       {artwork.collection === 'Visitor Creations' && (onEditArtwork || onDeleteArtwork) && (
@@ -271,7 +382,7 @@ export function ArtworkInspector({
           {onEditArtwork && (
             <button
               onClick={() => onEditArtwork(artwork)}
-              style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.6rem 0.75rem' }}
+              style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.58rem 0.75rem' }}
             >
               <Pencil size={13} /> Edit
             </button>
@@ -283,7 +394,7 @@ export function ArtworkInspector({
                 ...secondaryPillStyle,
                 flex: 1,
                 justifyContent: 'center',
-                padding: '0.6rem 0.75rem',
+                padding: '0.58rem 0.75rem',
                 color: '#b91c1c',
               }}
             >
@@ -307,9 +418,9 @@ export function ArtworkInspector({
           color: '#ffffff',
           border: 'none',
           borderRadius: '9999px',
-          padding: '0.82rem 1.2rem',
+          padding: '0.8rem 1.2rem',
           fontWeight: 500,
-          fontSize: '0.88rem',
+          fontSize: '0.86rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -323,12 +434,31 @@ export function ArtworkInspector({
   );
 }
 
+const segmentedBarStyle: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4, 1fr)',
+  backgroundColor: 'rgba(0, 0, 0, 0.05)',
+  borderRadius: '9999px',
+  padding: '0.16rem',
+  gap: '0.1rem',
+};
+
+const segmentedBtnStyle: React.CSSProperties = {
+  border: 'none',
+  borderRadius: '9999px',
+  padding: '0.28rem 0.35rem',
+  fontSize: '0.7rem',
+  fontWeight: 500,
+  cursor: 'pointer',
+  transition: 'all 0.15s ease',
+};
+
 const secondaryPillStyle: React.CSSProperties = {
   backgroundColor: '#f5f5f7',
   border: '1px solid rgba(0,0,0,0.06)',
   color: '#1d1d1f',
   borderRadius: '9999px',
-  padding: '0.38rem 0.78rem',
+  padding: '0.36rem 0.78rem',
   display: 'flex',
   alignItems: 'center',
   gap: '0.32rem',
@@ -337,10 +467,10 @@ const secondaryPillStyle: React.CSSProperties = {
 };
 
 const tagStyle: React.CSSProperties = {
-  fontSize: '0.7rem',
+  fontSize: '0.68rem',
   fontWeight: 500,
   color: '#6e6e73',
   backgroundColor: '#f5f5f7',
   borderRadius: '9999px',
-  padding: '0.22rem 0.65rem',
+  padding: '0.2rem 0.6rem',
 };

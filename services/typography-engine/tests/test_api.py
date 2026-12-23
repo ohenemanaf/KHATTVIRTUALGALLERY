@@ -99,3 +99,44 @@ def test_delete_artwork_roundtrip(client: TestClient):
     del_res = client.delete(f"/api/v1/artworks/{art['id']}")
     assert del_res.status_code == 204
     assert client.get(f"/api/v1/artworks/{art['id']}").status_code == 404
+
+
+@pytest.mark.parametrize("font_id", ["montserrat", "bebas-neue", "playfair-display"])
+def test_weave_supports_khatt_studio_fonts_and_kashida(client: TestClient, font_id: str):
+    res = client.post(
+        "/api/v1/weave",
+        json={
+            "arabicText": "نور",
+            "englishText": "NOOR",
+            "englishFont": font_id,
+            "kashida": 55,
+            "weavingStyle": "Clean Wallpaper",
+            "weaveGap": 7.0,
+            "rhythm": "alternating",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["stats"]["wovenIntersectionArea"] < 1.0
+    assert 'id="arabic-dots-and-marks"' in body["artwork"]["svg"]
+
+
+def test_weave_supports_metallic_ink_watermark_and_mihrab(client: TestClient):
+    res = client.post(
+        "/api/v1/weave",
+        json={
+            "arabicText": "نور",
+            "englishText": "NOOR",
+            "weavingStyle": "Mihrab Arch",
+            "inkStyle": "gold-leaf",
+            "watermark": "arabesque",
+            "weaveGap": 7.0,
+            "rhythm": "alternating",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    svg = body["artwork"]["svg"]
+    assert 'id="arabic-ink-grad"' in svg
+    assert 'id="bg-watermark"' in svg
+    assert body["stats"]["wovenIntersectionArea"] < 1.0

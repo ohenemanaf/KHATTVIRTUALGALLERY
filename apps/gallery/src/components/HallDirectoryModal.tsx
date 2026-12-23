@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Compass, Eye, X } from 'lucide-react';
+import { BadgeCheck, Compass, Eye, X } from 'lucide-react';
 import { HALL_LIST } from '../data/halls';
 import { ARTWORKS } from '../data/artworks';
+import { lookupVerifiedIdentity } from '../data/khattStudioData';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
 
 interface HallDirectoryModalProps {
   activeHall: HallId;
+  artworks?: ArtworkV1[];
   onClose: () => void;
   onSelectHall: (hallId: HallId) => void;
   onInspectArtwork: (artwork: ArtworkV1) => void;
@@ -13,17 +15,19 @@ interface HallDirectoryModalProps {
 
 export function HallDirectoryModal({
   activeHall,
+  artworks = ARTWORKS,
   onClose,
   onSelectHall,
   onInspectArtwork,
 }: HallDirectoryModalProps) {
   const [selectedCollection, setSelectedCollection] = useState<string>('All');
-  const collections = ['All', ...Array.from(new Set(ARTWORKS.map((a) => a.collection)))];
+  const displayArtworks = artworks.length > 0 ? artworks : ARTWORKS;
+  const collections = ['All', ...Array.from(new Set(displayArtworks.map((a) => a.collection)))];
 
   const filteredArtworks =
     selectedCollection === 'All'
-      ? ARTWORKS
-      : ARTWORKS.filter((a) => a.collection === selectedCollection);
+      ? displayArtworks
+      : displayArtworks.filter((a) => a.collection === selectedCollection);
 
   return (
     <div
@@ -50,7 +54,7 @@ export function HallDirectoryModal({
           border: '1px solid var(--apple-border)',
           boxShadow: 'var(--apple-shadow)',
           borderRadius: '24px',
-          maxWidth: '940px',
+          maxWidth: '960px',
           width: '100%',
           maxHeight: '88vh',
           overflowY: 'auto',
@@ -89,7 +93,7 @@ export function HallDirectoryModal({
             Grand Mosque &amp; Exhibition Guide
           </h2>
           <p style={{ color: 'var(--apple-secondary)', fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.35rem', maxWidth: '64ch' }}>
-            Walk smoothly to any area of the mosque or browse curated Arabic–English artworks below.
+            Walk smoothly to any area of the mosque or browse curated and visitor-created Arabic–English artworks below.
           </p>
         </div>
 
@@ -140,7 +144,7 @@ export function HallDirectoryModal({
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
           <h3 style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--apple-tertiary)' }}>
-            Artworks by Collection
+            Artworks by Collection ({filteredArtworks.length})
           </h3>
           <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
             {collections.map((col) => (
@@ -166,51 +170,88 @@ export function HallDirectoryModal({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-            gap: '0.85rem',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gap: '0.9rem',
           }}
         >
-          {filteredArtworks.map((art) => (
-            <div
-              key={art.id}
-              style={{
-                backgroundColor: 'var(--apple-subtle)',
-                borderRadius: '16px',
-                padding: '1rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.4rem',
-              }}
-            >
-              <div style={{ fontWeight: 600, fontSize: '0.94rem' }}>{art.title.en}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--apple-secondary)' }}>{art.weavingStyle}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--apple-tertiary)' }}>
-                {art.sourceText.en} · <span dir="rtl">{art.sourceText.ar}</span>
-              </div>
-              <button
-                onClick={() => {
-                  onClose();
-                  onInspectArtwork(art);
-                }}
+          {filteredArtworks.map((art) => {
+            const identity = lookupVerifiedIdentity(art.sourceText.en, art.sourceText.ar);
+            const thumbSrc = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svg)}`;
+            return (
+              <div
+                key={art.id}
                 style={{
-                  marginTop: '0.5rem',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid var(--apple-border)',
-                  color: 'var(--apple-ink)',
-                  borderRadius: '9999px',
-                  padding: '0.45rem 0.8rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 500,
+                  backgroundColor: 'var(--apple-subtle)',
+                  borderRadius: '18px',
+                  padding: '0.75rem',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.35rem',
+                  flexDirection: 'column',
+                  gap: '0.45rem',
                 }}
               >
-                <Eye size={14} /> Inspect
-              </button>
-            </div>
-          ))}
+                <div
+                  style={{
+                    width: '100%',
+                    aspectRatio: '1 / 1',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    backgroundColor: art.palette.background,
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.06)',
+                  }}
+                >
+                  <img
+                    src={thumbSrc}
+                    alt={art.title.en}
+                    loading="lazy"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                </div>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.25 }}>{art.title.en}</div>
+                <div style={{ fontSize: '0.74rem', color: 'var(--apple-secondary)' }}>
+                  {art.sourceText.en} · <span dir="rtl">{art.sourceText.ar}</span>
+                </div>
+                {identity && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      fontSize: '0.68rem',
+                      color: '#047857',
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    <BadgeCheck size={11} style={{ flexShrink: 0 }} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {identity.meaning}
+                    </span>
+                  </div>
+                )}
+                <button
+                  onClick={() => {
+                    onClose();
+                    onInspectArtwork(art);
+                  }}
+                  style={{
+                    marginTop: 'auto',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid var(--apple-border)',
+                    color: 'var(--apple-ink)',
+                    borderRadius: '9999px',
+                    padding: '0.42rem 0.78rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 500,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.32rem',
+                  }}
+                >
+                  <Eye size={13} /> Inspect
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

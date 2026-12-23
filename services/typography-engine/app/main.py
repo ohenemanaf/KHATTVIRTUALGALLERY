@@ -20,8 +20,12 @@ from .database import (
     upsert_artwork,
 )
 from .engine.exporter import export_png_bytes
-from .engine.shaper import shape_text
-from .engine.vectorizer import normalize_and_compose, vectorize_shaped_run
+from .engine.shaper import apply_kashida, shape_text
+from .engine.vectorizer import (
+    normalize_and_compose_with_marks,
+    vectorize_arabic_separated,
+    vectorize_shaped_run,
+)
 from .engine.weaver import WeaveResult, compose_artwork_svg
 from .schemas import (
     ArtworkV1Model,
@@ -40,41 +44,70 @@ ARABIC_FONT = FONTS_DIR / "amiri-bold.ttf"
 ENGLISH_SERIF_FONT = FONTS_DIR / "cormorant-semibold.ttf"
 ENGLISH_SANS_FONT = FONTS_DIR / "inter-semibold.ttf"
 
+ENGLISH_FONT_REGISTRY: dict[str, tuple[Path, str]] = {
+    "montserrat": (FONTS_DIR / "montserrat-extrabold.ttf", "Montserrat"),
+    "bebas-neue": (FONTS_DIR / "bebas-neue.ttf", "Bebas Neue"),
+    "playfair-display": (FONTS_DIR / "playfair-black.ttf", "Playfair Display"),
+    "cormorant": (ENGLISH_SERIF_FONT, "Cormorant Garamond"),
+    "inter": (ENGLISH_SANS_FONT, "Inter"),
+}
+
 
 def _slugify(text: str) -> str:
     cleaned = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return cleaned or "khatt-composition"
 
 
-def _select_english_font(weaving_style: str) -> Path:
+def _select_english_font(english_font: str | None, weaving_style: str) -> tuple[Path, str]:
+    if english_font:
+        key = english_font.lower().strip().replace(" ", "-")
+        if key in ENGLISH_FONT_REGISTRY:
+            path, label = ENGLISH_FONT_REGISTRY[key]
+            if path.exists():
+                return path, label
     low = weaving_style.lower()
     if "horizon" in low or "kufic" in low or "contemporary" in low:
-        return ENGLISH_SANS_FONT if ENGLISH_SANS_FONT.exists() else ENGLISH_SERIF_FONT
-    return ENGLISH_SERIF_FONT
+        fallback = ENGLISH_FONT_REGISTRY["bebas-neue"]
+        if fallback[0].exists():
+            return fallback
+        return ENGLISH_SANS_FONT, "Inter"
+    fallback = ENGLISH_FONT_REGISTRY["montserrat"]
+    if fallback[0].exists():
+        return fallback
+    return ENGLISH_SERIF_FONT, "Cormorant Garamond"
 
 
-def _run_weave_pipeline(req: WeaveRequest) -> tuple[WeaveResult, int, int]:
+def _run_weave_pipeline(req: WeaveRequest) -> tuple[WeaveResult, int, int, str]:
     ar_text = req.arabicText.strip()
     en_text = req.englishText.strip()
     if not ar_text or not en_text:
         raise HTTPException(status_code=422, detail="Both arabicText and englishText must be non-empty.")
 
-    if not ARABIC_FONT.exists() or not ENGLISH_SERIF_FONT.exists():
+    if not ARABIC_FONT.exists():
         raise HTTPException(status_code=503, detail="Typography engine font assets are not prepared.")
 
-    en_font = _select_english_font(req.weavingStyle)
+    en_font, en_font_label = _select_english_font(req.englishFont, req.weavingStyle)
+    if not en_font.exists():
+        en_font, en_font_label = ENGLISH_SERIF_FONT, "Cormorant Garamond"
 
-    ar_run = shape_text(ar_text, ARABIC_FONT, direction="rtl", script="Arab", language="ar")
+    shaped_ar_text = apply_kashida(ar_text, req.kashida) if req.kashida > 0 else ar_text
+
+    ar_run = shape_text(shaped_ar_text, ARABIC_FONT, direction="rtl", script="Arab", language="ar")
     en_run = shape_text(en_text.upper(), en_font, direction="ltr", script="Latn", language="en")
 
-    ar_raw_geom = vectorize_shaped_run(ar_run, ARABIC_FONT)
+    ar_body_raw, ar_marks_raw = vectorize_arabic_separated(ar_run, ARABIC_FONT)
     en_raw_geom = vectorize_shaped_run(en_run, en_font)
 
     style_id = _slugify(req.weavingStyle)
-    ar_comp, en_comp = normalize_and_compose(ar_raw_geom, en_raw_geom, style_id=style_id)
+    ar_body, ar_marks, en_comp = normalize_and_compose_with_marks(
+        ar_body_raw,
+        ar_marks_raw,
+        en_raw_geom,
+        style_id=style_id,
+    )
 
     result = compose_artwork_svg(
-        arabic_geom=ar_comp,
+        arabic_geom=ar_body,
         english_geom=en_comp,
         weaving_style=req.weavingStyle,
         background=req.palette.background,
@@ -83,8 +116,11 @@ def _run_weave_pipeline(req: WeaveRequest) -> tuple[WeaveResult, int, int]:
         accent=req.palette.accent,
         weave_gap=req.weaveGap,
         rhythm=req.rhythm,
+        arabic_marks_geom=ar_marks,
+        ink_style=req.inkStyle,
+        watermark=req.watermark,
     )
-    return result, len(ar_run.glyphs), len(en_run.glyphs)
+    return result, len(ar_run.glyphs), len(en_run.glyphs), en_font_label
 
 
 @asynccontextmanager
@@ -133,7 +169,7 @@ def health():
 
 @app.post("/api/v1/weave", response_model=WeaveResponse)
 def weave_artwork(req: WeaveRequest):
-    result, ar_count, en_count = _run_weave_pipeline(req)
+    result, ar_count, en_count, en_font_label = _run_weave_pipeline(req)
     en_clean = req.englishText.strip()
     ar_clean = req.arabicText.strip()
     now = datetime.now(timezone.utc)
@@ -167,7 +203,7 @@ def weave_artwork(req: WeaveRequest):
         ),
         metadata=MetadataModel(
             medium="Computational Interwoven Vector (SVG)",
-            script="Amiri Naskh / Cormorant & Inter",
+            script=f"Amiri Naskh / {en_font_label}",
             year=str(now.year),
             dimensionsCm="130 × 130 cm",
             provenance="Generated by KhattVirtualGallery Typography Engine",
@@ -238,7 +274,7 @@ def export_artwork(
         palette=art.palette,
         hallId=art.hallId,
     )
-    result, _, _ = _run_weave_pipeline(req)
+    result, _, _, _ = _run_weave_pipeline(req)
     png_bytes = export_png_bytes(
         result.arabic_geom,
         result.english_geom,

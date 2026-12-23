@@ -1,11 +1,63 @@
 """OpenType text shaping via HarfBuzz (uharfbuzz)."""
 
+import math
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 import uharfbuzz as hb
+
+NON_LEFT_JOINING = frozenset({
+    "ا", "أ", "إ", "آ", "د", "ذ", "ر", "ز", "و", "ؤ", "ة", "ى", "ء",
+})
+_ARABIC_LETTER_RE = re.compile(r"[\u0621-\u064A]")
+
+
+def apply_kashida(arabic_text: str, percent: int) -> str:
+    """Insert calligraphic Kashida (tatweel U+0640) at valid Arabic joining points.
+
+    Ported from Khatt Studio's elongation engine: distributes tatweels across
+    the first and last valid joining pairs (68%/32% split when 2+ joints exist).
+    """
+    clean = re.sub(r"ـ+", "", (arabic_text or "")).strip()
+    count = round((max(0, min(100, percent)) / 100.0) * 9)
+    if not clean or count <= 0:
+        return clean
+
+    words_out: list[str] = []
+    for word in clean.split():
+        chars = list(word)
+        valid_joints: list[int] = []
+        for i in range(len(chars) - 1):
+            curr = chars[i]
+            nxt = chars[i + 1]
+            if (
+                _ARABIC_LETTER_RE.match(curr)
+                and _ARABIC_LETTER_RE.match(nxt)
+                and curr not in NON_LEFT_JOINING
+            ):
+                valid_joints.append(i)
+        if not valid_joints:
+            words_out.append(word)
+            continue
+
+        main_joint = valid_joints[0]
+        second_joint = valid_joints[-1] if len(valid_joints) > 1 else -1
+        main_len = math.ceil(count * 0.68) if second_joint != -1 else count
+        second_len = math.floor(count * 0.32) if second_joint != -1 else 0
+
+        pieces: list[str] = []
+        for i, ch in enumerate(chars):
+            pieces.append(ch)
+            if i == main_joint and main_len > 0:
+                pieces.append("ـ" * main_len)
+            elif i == second_joint and second_len > 0:
+                pieces.append("ـ" * second_len)
+        words_out.append("".join(pieces))
+
+    return " ".join(words_out)
 
 
 @dataclass(frozen=True)

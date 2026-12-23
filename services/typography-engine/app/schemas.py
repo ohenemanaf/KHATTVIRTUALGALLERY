@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 WeaveRhythm = Literal["alternating", "arabic-over", "english-over"]
+InkStyle = Literal["flat", "gold-leaf", "rose-gold", "silver-foil"]
+WatermarkStyle = Literal["none", "arabesque", "islamic", "starfield"]
 HallId = Literal[
     "entrance",
     "turquoise",
@@ -85,10 +87,14 @@ class WeaveStatsModel(BaseModel):
 
 
 class WeaveRequest(BaseModel):
-    arabicText: str = Field(..., min_length=1, max_length=64)
-    englishText: str = Field(..., min_length=1, max_length=64)
+    arabicText: str = Field(..., min_length=1, max_length=120)
+    englishText: str = Field(..., min_length=1, max_length=120)
     weavingStyle: str = "Octagonal Halo Braid"
     designStyle: str = "Geometric Interweaving"
+    englishFont: str = "montserrat"
+    kashida: int = Field(default=0, ge=0, le=100)
+    inkStyle: InkStyle = "flat"
+    watermark: WatermarkStyle = "none"
     weaveGap: float = Field(default=7.0, ge=2.0, le=18.0)
     rhythm: WeaveRhythm = "alternating"
     palette: PaletteModel = Field(default_factory=PaletteModel)
