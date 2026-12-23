@@ -75,7 +75,8 @@ export function ArtworkFrame({
   useEffect(() => () => frameMat.dispose(), [frameMat]);
 
   const nicheW = frameWidth + 1.3;
-  const nicheSpring = position[1] + frameHeight / 2 + 0.45;
+  const nicheBaseY = 0.24; // rests flush above the 0.24m turquoise baseboard skirting
+  const nicheSpring = position[1] - nicheBaseY + frameHeight / 2 + 0.45;
   const nicheRise = 1.15;
   const nicheShape = useMemo(
     () => createPointedArchShape(nicheW, nicheSpring, nicheRise),
@@ -93,7 +94,7 @@ export function ArtworkFrame({
   const nicheMouldingGeo = useMemo(
     () =>
       new THREE.ExtrudeGeometry(nicheMoulding, {
-        depth: 0.055,
+        depth: 0.05,
         bevelEnabled: true,
         bevelThickness: 0.012,
         bevelSize: 0.012,
@@ -105,7 +106,7 @@ export function ArtworkFrame({
   const outerTurquoiseGeo = useMemo(
     () =>
       new THREE.ExtrudeGeometry(outerTurquoiseArch, {
-        depth: 0.042,
+        depth: 0.036,
         bevelEnabled: false,
         curveSegments: 20,
       }),
@@ -123,28 +124,28 @@ export function ArtworkFrame({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Arched warm-ivory niche + white moulding + ice-turquoise carved outer surround */}
-      <group position={[0, -position[1] + 0.001, -0.11]}>
-        <mesh geometry={nicheBackGeo}>
+      {/* Arched warm-ivory niche flush above skirting + clean Z-separated borders */}
+      <group position={[0, -position[1] + nicheBaseY, -0.095]}>
+        <mesh geometry={nicheBackGeo} position={[0, 0, 0.004]}>
           <meshStandardMaterial color="#f5f1ea" roughness={0.94} />
         </mesh>
-        <mesh geometry={nicheMouldingGeo}>
-          <meshStandardMaterial color="#ffffff" roughness={0.86} />
-        </mesh>
-        <mesh geometry={outerTurquoiseGeo} position={[0, 0, -0.006]}>
+        <mesh geometry={outerTurquoiseGeo} position={[0, 0, 0.014]}>
           <meshStandardMaterial color="#cde4e7" roughness={0.82} />
         </mesh>
+        <mesh geometry={nicheMouldingGeo} position={[0, 0, 0.028]}>
+          <meshStandardMaterial color="#ffffff" roughness={0.86} />
+        </mesh>
         {/* Decorative Antique-Gold & Ivory Arch-Crown Crest Medallion */}
-        <group position={[0, nicheSpring + 0.28, 0.04]}>
+        <group position={[0, nicheSpring + 0.28, 0.068]}>
           <mesh>
             <circleGeometry args={[0.31, 24]} />
             <meshStandardMaterial color="#c9964c" metalness={0.58} roughness={0.34} />
           </mesh>
-          <mesh position={[0, 0, 0.008]}>
+          <mesh position={[0, 0, 0.01]}>
             <circleGeometry args={[0.24, 24]} />
             <meshStandardMaterial color="#f6f1e6" roughness={0.78} />
           </mesh>
-          <mesh position={[0, 0, 0.015]}>
+          <mesh position={[0, 0, 0.018]}>
             <ringGeometry args={[0.1, 0.145, 8]} />
             <meshStandardMaterial color="#c9964c" metalness={0.58} roughness={0.34} />
           </mesh>

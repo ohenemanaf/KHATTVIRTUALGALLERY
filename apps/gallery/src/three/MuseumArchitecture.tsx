@@ -523,11 +523,11 @@ function RooflineDomes({
 
   const positions: [number, number, number][] = useMemo(
     () => [
-      // Facade roof domes flanking central dome view
-      [-10, MOSQUE.height + 0.78, MOSQUE.facadeZ],
-      [10, MOSQUE.height + 0.78, MOSQUE.facadeZ],
-      [-18.5, MOSQUE.height + 0.78, MOSQUE.facadeZ],
-      [18.5, MOSQUE.height + 0.78, MOSQUE.facadeZ],
+      // Facade roof domes set solidly behind front parapet merlons on the roof slab
+      [-10, MOSQUE.height + 0.78, MOSQUE.facadeZ - 1.45],
+      [10, MOSQUE.height + 0.78, MOSQUE.facadeZ - 1.45],
+      [-18.5, MOSQUE.height + 0.78, MOSQUE.facadeZ - 1.45],
+      [18.5, MOSQUE.height + 0.78, MOSQUE.facadeZ - 1.45],
       // Courtyard West & East Riwaq roof domes
       [-23.8, 7.35, 24],
       [23.8, 7.35, 24],
@@ -599,9 +599,9 @@ function ParapetMerlons({ plasterBump }: { plasterBump: THREE.Texture }) {
       list.push({ x: -21.75, y: 7.34, z, rotY: Math.PI / 2 });
       list.push({ x: 21.75, y: 7.34, z, rotY: Math.PI / 2 });
     }
-    // Courtyard South Riwaq parapet crest
+    // Courtyard South Riwaq parapet crest (aligned with inner edge of South overhang)
     for (let x = -21.2; x <= 21.2; x += 0.96) {
-      list.push({ x, y: 7.34, z: 41.3, rotY: 0 });
+      list.push({ x, y: 7.34, z: 40.75, rotY: 0 });
     }
     return list;
   }, []);
@@ -666,7 +666,7 @@ function Minaret({
     [goldCupolaGeo, goldFinialGeo],
   );
 
-  const miniBalconyLevels = [6.0, 9.2];
+  const miniBalconyLevels = [8.5, 10.35];
   const lanternAngles = useMemo(() => Array.from({ length: 8 }, (_, i) => (i * Math.PI * 2) / 8), []);
 
   return (
@@ -833,13 +833,13 @@ function CourtyardWhitePillars({ plasterBump }: { plasterBump: THREE.Texture }) 
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    const pillarH = 7.0;
+    const shaftH = 4.25; // meets horseshoe arch springing line cleanly
     COURTYARD_PILLARS.forEach(([x, z], i) => {
-      m.compose(new THREE.Vector3(x, pillarH / 2, z), q, new THREE.Vector3(1, pillarH, 1));
+      m.compose(new THREE.Vector3(x, shaftH / 2, z), q, new THREE.Vector3(1, shaftH, 1));
       shaftRef.current?.setMatrixAt(i, m);
       m.compose(new THREE.Vector3(x, 0.36, z), q, new THREE.Vector3(1, 1, 1));
       baseRef.current?.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(x, pillarH - 0.55, z), q, new THREE.Vector3(1, 1, 1));
+      m.compose(new THREE.Vector3(x, 3.92, z), q, new THREE.Vector3(1, 1, 1));
       capRef.current?.setMatrixAt(i, m);
     });
     if (shaftRef.current) shaftRef.current.instanceMatrix.needsUpdate = true;
@@ -864,7 +864,7 @@ function CourtyardWhitePillars({ plasterBump }: { plasterBump: THREE.Texture }) 
         <meshStandardMaterial color={TRIM_GREY} roughness={0.55} />
       </instancedMesh>
       <instancedMesh castShadow receiveShadow ref={capRef} args={[undefined, undefined, COURTYARD_PILLARS.length]}>
-        <cylinderGeometry args={[1.02, 0.56, 1.15, 12]} />
+        <cylinderGeometry args={[0.92, 0.54, 0.86, 12]} />
         <meshStandardMaterial color={PALM_GOLD} metalness={0.62} roughness={0.32} />
       </instancedMesh>
     </group>
@@ -878,7 +878,7 @@ function CanopyOculiAndRings({ skyColor, isNight }: { skyColor: string; isNight:
 
   const centers: [number, number][] = useMemo(
     () => [
-      // 8 side-aisle bay centers between timber tree-columns
+      // 8 clean side-aisle bay centers between timber tree-columns (clear of central dome)
       [-14, -14],
       [-14, -6],
       [-14, 2],
@@ -887,11 +887,6 @@ function CanopyOculiAndRings({ skyColor, isNight }: { skyColor: string; isNight:
       [14, -6],
       [14, 2],
       [14, 10],
-      // 4 flanking nave bays outside the central dome
-      [-5.5, -14],
-      [5.5, -14],
-      [-5.5, 10],
-      [5.5, 10],
     ],
     [],
   );
@@ -1343,15 +1338,15 @@ function CourtyardReflectingPool({
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.35} />
       </mesh>
       <mesh castShadow receiveShadow position={[-w / 2, 0.16, 0]}>
-        <boxGeometry args={[0.4, 0.32, d]} />
+        <boxGeometry args={[0.4, 0.32, d - 0.4]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.35} />
       </mesh>
       <mesh castShadow receiveShadow position={[w / 2, 0.16, 0]}>
-        <boxGeometry args={[0.4, 0.32, d]} />
+        <boxGeometry args={[0.4, 0.32, d - 0.4]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.35} />
       </mesh>
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.24, 0]}>
-        <planeGeometry args={[w - 0.1, d - 0.1]} />
+        <planeGeometry args={[w - 0.4, d - 0.4]} />
         <meshStandardMaterial
           color={waterColor}
           roughness={0.06}
@@ -1495,16 +1490,17 @@ function SanctuaryWallArchitecture({
   );
 }
 
-/** Instanced antique-brass cylindrical wall sconce lanterns flanking the Qibla & side walls. */
+/** Instanced glowing antique-brass wall sconce lanterns with visible warm glass cores. */
 function WallSconces({ isNight }: { isNight: boolean }) {
-  const brassRef = useRef<THREE.InstancedMesh>(null);
+  const capTopRef = useRef<THREE.InstancedMesh>(null);
+  const capBotRef = useRef<THREE.InstancedMesh>(null);
   const glassRef = useRef<THREE.InstancedMesh>(null);
 
   const placements: [number, number, number][] = useMemo(
     () => [
       // Flanking the tripartite Qibla sanctuary portal piers (matching reference photo)
-      [-5.65, 5.35, MOSQUE.northZ + 0.6],
-      [5.65, 5.35, MOSQUE.northZ + 0.6],
+      [-5.65, 5.25, MOSQUE.northZ + 0.6],
+      [5.65, 5.25, MOSQUE.northZ + 0.6],
       [-24.2, 5.1, MOSQUE.northZ + 0.56],
       [24.2, 5.1, MOSQUE.northZ + 0.56],
       // Flanking West & East sanctuary corners
@@ -1521,26 +1517,34 @@ function WallSconces({ isNight }: { isNight: boolean }) {
     const q = new THREE.Quaternion();
     const one = new THREE.Vector3(1, 1, 1);
     placements.forEach(([x, y, z], i) => {
+      m.compose(new THREE.Vector3(x, y + 0.36, z), q, one);
+      capTopRef.current?.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(x, y - 0.36, z), q, one);
+      capBotRef.current?.setMatrixAt(i, m);
       m.compose(new THREE.Vector3(x, y, z), q, one);
-      brassRef.current?.setMatrixAt(i, m);
       glassRef.current?.setMatrixAt(i, m);
     });
-    if (brassRef.current) brassRef.current.instanceMatrix.needsUpdate = true;
+    if (capTopRef.current) capTopRef.current.instanceMatrix.needsUpdate = true;
+    if (capBotRef.current) capBotRef.current.instanceMatrix.needsUpdate = true;
     if (glassRef.current) glassRef.current.instanceMatrix.needsUpdate = true;
   }, [placements]);
 
   return (
     <group>
-      <instancedMesh ref={brassRef} args={[undefined, undefined, placements.length]}>
-        <cylinderGeometry args={[0.17, 0.14, 0.92, 10]} />
-        <meshStandardMaterial color="#8c672f" metalness={0.78} roughness={0.32} />
+      <instancedMesh ref={capTopRef} args={[undefined, undefined, placements.length]}>
+        <cylinderGeometry args={[0.13, 0.18, 0.16, 10]} />
+        <meshStandardMaterial color="#8c672f" metalness={0.78} roughness={0.3} />
+      </instancedMesh>
+      <instancedMesh ref={capBotRef} args={[undefined, undefined, placements.length]}>
+        <cylinderGeometry args={[0.18, 0.12, 0.16, 10]} />
+        <meshStandardMaterial color="#8c672f" metalness={0.78} roughness={0.3} />
       </instancedMesh>
       <instancedMesh ref={glassRef} args={[undefined, undefined, placements.length]}>
-        <cylinderGeometry args={[0.135, 0.115, 0.56, 10]} />
+        <cylinderGeometry args={[0.138, 0.138, 0.58, 10]} />
         <meshStandardMaterial
           color="#fff4d6"
           emissive="#ffcf78"
-          emissiveIntensity={isNight ? 1.8 : 0.72}
+          emissiveIntensity={isNight ? 2.0 : 0.95}
           roughness={0.22}
         />
       </instancedMesh>
@@ -1668,81 +1672,81 @@ function QiblaTripartiteSanctuary({
 
   return (
     <group position={[0, 0, MOSQUE.northZ + 0.36]}>
-      {/* Outer Pale Ice-Turquoise Carved Plaster Portal Surround (x = -5.75..+5.75) */}
-      <mesh receiveShadow position={[0, 5.1, 0.02]}>
-        <boxGeometry args={[11.5, 10.2, 0.08]} />
+      {/* Outer Pale Ice-Turquoise Carved Plaster Portal Surround (flush above 0.24m skirting) */}
+      <mesh receiveShadow position={[0, 5.2, 0.02]}>
+        <boxGeometry args={[11.5, 9.92, 0.06]} />
         <meshStandardMaterial color="#d0e8eb" bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.6} roughness={0.82} />
       </mesh>
       {/* Crisp White Inner Perimeter Trim */}
-      <mesh receiveShadow position={[0, 4.92, 0.055]}>
-        <boxGeometry args={[10.52, 9.65, 0.05]} />
+      <mesh receiveShadow position={[0, 4.98, 0.065]}>
+        <boxGeometry args={[10.52, 9.48, 0.04]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.82} />
       </mesh>
       {/* Warm Blush-Ivory Recessed Focal Wall Panel */}
-      <mesh receiveShadow position={[0, 4.86, 0.078]}>
-        <boxGeometry args={[10.18, 9.35, 0.04]} />
+      <mesh receiveShadow position={[0, 4.92, 0.1]}>
+        <boxGeometry args={[10.18, 9.25, 0.04]} />
         <meshStandardMaterial color="#f4e3d4" bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.88} />
       </mesh>
 
-      {/* Wide Deep Teal-Indigo & Terracotta-Gold Calligraphic Frieze */}
-      <mesh position={[0, 8.22, 0.12]}>
-        <planeGeometry args={[9.55, 1.48]} />
+      {/* Wide Deep Teal-Indigo & Terracotta-Gold Calligraphic Frieze (cleanly below top HUD bar) */}
+      <mesh position={[0, 7.62, 0.145]}>
+        <planeGeometry args={[9.55, 1.4]} />
         <meshStandardMaterial map={friezeTex} roughness={0.45} metalness={0.08} />
       </mesh>
 
-      {/* 3 Symmetrical Arched Quran Bookshelf Alcoves */}
+      {/* 3 Symmetrical Arched Quran Bookshelf Alcoves (monotonic Z separation -> zero Z-fighting) */}
       {alcoveXs.map((ax, idx) => (
-        <group key={ax} position={[ax, 0, 0.095]}>
+        <group key={ax} position={[ax, 0, 0.125]}>
+          {/* Soft Cream Niche Interior Background */}
+          <mesh geometry={alcoveBackGeo} position={[0, 0.26, 0.008]}>
+            <meshStandardMaterial color="#f7ecdf" roughness={0.92} />
+          </mesh>
           {/* Carved Ice-Turquoise Outer Arch Surround */}
-          <mesh geometry={alcoveOuterGeo} position={[0, 0.34, 0]}>
+          <mesh geometry={alcoveOuterGeo} position={[0, 0.26, 0.015]}>
             <meshStandardMaterial color="#cbe4e7" roughness={0.8} />
           </mesh>
           {/* Crisp Sculpted White Inner Arch Moulding */}
-          <mesh geometry={alcoveInnerGeo} position={[0, 0.34, 0.01]}>
+          <mesh geometry={alcoveInnerGeo} position={[0, 0.26, 0.035]}>
             <meshStandardMaterial color={WHITE_STONE} roughness={0.82} />
-          </mesh>
-          {/* Soft Cream Niche Interior Background */}
-          <mesh geometry={alcoveBackGeo} position={[0, 0.34, 0.005]}>
-            <meshStandardMaterial color="#f7ecdf" roughness={0.92} />
           </mesh>
 
           {/* Gilded Calligraphy Arch-Crown Crest (المؤمن · السلام · القدوس) */}
-          <mesh position={[0, 5.26, 0.045]}>
+          <mesh position={[0, 5.18, 0.085]}>
             <circleGeometry args={[0.78, 32]} />
             <meshStandardMaterial map={crestTextures[idx]} transparent roughness={0.45} metalness={0.14} />
           </mesh>
 
           {/* 3D Recessed Walnut-Wood Quran Bookshelf */}
-          <group position={[0, 2.48, 0.05]}>
+          <group position={[0, 2.42, 0.065]}>
             {/* Bookshelf Back with 3 Tiers of Illuminated Volumes */}
-            <mesh receiveShadow position={[0, 0, -0.02]}>
+            <mesh receiveShadow position={[0, 0, 0]}>
               <planeGeometry args={[1.82, 3.36]} />
               <meshStandardMaterial map={bookshelfTexture} roughness={0.78} />
             </mesh>
             {/* Outer Walnut Frame (Top, Bottom, Left, Right) */}
-            <mesh castShadow receiveShadow position={[0, 1.72, 0.09]}>
-              <boxGeometry args={[1.98, 0.1, 0.24]} />
+            <mesh castShadow receiveShadow position={[0, 1.72, 0.1]}>
+              <boxGeometry args={[1.98, 0.1, 0.22]} />
               <meshStandardMaterial color="#6e4624" roughness={0.62} />
             </mesh>
-            <mesh castShadow receiveShadow position={[0, -1.72, 0.09]}>
-              <boxGeometry args={[1.98, 0.1, 0.24]} />
+            <mesh castShadow receiveShadow position={[0, -1.72, 0.1]}>
+              <boxGeometry args={[1.98, 0.1, 0.22]} />
               <meshStandardMaterial color="#6e4624" roughness={0.62} />
             </mesh>
-            <mesh castShadow receiveShadow position={[-0.94, 0, 0.09]}>
-              <boxGeometry args={[0.1, 3.54, 0.24]} />
+            <mesh castShadow receiveShadow position={[-0.94, 0, 0.1]}>
+              <boxGeometry args={[0.1, 3.54, 0.22]} />
               <meshStandardMaterial color="#6e4624" roughness={0.62} />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.94, 0, 0.09]}>
-              <boxGeometry args={[0.1, 3.54, 0.24]} />
+            <mesh castShadow receiveShadow position={[0.94, 0, 0.1]}>
+              <boxGeometry args={[0.1, 3.54, 0.22]} />
               <meshStandardMaterial color="#6e4624" roughness={0.62} />
             </mesh>
             {/* 2 Projecting Horizontal Interior Walnut Shelves */}
-            <mesh castShadow receiveShadow position={[0, 0.56, 0.08]}>
-              <boxGeometry args={[1.8, 0.07, 0.22]} />
+            <mesh castShadow receiveShadow position={[0, 0.56, 0.09]}>
+              <boxGeometry args={[1.8, 0.07, 0.2]} />
               <meshStandardMaterial color="#7d502a" roughness={0.6} />
             </mesh>
-            <mesh castShadow receiveShadow position={[0, -0.58, 0.08]}>
-              <boxGeometry args={[1.8, 0.07, 0.22]} />
+            <mesh castShadow receiveShadow position={[0, -0.58, 0.09]}>
+              <boxGeometry args={[1.8, 0.07, 0.2]} />
               <meshStandardMaterial color="#7d502a" roughness={0.6} />
             </mesh>
           </group>

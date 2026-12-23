@@ -31,9 +31,10 @@ describe('createTimberTreeColumnGeometry', () => {
     expect(box.max.y).toBeGreaterThanOrEqual(11.8);
     expect(box.max.y).toBeLessThanOrEqual(12.2);
 
-    // Wide fanning canopy at ceiling height
+    // Wide fanning canopy stays clear of facade walls & central dome
     const maxCanopyR = Math.max(Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.z), Math.abs(box.max.z));
-    expect(maxCanopyR).toBeGreaterThanOrEqual(3.8);
+    expect(maxCanopyR).toBeGreaterThanOrEqual(3.3);
+    expect(maxCanopyR).toBeLessThanOrEqual(3.7);
 
     // Lower trunk vertices stay tight inside pillar collision footprint
     const pos = geo.getAttribute('position');

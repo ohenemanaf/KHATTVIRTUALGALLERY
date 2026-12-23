@@ -215,10 +215,10 @@ export function createTimberTreeColumnGeometry(height = 12): THREE.BufferGeometr
   const controlProfile = [
     { t: 0.0, r: 0.44, dTheta: 0.04 },
     { t: 0.24, r: 0.47, dTheta: 0.06 },
-    { t: 0.46, r: 0.90, dTheta: 0.15 },
-    { t: 0.68, r: 1.98, dTheta: 0.32 },
-    { t: 0.86, r: 3.25, dTheta: 0.48 },
-    { t: 1.0, r: 4.35, dTheta: 0.60 },
+    { t: 0.46, r: 0.84, dTheta: 0.14 },
+    { t: 0.68, r: 1.72, dTheta: 0.28 },
+    { t: 0.86, r: 2.74, dTheta: 0.42 },
+    { t: 1.0, r: 3.52, dTheta: 0.54 }, // stays strictly inside facade wall & clear of central dome
   ];
 
   for (let k = 0; k < octants; k++) {
@@ -241,7 +241,7 @@ export function createTimberTreeColumnGeometry(height = 12): THREE.BufferGeometr
   }
 
   // 3. Upper octagonal perimeter canopy lattice beams connecting adjacent tips
-  const rimR = 3.95;
+  const rimR = 3.32;
   const rimY = height - 0.18;
   for (let k = 0; k < octants; k++) {
     const a0 = (k * Math.PI * 2) / octants + Math.PI / 8;
@@ -257,8 +257,8 @@ export function createTimberTreeColumnGeometry(height = 12): THREE.BufferGeometr
   }
 
   // 4. Inner star-collar diagonal struts tying the crown vault together
-  const innerR = 1.85;
-  const outerR = 3.65;
+  const innerR = 1.65;
+  const outerR = 3.12;
   const strutY = height - 0.22;
   for (let k = 0; k < octants; k++) {
     const a0 = (k * Math.PI * 2) / octants;
