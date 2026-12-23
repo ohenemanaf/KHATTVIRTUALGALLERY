@@ -13,7 +13,7 @@ import { spatialAudio } from './audio/ambientSound';
 import { assignArtworkSlots } from './three/artworkSlots';
 import { resolveMovement } from './three/collision';
 import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
-import { REHAL_BOOK_REST_POS, type QuranBookPhase } from './three/quranBookAnimation';
+import { REHAL_BOOK_REST_POS, REHAL_POS, type QuranBookPhase } from './three/quranBookAnimation';
 import { computeJourneyProgress } from './three/scrollPhysics';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
@@ -83,7 +83,7 @@ export function App() {
 
   // Interactive 3D Quran Shelf -> Rehal Stand -> RTL Page-Flipping Mushaf state
   const [quranPhase, setQuranPhase] = useState<QuranBookPhase>('idle');
-  const [quranShelfOrigin, setQuranShelfOrigin] = useState<[number, number, number]>([0, 2.55, MOSQUE.northZ + 0.65]);
+  const [quranShelfOrigin, setQuranShelfOrigin] = useState<[number, number, number]>([-7.25, 2.55, MOSQUE.northZ + 0.65]);
   const [quranSurahs, setQuranSurahs] = useState<QuranSurah[]>([]);
   const [quranPagination, setQuranPagination] = useState<MushafPagination | null>(null);
   const [quranSpreadIndex, setQuranSpreadIndex] = useState(0);
@@ -270,9 +270,9 @@ export function App() {
       setQuranShelfOrigin(origin);
       setQuranReaderVisible(false);
       setQuranPhase('flying-to-stand');
-      setWalkIndicator({ x: 0, z: -19.45 });
+      setWalkIndicator({ x: REHAL_POS[0], z: REHAL_POS[2] + 2.05 });
       setWalkGoal((prev) => ({
-        waypoints: [{ x: 0, z: -19.45, lookAt: REHAL_BOOK_REST_POS }],
+        waypoints: [{ x: REHAL_POS[0], z: REHAL_POS[2] + 2.05, lookAt: REHAL_BOOK_REST_POS }],
         seq: (prev?.seq ?? 0) + 1,
       }));
     },
@@ -364,6 +364,12 @@ export function App() {
     if (viewParam === 'wudu') {
       return { position: [12, 1.75, 37.8], yaw: Math.PI };
     }
+    if (viewParam === 'mihrab') {
+      return { position: [0, 1.75, -18.5], yaw: 0 };
+    }
+    if (viewParam === 'mihrab-inside') {
+      return { position: [0, 1.75, -27.2], yaw: 0 };
+    }
     return null;
   });
 
@@ -397,7 +403,7 @@ export function App() {
       setQuranReaderVisible(!standOnly);
       if (standOnly) {
         setWalkGoal((prev) => ({
-          waypoints: [{ x: 0, z: -20.1, lookAt: REHAL_BOOK_REST_POS }],
+          waypoints: [{ x: REHAL_POS[0], z: REHAL_POS[2] + 1.4, lookAt: REHAL_BOOK_REST_POS }],
           seq: (prev?.seq ?? 0) + 1,
         }));
       }
@@ -523,7 +529,7 @@ export function App() {
         showFloorplan={showFloorplan}
         onToggleFloorplan={() => setShowFloorplan((v) => !v)}
         journeyProgress={journeyProgress}
-        onOpenQuran={() => handleClickQuranShelf([0, 2.55, MOSQUE.northZ + 0.65])}
+        onOpenQuran={() => handleClickQuranShelf([-7.25, 2.55, MOSQUE.northZ + 0.65])}
         isQuranOpen={quranPhase !== 'idle'}
         onOpenAsmaModal={(tab) => {
           setHoverHint(null);

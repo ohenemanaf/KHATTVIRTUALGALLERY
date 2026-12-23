@@ -21,9 +21,21 @@ describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
     expect(dist).toBeCloseTo(MOSQUE.pillarRadius + BODY_RADIUS, 3);
   });
 
-  it('clamps movement to the outer perimeter walls', () => {
-    const next = resolveMovement({ x: 0, z: -20 }, { x: 0, z: -40 });
+  it('clamps movement to the outer perimeter walls outside the Mihrab portal', () => {
+    const next = resolveMovement({ x: 10, z: -20 }, { x: 10, z: -40 });
     expect(next.z).toBeCloseTo(MOSQUE.northZ + BODY_RADIUS);
+  });
+
+  it('allows walking inside the recessed Imam Mihrab apse and clamps to its walls', () => {
+    const inside = resolveMovement({ x: 0, z: -24 }, { x: 0, z: -28.1 });
+    expect(inside.x).toBeCloseTo(0, 2);
+    expect(inside.z).toBeCloseTo(-28.1, 2);
+
+    const pastBack = resolveMovement({ x: 0, z: -28.1 }, { x: 0, z: -35 });
+    expect(pastBack.z).toBeCloseTo(MOSQUE.mihrabApse.minZ + BODY_RADIUS, 3);
+
+    const sideClamp = resolveMovement({ x: 0, z: -28.1 }, { x: 5, z: -28.1 });
+    expect(sideClamp.x).toBeCloseTo(MOSQUE.mihrabApse.maxX - BODY_RADIUS, 3);
   });
 
   it('keeps visitors out of the courtyard reflecting pool', () => {

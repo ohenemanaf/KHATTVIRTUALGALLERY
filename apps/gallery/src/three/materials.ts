@@ -1278,3 +1278,231 @@ export function createDomeDrumWindowTexture(): THREE.CanvasTexture {
   texture.anisotropy = 4;
   return texture;
 }
+
+
+/**
+ * Seamless white-dominant interior carved rosette stucco wall texture (512x512)
+ * inspired by `inspo/mosquegrapher-uouvblwaQs4-unsplash.jpg`. Keeps walls luminous
+ * white while embossing subtle alternating terracotta-ochre and pale ice-turquoise
+ * 8-petal circular rosettes inside delicate geometric plaster grid frames.
+ */
+export function createMosqueInteriorTileWallTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Bright luminous warm-white stucco base
+  ctx.fillStyle = '#faf8f5';
+  ctx.fillRect(0, 0, size, size);
+
+  const cells = 4;
+  const step = size / cells;
+  for (let row = 0; row < cells; row++) {
+    for (let col = 0; col < cells; col++) {
+      const x = col * step;
+      const y = row * step;
+      const cx = x + step / 2;
+      const cy = y + step / 2;
+      const isTerracotta = (row + col) % 2 === 0;
+
+      // Delicate carved plaster square cell border
+      ctx.strokeStyle = 'rgba(154, 140, 124, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 4, y + 4, step - 8, step - 8);
+
+      // Subtle inner corner diamond dots
+      ctx.fillStyle = isTerracotta
+        ? 'rgba(190, 124, 78, 0.24)'
+        : 'rgba(130, 188, 196, 0.26)';
+      for (const [dx, dy] of [
+        [10, 10],
+        [step - 10, 10],
+        [10, step - 10],
+        [step - 10, step - 10],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x + dx, y + dy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Outer circular rosette disc (subtle white-first saturation)
+      ctx.fillStyle = isTerracotta
+        ? 'rgba(190, 124, 78, 0.24)'
+        : 'rgba(130, 188, 196, 0.28)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner sculpted white ring
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 8-petal geometric rosette scrollwork
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 2.4;
+      for (let p = 0; p < 8; p++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.quadraticCurveTo(10, -24, 0, -36);
+        ctx.quadraticCurveTo(-10, -24, 0, -10);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(250, 248, 245, 0.95)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Horizontal deep emerald-teal & terracotta-gold Arabic calligraphy side plaque
+ * (512x128) echoing the side-wall plaque in `inspo/mosquegrapher-uouvblwaQs4-unsplash.jpg`.
+ */
+export function createSideWallCalligraphyPlaqueTexture(arabicText: string): THREE.CanvasTexture {
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#0e4c4b';
+  ctx.fillRect(0, 0, w, h);
+
+  // Double terracotta-gold geometric frame
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+  ctx.strokeStyle = 'rgba(222, 165, 114, 0.65)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(18, 18, w - 36, h - 36);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillStyle = '#f8ecd0';
+  ctx.font = '400 54px Amiri, "KFGQPC Uthmanic", serif';
+  ctx.fillText(arabicText, w / 2, h / 2 + 4);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Sculpted white stepped dome ceiling cornice ring with pale ice-turquoise &
+ * blush-ivory chevron frieze (`inspo/mosquegrapher-uouvblwaQs4-unsplash.jpg`).
+ */
+export function createDomeCofferRingTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#f9f7f3';
+  ctx.fillRect(0, 0, w, h);
+
+  // Top & bottom crisp stepped white bands
+  ctx.fillStyle = '#e5e0d8';
+  ctx.fillRect(0, 14, w, 4);
+  ctx.fillRect(0, h - 18, w, 4);
+
+  // Subtle pale ice-turquoise & blush-ivory geometric chevron band
+  const step = 64;
+  for (let x = 0; x < w; x += step) {
+    ctx.fillStyle = '#c9e3e7';
+    ctx.beginPath();
+    ctx.moveTo(x, h - 22);
+    ctx.lineTo(x + step / 2, 24);
+    ctx.lineTo(x + step, h - 22);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#f1dfd0';
+    ctx.beginPath();
+    ctx.moveTo(x + 12, h - 22);
+    ctx.lineTo(x + step / 2, 46);
+    ctx.lineTo(x + step - 12, h - 22);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Woven deep-emerald & antique-gold pointed-arch Imam Mihrab prayer rug (256x512).
+ */
+export function createImamSajjadahTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#0d4746';
+  ctx.fillRect(0, 0, w, h);
+
+  // Double gold woven border
+  ctx.strokeStyle = '#c9a148';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+  ctx.strokeStyle = '#e7cf96';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, w - 56, h - 56);
+
+  // Subtle woven inner pointed-arch Mihrab niche facing Qibla (top = -Z)
+  ctx.fillStyle = '#135c5a';
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(46, h - 46);
+  ctx.lineTo(46, 155);
+  ctx.quadraticCurveTo(46, 78, w / 2, 54);
+  ctx.quadraticCurveTo(w - 46, 78, w - 46, 155);
+  ctx.lineTo(w - 46, h - 46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Central gold lantern rosette motif
+  ctx.fillStyle = '#d4af37';
+  ctx.beginPath();
+  ctx.arc(w / 2, 138, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0d4746';
+  ctx.beginPath();
+  ctx.arc(w / 2, 138, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}

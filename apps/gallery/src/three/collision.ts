@@ -20,11 +20,28 @@ export function resolveMovement(
 ): { x: number; z: number } {
   const minX = -MOSQUE.halfW + BODY_RADIUS;
   const maxX = MOSQUE.halfW - BODY_RADIUS;
-  const minZ = MOSQUE.northZ + BODY_RADIUS;
+  const northWallZ = MOSQUE.northZ + BODY_RADIUS;
   const maxZ = MOSQUE.southZ - BODY_RADIUS;
+  const mihrab = MOSQUE.mihrabApse;
+  const mihrabMinX = mihrab.minX + BODY_RADIUS;
+  const mihrabMaxX = mihrab.maxX - BODY_RADIUS;
+  const mihrabMinZ = mihrab.minZ + BODY_RADIUS;
 
   let x = Math.max(minX, Math.min(maxX, to.x));
-  let z = Math.max(minZ, Math.min(maxZ, to.z));
+  let z = Math.min(maxZ, to.z);
+
+  const inMihrabPortal = x > mihrabMinX && x < mihrabMaxX;
+  const wasInsideMihrab = from.z < northWallZ;
+
+  if (inMihrabPortal || wasInsideMihrab) {
+    // Allow walking forward into the recessed Imam Mihrab apse while clamping to its side & back walls
+    z = Math.max(mihrabMinZ, z);
+    if (z < northWallZ) {
+      x = Math.max(mihrabMinX, Math.min(mihrabMaxX, x));
+    }
+  } else {
+    z = Math.max(northWallZ, z);
+  }
 
   // Facade wall at Z = MOSQUE.facadeZ (thickness band ±0.9m)
   const wallHalfThick = 0.45 + BODY_RADIUS;

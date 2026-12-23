@@ -496,7 +496,7 @@ export function QuranRehalExperience({
           e.stopPropagation();
           onHoverHint?.(null);
           if (phase === 'idle') {
-            onSummonFromShelf([0, 2.55, MOSQUE.northZ + 0.65], 1);
+            onSummonFromShelf([-7.25, 2.55, MOSQUE.northZ + 0.65], 1);
           } else if (phase === 'open') {
             onReopenReader();
           }

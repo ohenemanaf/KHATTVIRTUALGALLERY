@@ -33,6 +33,8 @@ export const MOSQUE = {
   pillarRadius: 0.58,
   /** Serene white marble reflecting pool in the center of the outer courtyard. */
   courtyardPool: { minX: -4.2, maxX: 4.2, minZ: 27.5, maxZ: 33.5 },
+  /** Walk-in recessed Imam Mihrab apse extending forward beyond the North Qibla wall. */
+  mihrabApse: { minX: -2.7, maxX: 2.7, minZ: -30.4, maxZ: -26.0 },
   /** Sheltered courtyard Riwaq ablution (wudu) alcove recessed in the South-East bay. */
   wuduAlcove: { minX: 8.75, maxX: 15.25, minZ: 41.75, maxZ: 43.7 },
   /** Open archways in the facade wall at Z = +18 that let visitors walk in/out. */
@@ -83,6 +85,7 @@ export const FLOOR_HOTSPOTS: readonly { id: string; x: number; z: number; rotY: 
   { id: 'grand-arch', x: 0, z: 21, rotY: 0, label: 'Grand Entrance Archway' },
   { id: 'sanctuary', x: 0, z: 7, rotY: 0, label: 'Grand Pillar Sanctuary' },
   { id: 'mihrab', x: 0, z: -14, rotY: 0, label: 'Mihrab & Minbar' },
+  { id: 'imam-mihrab', x: 0, z: -28.1, rotY: 0, label: 'Imam Mihrab Apse' },
   { id: 'west-gallery', x: -21.2, z: -2, rotY: Math.PI / 2, label: 'West Colonnade Gallery' },
   { id: 'east-gallery', x: 21.2, z: -2, rotY: -Math.PI / 2, label: 'East Colonnade Gallery' },
   { id: 'wudu-alcove', x: 12, z: 38.6, rotY: Math.PI, label: 'Ablution Wing (Wudu)' },

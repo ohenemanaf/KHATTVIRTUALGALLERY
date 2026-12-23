@@ -75,6 +75,10 @@ export function FloorplanPopover({
   const wuduY = toSvgY(MOSQUE.wuduAlcove.minZ);
   const wuduW = toSvgX(MOSQUE.wuduAlcove.maxX) - wuduX;
   const wuduH = toSvgY(MOSQUE.wuduAlcove.maxZ) - wuduY;
+  const mihrabX = toSvgX(MOSQUE.mihrabApse.minX);
+  const mihrabW = toSvgX(MOSQUE.mihrabApse.maxX) - mihrabX;
+  const mihrabY = toSvgY(MOSQUE.mihrabApse.minZ);
+  const mihrabH = PAD - mihrabY;
 
   return (
     <aside
@@ -185,12 +189,37 @@ export function FloorplanPopover({
           opacity={0.75}
         />
 
-        {/* Mihrab Niche at North Qibla */}
-        <path
-          d={`M ${domeCx - 12} ${PAD} Q ${domeCx} ${PAD - 8} ${domeCx + 12} ${PAD}`}
-          fill="#1d1d1f"
-          opacity={0.55}
-        />
+        {/* Recessed Walk-In Imam Mihrab Apse at North Qibla */}
+        <g
+          onClick={(e) => {
+            e.stopPropagation();
+            onFloorSelect({ x: 0, z: -28.1 });
+          }}
+          style={{ cursor: 'pointer' }}
+        >
+          <title>Imam Mihrab Apse (walk-in recessed sanctuary)</title>
+          <rect
+            x={mihrabX}
+            y={mihrabY}
+            width={mihrabW}
+            height={mihrabH + 2}
+            rx={2}
+            fill="#e6f3f4"
+            stroke="#0e4c4b"
+            strokeWidth={1.1}
+          />
+          <text
+            x={domeCx}
+            y={mihrabY + mihrabH / 2 + 2}
+            textAnchor="middle"
+            fontSize="4.6"
+            fontWeight="700"
+            fill="#0e4c4b"
+            letterSpacing="0.3"
+          >
+            MIHRAB
+          </text>
+        </g>
 
         {/* Courtyard Reflecting Pool */}
         <rect
