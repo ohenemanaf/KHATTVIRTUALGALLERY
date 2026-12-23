@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
 import { artworkRepository } from './repositories/artworkRepository';
+import { spatialAudio } from './audio/ambientSound';
 import { resolveMovement } from './three/collision';
 import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
 import { MuseumScene } from './three/MuseumScene';
@@ -40,6 +41,8 @@ export function App() {
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
   const [showDirectory, setShowDirectory] = useState(false);
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
+  const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [mobileInput, setMobileInput] = useState<MobileMoveInput>({
     forward: 0,
     strafe: 0,
@@ -93,7 +96,16 @@ export function App() {
     [],
   );
 
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      void spatialAudio.setEnabled(next);
+      return next;
+    });
+  }, []);
+
   const handleOpenStudio = useCallback(() => {
+    setEditingArtwork(null);
     setStudioInspiration({
       designStyle: 'Geometric Interweaving',
       weavingStyle: 'Octagonal Halo Braid',
@@ -102,16 +114,36 @@ export function App() {
     });
   }, []);
 
+  const handleEditArtwork = useCallback((artwork: ArtworkV1) => {
+    setSelectedArtwork(null);
+    setEditingArtwork(artwork);
+    setStudioInspiration({
+      designStyle: artwork.designStyle,
+      weavingStyle: artwork.weavingStyle,
+      palette: artwork.palette,
+      sourceArtworkTitle: artwork.title.en,
+    });
+  }, []);
+
+  const handleDeleteArtwork = useCallback(async (artwork: ArtworkV1) => {
+    await artworkRepository.deleteArtwork(artwork.id);
+    const updated = await artworkRepository.listArtworks();
+    setArtworks(updated);
+    setSelectedArtwork(null);
+  }, []);
+
   const handleExhibitArtwork = useCallback(async (newArtwork: ArtworkV1) => {
     await artworkRepository.saveArtwork(newArtwork);
     const updated = await artworkRepository.listArtworks();
     setArtworks(updated);
+    setEditingArtwork(null);
     setStudioInspiration(null);
-    // Smoothly walk visitor to the courtyard colonnade where the new artwork is hung
+    // Smoothly walk visitor to the chosen wing where the artwork is hung
+    const target = HALLS[newArtwork.hallId];
     setIsGuidedTour(false);
-    setActiveHall('entrance');
+    setActiveHall(newArtwork.hallId);
     setWalkGoal((prev) => ({
-      waypoints: [{ x: -18, z: 32, yaw: Math.PI / 2 }],
+      waypoints: [{ x: target.spawn[0], z: target.spawn[2], yaw: target.spawnYaw }],
       seq: (prev?.seq ?? 0) + 1,
     }));
   }, []);
@@ -165,6 +197,8 @@ export function App() {
         activeHall={activeHall}
         timeOfDay={timeOfDay}
         onChangeTimeOfDay={setTimeOfDay}
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
         isGuidedTour={isGuidedTour}
         onToggleGuidedTour={handleToggleGuidedTour}
         onSelectHall={handleSelectHall}
@@ -186,8 +220,11 @@ export function App() {
         <ArtworkInspector
           artwork={selectedArtwork}
           onClose={() => setSelectedArtwork(null)}
+          onEditArtwork={handleEditArtwork}
+          onDeleteArtwork={handleDeleteArtwork}
           onCreateSimilar={(inspiration) => {
             setSelectedArtwork(null);
+            setEditingArtwork(null);
             setStudioInspiration(inspiration);
           }}
         />
@@ -196,7 +233,11 @@ export function App() {
       {studioInspiration && (
         <CreationStudioModal
           inspiration={studioInspiration}
-          onClose={() => setStudioInspiration(null)}
+          editingArtwork={editingArtwork}
+          onClose={() => {
+            setEditingArtwork(null);
+            setStudioInspiration(null);
+          }}
           onExhibitArtwork={handleExhibitArtwork}
         />
       )}

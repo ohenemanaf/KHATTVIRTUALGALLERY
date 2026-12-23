@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
+import { spatialAudio } from '../audio/ambientSound';
 import { resolveMovement } from './collision';
 
 export interface MobileMoveInput {
@@ -244,8 +245,9 @@ export function PlayerController({
       }
     }
 
-    // Rock-steady architectural eye height (no jarring head-bob)
+    // Rock-steady architectural eye height + spatial courtyard/sanctuary audio cross-fade
     camera.position.y = EYE_HEIGHT;
+    spatialAudio.updateListenerZ(camera.position.z);
 
     const euler = new THREE.Euler(pitch.current, yaw.current, 0, 'YXZ');
     camera.quaternion.setFromEuler(euler);

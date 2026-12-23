@@ -78,3 +78,12 @@ def get_artwork_model(session: Session, artwork_id: str) -> ArtworkV1Model | Non
     if not row:
         return None
     return ArtworkV1Model.model_validate(json.loads(row.payload_json))
+
+
+def delete_artwork_record(session: Session, artwork_id: str) -> bool:
+    row = session.get(ArtworkRecord, artwork_id)
+    if not row:
+        return False
+    session.delete(row)
+    session.commit()
+    return True

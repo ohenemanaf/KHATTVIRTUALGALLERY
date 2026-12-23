@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Download, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, Pencil, Sparkles, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
 
 interface ArtworkInspectorProps {
   artwork: ArtworkV1;
   onClose: () => void;
   onCreateSimilar: (inspiration: StudioInspiration) => void;
+  onEditArtwork?: (artwork: ArtworkV1) => void;
+  onDeleteArtwork?: (artwork: ArtworkV1) => void;
 }
 
 /**
@@ -17,6 +19,8 @@ export function ArtworkInspector({
   artwork,
   onClose,
   onCreateSimilar,
+  onEditArtwork,
+  onDeleteArtwork,
 }: ArtworkInspectorProps) {
   const [zoom, setZoom] = useState(1);
 
@@ -261,6 +265,33 @@ export function ArtworkInspector({
           <Download size={14} /> SVG
         </button>
       </div>
+
+      {artwork.collection === 'Visitor Creations' && (onEditArtwork || onDeleteArtwork) && (
+        <div style={{ display: 'flex', gap: '0.45rem' }}>
+          {onEditArtwork && (
+            <button
+              onClick={() => onEditArtwork(artwork)}
+              style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.6rem 0.75rem' }}
+            >
+              <Pencil size={13} /> Edit
+            </button>
+          )}
+          {onDeleteArtwork && (
+            <button
+              onClick={() => onDeleteArtwork(artwork)}
+              style={{
+                ...secondaryPillStyle,
+                flex: 1,
+                justifyContent: 'center',
+                padding: '0.6rem 0.75rem',
+                color: '#b91c1c',
+              }}
+            >
+              <Trash2 size={13} /> Remove
+            </button>
+          )}
+        </div>
+      )}
 
       <button
         onClick={() =>

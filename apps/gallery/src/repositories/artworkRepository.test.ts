@@ -50,5 +50,14 @@ describe('Gallery & Typography Engine Integration Workflow', () => {
     // 5. Artwork appears in the target exhibition hall
     const hallItems = await repo.listByHall('typography');
     expect(hallItems.map((a) => a.id)).toContain('art_test_integration_01');
+
+    // 6. Edit in place & delete lifecycle
+    const updated = { ...generatedArtwork, title: { en: 'Salam — Updated', ar: 'سلام' } };
+    await repo.saveArtwork(updated);
+    const refetched = await repo.getArtworkById('art_test_integration_01');
+    expect(refetched?.title.en).toBe('Salam — Updated');
+
+    await repo.deleteArtwork('art_test_integration_01');
+    expect(await repo.getArtworkById('art_test_integration_01')).toBeUndefined();
   });
 });

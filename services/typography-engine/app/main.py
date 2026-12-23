@@ -11,7 +11,14 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from .database import SessionLocal, get_artwork_model, init_db, list_artwork_models, upsert_artwork
+from .database import (
+    SessionLocal,
+    delete_artwork_record,
+    get_artwork_model,
+    init_db,
+    list_artwork_models,
+    upsert_artwork,
+)
 from .engine.exporter import export_png_bytes
 from .engine.shaper import shape_text
 from .engine.vectorizer import normalize_and_compose, vectorize_shaped_run
@@ -196,6 +203,13 @@ def get_artwork(artwork_id: str, db: Session = Depends(get_db)):
 @app.post("/api/v1/artworks", response_model=ArtworkV1Model, status_code=201)
 def create_artwork(artwork: ArtworkV1Model, db: Session = Depends(get_db)):
     return upsert_artwork(db, artwork)
+
+
+@app.delete("/api/v1/artworks/{artwork_id}", status_code=204)
+def delete_artwork(artwork_id: str, db: Session = Depends(get_db)):
+    if not delete_artwork_record(db, artwork_id):
+        raise HTTPException(status_code=404, detail="Artwork not found")
+    return Response(status_code=204)
 
 
 @app.post("/api/v1/artworks/{artwork_id}/export")

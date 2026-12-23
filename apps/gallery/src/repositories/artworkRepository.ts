@@ -147,6 +147,12 @@ export class ArtworkRepository {
       throw new Error('Invalid Artwork v1 payload');
     }
 
+    const upsertLocal = (item: ArtworkV1) => {
+      const idx = this.items.findIndex((i) => i.id === item.id);
+      if (idx >= 0) this.items[idx] = item;
+      else this.items.push(item);
+    };
+
     if (this.apiBaseUrl) {
       try {
         const res = await fetch(`${this.apiBaseUrl}/api/v1/artworks`, {
@@ -157,9 +163,7 @@ export class ArtworkRepository {
         if (res.ok) {
           const saved: unknown = await res.json();
           if (isValidArtworkV1(saved)) {
-            if (!this.items.some((i) => i.id === saved.id)) {
-              this.items.push(saved);
-            }
+            upsertLocal(saved);
             return saved;
           }
         }
@@ -168,10 +172,21 @@ export class ArtworkRepository {
       }
     }
 
-    if (!this.items.some((i) => i.id === artwork.id)) {
-      this.items.push(artwork);
-    }
+    upsertLocal(artwork);
     return artwork;
+  }
+
+  async deleteArtwork(id: string): Promise<void> {
+    if (this.apiBaseUrl) {
+      try {
+        await fetch(`${this.apiBaseUrl}/api/v1/artworks/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+      } catch {
+        // Graceful fallback when backend is offline
+      }
+    }
+    this.items = this.items.filter((i) => i.id !== id);
   }
 }
 

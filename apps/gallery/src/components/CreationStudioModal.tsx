@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Frame, Sparkles, X } from 'lucide-react';
-import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
+import type { ArtworkV1, HallId, StudioInspiration } from '../contracts/artwork';
 import {
   artworkRepository,
   type WeaveResultPayload,
@@ -9,9 +9,17 @@ import {
 
 interface CreationStudioModalProps {
   inspiration: StudioInspiration;
+  editingArtwork?: ArtworkV1 | null;
   onClose: () => void;
   onExhibitArtwork: (artwork: ArtworkV1) => void;
 }
+
+const WING_OPTIONS: { id: HallId; label: string }[] = [
+  { id: 'entrance', label: 'Outer Courtyard' },
+  { id: 'turquoise', label: 'West Colonnade' },
+  { id: 'ivory-minimalist', label: 'East Colonnade' },
+  { id: 'night-exhibition', label: 'Qibla Alcove' },
+];
 
 const PALETTE_PRESETS = [
   { name: 'Obsidian & Gold', background: '#12151c', arabicFill: '#d4af37', englishFill: '#f4f1ea', accent: '#167c80' },
@@ -95,15 +103,20 @@ function buildFallbackSvg(
 
 export function CreationStudioModal({
   inspiration,
+  editingArtwork,
   onClose,
   onExhibitArtwork,
 }: CreationStudioModalProps) {
-  const [englishText, setEnglishText] = useState('');
-  const [arabicText, setArabicText] = useState('');
+  const [englishText, setEnglishText] = useState(editingArtwork?.sourceText.en ?? '');
+  const [arabicText, setArabicText] = useState(editingArtwork?.sourceText.ar ?? '');
   const [weaveStyle, setWeaveStyle] = useState(
-    WEAVE_STYLES.includes(inspiration.weavingStyle) ? inspiration.weavingStyle : WEAVE_STYLES[0],
+    editingArtwork?.weavingStyle ??
+      (WEAVE_STYLES.includes(inspiration.weavingStyle) ? inspiration.weavingStyle : WEAVE_STYLES[0]),
   );
-  const [palette, setPalette] = useState<ArtworkV1['palette']>(inspiration.palette);
+  const [palette, setPalette] = useState<ArtworkV1['palette']>(
+    editingArtwork?.palette ?? inspiration.palette,
+  );
+  const [hallId, setHallId] = useState<HallId>(editingArtwork?.hallId ?? 'entrance');
   const [weaveGap, setWeaveGap] = useState(7);
   const [rhythm, setRhythm] = useState<WeaveRhythm>('alternating');
 
@@ -128,7 +141,7 @@ export function CreationStudioModal({
         weaveGap,
         rhythm,
         palette,
-        hallId: 'entrance',
+        hallId,
       });
       if (cancelled) return;
       if (res) {
@@ -144,7 +157,7 @@ export function CreationStudioModal({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [englishText, arabicText, weaveStyle, inspiration.designStyle, weaveGap, rhythm, palette]);
+  }, [englishText, arabicText, weaveStyle, inspiration.designStyle, weaveGap, rhythm, palette, hallId]);
 
   const fallbackSvg = useMemo(
     () => buildFallbackSvg(englishText, arabicText, weaveStyle, palette),
@@ -186,18 +199,28 @@ export function CreationStudioModal({
   const handleExhibit = () => {
     if (!canSave) return;
     if (engineResult) {
-      onExhibitArtwork(engineResult.artwork);
+      const payload = editingArtwork
+        ? {
+            ...engineResult.artwork,
+            id: editingArtwork.id,
+            slug: editingArtwork.slug,
+            hallId,
+          }
+        : { ...engineResult.artwork, hallId };
+      onExhibitArtwork(payload);
       return;
     }
 
     const enClean = englishText.trim();
     const arClean = arabicText.trim();
-    const slug = `${enClean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
+    const slug =
+      editingArtwork?.slug ??
+      `${enClean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
     const newArtwork: ArtworkV1 = {
       contractVersion: '1.0',
-      id: `art_studio_${Date.now()}`,
+      id: editingArtwork?.id ?? `art_studio_${Date.now()}`,
       slug,
-      hallId: 'entrance',
+      hallId,
       collection: 'Visitor Creations',
       title: { en: enClean, ar: arClean },
       sourceText: { en: enClean.toUpperCase(), ar: arClean },
@@ -487,6 +510,30 @@ export function CreationStudioModal({
             </div>
           </div>
 
+          <div>
+            <div style={labelStyle}>Exhibition Wing</div>
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+              {WING_OPTIONS.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => setHallId(w.id)}
+                  style={{
+                    backgroundColor: hallId === w.id ? '#1d1d1f' : '#f5f5f7',
+                    color: hallId === w.id ? '#ffffff' : '#6e6e73',
+                    border: 'none',
+                    borderRadius: '9999px',
+                    padding: '0.32rem 0.68rem',
+                    fontSize: '0.73rem',
+                    fontWeight: 500,
+                  }}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button
             type="button"
             disabled={!canSave}
@@ -508,7 +555,7 @@ export function CreationStudioModal({
             }}
           >
             <Frame size={16} />
-            Exhibit in Mosque
+            {editingArtwork ? 'Update in Mosque' : 'Exhibit in Mosque'}
           </button>
         </div>
       </div>

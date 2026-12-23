@@ -11,6 +11,8 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Volume2,
+  VolumeX,
   X,
   ArrowUp,
   ArrowDown,
@@ -26,6 +28,8 @@ interface HUDProps {
   activeHall: HallId;
   timeOfDay: TimeOfDay;
   onChangeTimeOfDay: (time: TimeOfDay) => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   isGuidedTour: boolean;
   onToggleGuidedTour: () => void;
   onSelectHall: (hallId: HallId) => void;
@@ -55,6 +59,8 @@ export function HUD({
   activeHall,
   timeOfDay,
   onChangeTimeOfDay,
+  soundEnabled,
+  onToggleSound,
   isGuidedTour,
   onToggleGuidedTour,
   onSelectHall,
@@ -231,6 +237,23 @@ export function HUD({
               <Home size={14} /> Courtyard
             </button>
           )}
+
+          <button
+            onClick={onToggleSound}
+            aria-label={soundEnabled ? 'Mute ambient sound' : 'Enable ambient sound'}
+            aria-pressed={soundEnabled}
+            style={{
+              ...glassPillStyle,
+              backgroundColor: soundEnabled ? '#1d1d1f' : 'var(--apple-glass)',
+              color: soundEnabled ? '#ffffff' : 'var(--apple-ink)',
+              padding: '0.5rem 0.72rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+          </button>
 
           <button
             onClick={() => setShowHelp((v) => !v)}

@@ -80,3 +80,22 @@ def test_weave_and_persist_roundtrip(client: TestClient):
 def test_weave_rejects_empty_text(client: TestClient):
     res = client.post("/api/v1/weave", json={"arabicText": "", "englishText": "LAYLA"})
     assert res.status_code == 422
+
+
+def test_delete_artwork_roundtrip(client: TestClient):
+    # Deleting non-existent ID returns 404
+    missing = client.delete("/api/v1/artworks/non_existent_id")
+    assert missing.status_code == 404
+
+    # Create then delete an artwork
+    weave_res = client.post(
+        "/api/v1/weave",
+        json={"arabicText": "نور", "englishText": "NOUR"},
+    )
+    assert weave_res.status_code == 200
+    art = weave_res.json()["artwork"]
+    assert client.post("/api/v1/artworks", json=art).status_code == 201
+
+    del_res = client.delete(f"/api/v1/artworks/{art['id']}")
+    assert del_res.status_code == 204
+    assert client.get(f"/api/v1/artworks/{art['id']}").status_code == 404
