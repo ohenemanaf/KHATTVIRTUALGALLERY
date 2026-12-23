@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
 import { artworkRepository } from './repositories/artworkRepository';
@@ -54,6 +54,7 @@ export function App() {
   });
 
   const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
+  const deepLinkHandled = useRef(false);
 
   // Smoothly walk to a selected landmark waypoint (no abrupt black-screen teleport)
   const handleSelectHall = useCallback((hallId: HallId) => {
@@ -186,7 +187,28 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    artworkRepository.listArtworks().then(setArtworks);
+    artworkRepository.listArtworks().then((loaded) => {
+      setArtworks(loaded);
+      if (deepLinkHandled.current) return;
+      deepLinkHandled.current = true;
+      const requested = new URLSearchParams(window.location.search).get('artwork');
+      if (!requested) return;
+      const match = loaded.find((a) => a.slug === requested || a.id === requested);
+      if (!match) return;
+      setSelectedArtwork(match);
+      const slot = assignArtworkSlots(loaded).get(match.id);
+      if (slot) {
+        const viewDist = 4.2;
+        const targetX = slot.pos[0] + Math.sin(slot.rotY) * viewDist;
+        const targetZ = slot.pos[2] + Math.cos(slot.rotY) * viewDist;
+        const clamped = resolveMovement({ x: targetX, z: targetZ }, { x: targetX, z: targetZ });
+        setWalkIndicator({ x: clamped.x, z: clamped.z });
+        setWalkGoal((prev) => ({
+          waypoints: [{ x: clamped.x, z: clamped.z, lookAt: slot.pos }],
+          seq: (prev?.seq ?? 0) + 1,
+        }));
+      }
+    });
   }, []);
 
   if (!webglSupported) {
@@ -277,6 +299,7 @@ export function App() {
       {selectedArtwork && (
         <ArtworkInspector
           artwork={selectedArtwork}
+          timeOfDay={timeOfDay}
           currentIndex={selectedIndex}
           totalCount={artworks.length}
           onNavigate={handleNavigateArtwork}

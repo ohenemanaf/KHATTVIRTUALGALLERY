@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck,
+  Check,
   ChevronLeft,
   ChevronRight,
   Download,
   Pencil,
+  Share2,
   Sparkles,
   Trash2,
   X,
@@ -12,6 +14,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
+import type { TimeOfDay } from '../three/lightingPresets';
 import {
   DEVICE_ORDER,
   DEVICE_PRESETS,
@@ -23,6 +26,7 @@ import { exportWallpaper } from '../utils/wallpaperExport';
 
 interface ArtworkInspectorProps {
   artwork: ArtworkV1;
+  timeOfDay?: TimeOfDay;
   currentIndex?: number;
   totalCount?: number;
   onNavigate?: (delta: -1 | 1) => void;
@@ -42,6 +46,7 @@ const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg'];
  */
 export function ArtworkInspector({
   artwork,
+  timeOfDay = 'midday',
   currentIndex,
   totalCount,
   onNavigate,
@@ -51,9 +56,21 @@ export function ArtworkInspector({
   onDeleteArtwork,
 }: ArtworkInspectorProps) {
   const [zoom, setZoom] = useState(1);
+  const [copied, setCopied] = useState(false);
   const [deviceId, setDeviceId] = useState<DeviceId>('phone');
   const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
   const [isExporting, setIsExporting] = useState(false);
+
+  const handleShareLink = async () => {
+    const url = `${window.location.origin}${window.location.pathname}?artwork=${encodeURIComponent(artwork.slug)}&time=${timeOfDay}`;
+    try {
+      await navigator.clipboard?.writeText(url);
+    } catch {
+      // Clipboard may be restricted in non-HTTPS contexts
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
 
   const identity = useMemo(
     () => lookupVerifiedIdentity(artwork.sourceText.en, artwork.sourceText.ar),
@@ -249,6 +266,10 @@ export function ArtworkInspector({
           </button>
           <button onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))} style={secondaryPillStyle}>
             <ZoomIn size={13} /> Zoom
+          </button>
+          <button onClick={handleShareLink} style={secondaryPillStyle} aria-label="Copy shareable link to artwork">
+            {copied ? <Check size={13} color="#047857" /> : <Share2 size={13} />}
+            {copied ? 'Copied' : 'Share'}
           </button>
         </div>
       </div>

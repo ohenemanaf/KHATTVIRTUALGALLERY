@@ -283,6 +283,9 @@ export function GrandMosque({
         />
       </mesh>
 
+      {/* Raised White Pointed-Arch Mouldings Framing the 3 Courtyard Portals */}
+      <FacadePortalMouldings plasterBump={textures.plasterBump} />
+
       {/* Secondary White Onion Rooftop Domes Crowning Facade & Riwaq (Sheikh Zayed inspo) */}
       <RooflineDomes plasterBump={textures.plasterBump} domeDrum={textures.domeDrum} />
 
@@ -1321,7 +1324,57 @@ function CourtyardReflectingPool({
   );
 }
 
-/** Sculpted pure-white Mihrab (Imam prayer niche) and stepped white marble Minbar. */
+/** Raised white pointed-arch portal mouldings framing the 3 walk-through courtyard entrances. */
+function FacadePortalMouldings({ plasterBump }: { plasterBump: THREE.Texture }) {
+  const sideGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(createArchMouldingShape(5.56, 4.8, 2.86, 0.28), {
+        depth: 0.16,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: 20,
+      }),
+    [],
+  );
+  const centerGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(createArchMouldingShape(9.72, 5.6, 3.96, 0.36), {
+        depth: 0.18,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.025,
+        bevelSegments: 2,
+        curveSegments: 24,
+      }),
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      sideGeo.dispose();
+      centerGeo.dispose();
+    },
+    [sideGeo, centerGeo],
+  );
+
+  return (
+    <group position={[0, 0, MOSQUE.facadeZ + 0.44]}>
+      <mesh castShadow receiveShadow geometry={sideGeo} position={[-14, 0, 0]}>
+        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.6} roughness={0.78} />
+      </mesh>
+      <mesh castShadow receiveShadow geometry={centerGeo} position={[0, 0, 0]}>
+        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.6} roughness={0.78} />
+      </mesh>
+      <mesh castShadow receiveShadow geometry={sideGeo} position={[14, 0, 0]}>
+        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.6} roughness={0.78} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Sculpted pure-white Mihrab (with colonnettes & gold inlay) and canopied marble Minbar. */
 function MihrabAndMinbar({
   plasterBump,
   mihrabIntensity,
@@ -1332,22 +1385,79 @@ function MihrabAndMinbar({
   isNight: boolean;
 }) {
   const outerArch = useMemo(() => createArchMouldingShape(5.2, 4.8, 2.5, 0.45), []);
+  const goldInlayArch = useMemo(() => createArchMouldingShape(4.36, 4.38, 2.08, 0.08), []);
+  const steppedInnerArch = useMemo(() => createArchMouldingShape(4.16, 4.22, 1.98, 0.24), []);
   const innerArch = useMemo(() => createPointedArchShape(4.3, 4.35, 2.05), []);
+  const innerHoodGeo = useMemo(() => new THREE.ShapeGeometry(innerArch, 24), [innerArch]);
+  const outerArchGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(outerArch, {
+        depth: 0.45,
+        bevelEnabled: true,
+        bevelThickness: 0.04,
+        bevelSize: 0.04,
+        bevelSegments: 2,
+        curveSegments: 24,
+      }),
+    [outerArch],
+  );
+  const goldInlayGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(goldInlayArch, {
+        depth: 0.06,
+        bevelEnabled: false,
+        curveSegments: 24,
+      }),
+    [goldInlayArch],
+  );
+  const steppedHoodGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(steppedInnerArch, {
+        depth: 0.22,
+        bevelEnabled: false,
+        curveSegments: 22,
+      }),
+    [steppedInnerArch],
+  );
+  const minbarCupolaGeo = useMemo(() => createOnionDomeGeometry(0.68, 0.85, 20), []);
+  const minbarFinialGeo = useMemo(() => createGoldFinialCrescentGeometry(0.32), []);
+
+  useEffect(
+    () => () => {
+      innerHoodGeo.dispose();
+      outerArchGeo.dispose();
+      goldInlayGeo.dispose();
+      steppedHoodGeo.dispose();
+      minbarCupolaGeo.dispose();
+      minbarFinialGeo.dispose();
+    },
+    [innerHoodGeo, outerArchGeo, goldInlayGeo, steppedHoodGeo, minbarCupolaGeo, minbarFinialGeo],
+  );
+
   const steps = [0, 1, 2, 3, 4, 5, 6];
+  const canopyPosts: [number, number][] = [
+    [-0.62, -0.42],
+    [0.62, -0.42],
+    [-0.62, 0.58],
+    [0.62, 0.58],
+  ];
 
   return (
     <group position={[0, 0, MOSQUE.northZ + 0.36]}>
-      <mesh receiveShadow position={[0, 0, 0.01]}>
-        <shapeGeometry args={[innerArch, 24]} />
+      {/* Recessed Mihrab Niche Back */}
+      <mesh receiveShadow geometry={innerHoodGeo} position={[0, 0, 0.01]}>
         <meshStandardMaterial color={NICHE_SHADE} roughness={0.92} />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 0, 0.02]}>
-        <extrudeGeometry
-          args={[
-            outerArch,
-            { depth: 0.45, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 24 },
-          ]}
-        />
+      {/* Stepped Carved-Stone Inner Hood Depth */}
+      <mesh castShadow receiveShadow geometry={steppedHoodGeo} position={[0, 0, 0.04]}>
+        <meshStandardMaterial color="#e4e3dc" bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.86} />
+      </mesh>
+      {/* Delicate Brushed-Gold Inner Arch Hairline Inlay */}
+      <mesh geometry={goldInlayGeo} position={[0, 0, 0.42]}>
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.76} roughness={0.24} />
+      </mesh>
+      {/* Outer Sculpted White Mihrab Arch Frame */}
+      <mesh castShadow receiveShadow geometry={outerArchGeo} position={[0, 0, 0.02]}>
         <meshStandardMaterial
           color={WHITE_STONE}
           bumpMap={plasterBump}
@@ -1355,6 +1465,23 @@ function MihrabAndMinbar({
           roughness={0.75}
         />
       </mesh>
+      {/* Pair of Slender Flanking Marble Colonnettes w/ Gold Capitals */}
+      {[-2.12, 2.12].map((cx) => (
+        <group key={cx} position={[cx, 0, 0.32]}>
+          <mesh castShadow receiveShadow position={[0, 2.175, 0]}>
+            <cylinderGeometry args={[0.13, 0.145, 4.35, 14]} />
+            <meshStandardMaterial color={WHITE_STONE} roughness={0.45} metalness={0.04} />
+          </mesh>
+          <mesh castShadow position={[0, 0.14, 0]}>
+            <cylinderGeometry args={[0.18, 0.22, 0.28, 8]} />
+            <meshStandardMaterial color={TRIM_GREY} roughness={0.6} />
+          </mesh>
+          <mesh castShadow position={[0, 4.35, 0]}>
+            <cylinderGeometry args={[0.24, 0.135, 0.3, 12]} />
+            <meshStandardMaterial color={PALM_GOLD} metalness={0.68} roughness={0.28} />
+          </mesh>
+        </group>
+      ))}
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 1.3]}>
         <planeGeometry args={[1.35, 2.0]} />
         <meshStandardMaterial color="#ecebe6" roughness={0.9} />
@@ -1366,6 +1493,7 @@ function MihrabAndMinbar({
         color={isNight ? '#ffebc8' : '#fffcf5'}
       />
 
+      {/* Canopied White Marble Minbar */}
       <group position={[4.6, 0, 1.4]}>
         {steps.map((s) => (
           <mesh
@@ -1378,22 +1506,41 @@ function MihrabAndMinbar({
             <meshStandardMaterial color={WHITE_STONE} roughness={0.55} />
           </mesh>
         ))}
+        {/* Top Imam Platform */}
         <mesh castShadow receiveShadow position={[0, 1.85, 0.1]}>
           <boxGeometry args={[1.45, 0.24, 1.2]} />
           <meshStandardMaterial color={TRIM_GREY} roughness={0.5} />
         </mesh>
+        {/* Stepped Side Balustrades + Delicate Gold Handrails */}
         {[-0.68, 0.68].map((bx) => (
-          <mesh
-            castShadow
-            receiveShadow
-            key={bx}
-            position={[bx, 1.15, 1.2]}
-            rotation={[0.56, 0, 0]}
-          >
-            <boxGeometry args={[0.08, 0.65, 2.8]} />
-            <meshStandardMaterial color={WHITE_STONE} roughness={0.65} />
+          <group key={bx}>
+            <mesh castShadow receiveShadow position={[bx, 1.15, 1.2]} rotation={[0.56, 0, 0]}>
+              <boxGeometry args={[0.08, 0.65, 2.8]} />
+              <meshStandardMaterial color={WHITE_STONE} roughness={0.65} />
+            </mesh>
+            <mesh position={[bx, 1.45, 1.37]} rotation={[0.56, 0, 0]}>
+              <boxGeometry args={[0.09, 0.045, 2.82]} />
+              <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.76} roughness={0.25} />
+            </mesh>
+          </group>
+        ))}
+        {/* 4-Post White Marble Canopy Pavilion Over Imam Platform */}
+        {canopyPosts.map(([px, pz], idx) => (
+          <mesh castShadow key={idx} position={[px, 3.02, pz]}>
+            <cylinderGeometry args={[0.055, 0.065, 2.15, 10]} />
+            <meshStandardMaterial color={WHITE_STONE} roughness={0.5} />
           </mesh>
         ))}
+        <mesh castShadow receiveShadow position={[0, 4.12, 0.08]}>
+          <boxGeometry args={[1.46, 0.16, 1.22]} />
+          <meshStandardMaterial color={WHITE_STONE} roughness={0.72} />
+        </mesh>
+        <mesh castShadow geometry={minbarCupolaGeo} position={[0, 4.2, 0.08]}>
+          <meshStandardMaterial color={WHITE_STONE} roughness={0.72} />
+        </mesh>
+        <mesh castShadow geometry={minbarFinialGeo} position={[0, 5.02, 0.08]}>
+          <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.78} roughness={0.22} />
+        </mesh>
       </group>
     </group>
   );
