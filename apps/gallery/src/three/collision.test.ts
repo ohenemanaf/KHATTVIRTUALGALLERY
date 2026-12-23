@@ -31,6 +31,15 @@ describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
     expect(next.z).toBeGreaterThanOrEqual(MOSQUE.courtyardPool.maxZ + BODY_RADIUS - 0.01);
   });
 
+  it('keeps visitors cleanly in front of the Wudu ablution alcove and pushes out inside it', () => {
+    const inFront = resolveMovement({ x: 12, z: 38.6 }, { x: 12, z: 38.6 });
+    expect(inFront.x).toBeCloseTo(12, 2);
+    expect(inFront.z).toBeCloseTo(38.6, 2);
+
+    const pushed = resolveMovement({ x: 12, z: 38.6 }, { x: 12, z: 42.6 });
+    expect(pushed.z).toBeLessThanOrEqual(MOSQUE.wuduAlcove.minZ - BODY_RADIUS + 0.01);
+  });
+
   it('spawns every landmark waypoint in valid walkable space', () => {
     for (const wp of HALL_LIST) {
       const [sx, , sz] = wp.spawn;

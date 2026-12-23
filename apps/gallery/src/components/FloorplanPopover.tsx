@@ -9,6 +9,7 @@ interface FloorplanPopoverProps {
   selectedArtworkId?: string | null;
   onFloorSelect: (point: { x: number; z: number }) => void;
   onSelectArtwork: (artwork: ArtworkV1) => void;
+  onVisitWudu?: () => void;
   onClose: () => void;
 }
 
@@ -42,6 +43,7 @@ export function FloorplanPopover({
   selectedArtworkId,
   onFloorSelect,
   onSelectArtwork,
+  onVisitWudu,
   onClose,
 }: FloorplanPopoverProps) {
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -69,6 +71,10 @@ export function FloorplanPopover({
   const domeCx = toSvgX(0);
   const domeCy = toSvgY(MOSQUE.domeCenterZ);
   const domeR = (MOSQUE.domeRadius / (WORLD_MAX_X - WORLD_MIN_X)) * INNER_W;
+  const wuduX = toSvgX(MOSQUE.wuduAlcove.minX);
+  const wuduY = toSvgY(MOSQUE.wuduAlcove.minZ);
+  const wuduW = toSvgX(MOSQUE.wuduAlcove.maxX) - wuduX;
+  const wuduH = toSvgY(MOSQUE.wuduAlcove.maxZ) - wuduY;
 
   return (
     <aside
@@ -197,6 +203,39 @@ export function FloorplanPopover({
           stroke="#38bdf8"
           strokeWidth={1}
         />
+
+        {/* South-East Courtyard Riwaq Wudu Ablution Alcove */}
+        <g
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onVisitWudu) onVisitWudu();
+            else onFloorSelect({ x: 12, z: 38.6 });
+          }}
+          style={{ cursor: 'pointer' }}
+        >
+          <title>Ablution Wing (Wudu · الميضأة)</title>
+          <rect
+            x={wuduX}
+            y={wuduY}
+            width={wuduW}
+            height={wuduH}
+            rx={2}
+            fill="#a7d8de"
+            stroke="#0e4c4b"
+            strokeWidth={0.9}
+          />
+          <text
+            x={wuduX + wuduW / 2}
+            y={wuduY - 3}
+            textAnchor="middle"
+            fontSize="6"
+            fontWeight="700"
+            fill="#0e4c4b"
+            letterSpacing="0.5"
+          >
+            WUDU
+          </text>
+        </g>
 
         {/* 20 Interior Marble Pillars */}
         {INTERIOR_PILLARS.map(([px, pz], idx) => (

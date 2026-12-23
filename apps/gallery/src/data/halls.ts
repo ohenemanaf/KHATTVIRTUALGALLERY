@@ -33,6 +33,8 @@ export const MOSQUE = {
   pillarRadius: 0.58,
   /** Serene white marble reflecting pool in the center of the outer courtyard. */
   courtyardPool: { minX: -4.2, maxX: 4.2, minZ: 27.5, maxZ: 33.5 },
+  /** Sheltered courtyard Riwaq ablution (wudu) alcove recessed in the South-East bay. */
+  wuduAlcove: { minX: 8.75, maxX: 15.25, minZ: 41.75, maxZ: 43.7 },
   /** Open archways in the facade wall at Z = +18 that let visitors walk in/out. */
   portals: [
     { minX: -16.5, maxX: -11.5 },
@@ -83,6 +85,7 @@ export const FLOOR_HOTSPOTS: readonly { id: string; x: number; z: number; rotY: 
   { id: 'mihrab', x: 0, z: -14, rotY: 0, label: 'Mihrab & Minbar' },
   { id: 'west-gallery', x: -21.2, z: -2, rotY: Math.PI / 2, label: 'West Colonnade Gallery' },
   { id: 'east-gallery', x: 21.2, z: -2, rotY: -Math.PI / 2, label: 'East Colonnade Gallery' },
+  { id: 'wudu-alcove', x: 12, z: 38.6, rotY: Math.PI, label: 'Ablution Wing (Wudu)' },
 ];
 
 const BASE_WHITE = {

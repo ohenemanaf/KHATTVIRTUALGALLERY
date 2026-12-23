@@ -77,6 +77,23 @@ export function resolveMovement(
     else z = pool.maxZ + BODY_RADIUS;
   }
 
+  // Keep visitors smoothly outside the recessed South-East Wudu ablution alcove
+  const wudu = MOSQUE.wuduAlcove;
+  if (
+    x > wudu.minX - BODY_RADIUS &&
+    x < wudu.maxX + BODY_RADIUS &&
+    z > wudu.minZ - BODY_RADIUS &&
+    z < wudu.maxZ + BODY_RADIUS
+  ) {
+    const dLeft = Math.abs(x - (wudu.minX - BODY_RADIUS));
+    const dRight = Math.abs(wudu.maxX + BODY_RADIUS - x);
+    const dFront = Math.abs(z - (wudu.minZ - BODY_RADIUS));
+    const m = Math.min(dLeft, dRight, dFront);
+    if (m === dFront) z = wudu.minZ - BODY_RADIUS;
+    else if (m === dLeft) x = wudu.minX - BODY_RADIUS;
+    else x = wudu.maxX + BODY_RADIUS;
+  }
+
   // Smooth circle push-out around the carved walnut Rehal Quran stand
   const rehalMinDist = REHAL_COLLISION_RADIUS + BODY_RADIUS;
   const rdx = x - REHAL_POS[0];

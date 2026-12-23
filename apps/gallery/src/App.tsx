@@ -127,6 +127,21 @@ export function App() {
     setIsGuidedTour((v) => !v);
   }, []);
 
+  const handleVisitWudu = useCallback(() => {
+    setIsGuidedTour(false);
+    setHoverHint(null);
+    setSelectedArtwork(null);
+    setShowDirectory(false);
+    setStudioInspiration(null);
+    setAsmaModalTab(null);
+    setActiveHall('entrance');
+    setWalkIndicator({ x: 12, z: 38.2 });
+    setWalkGoal((prev) => ({
+      waypoints: [{ x: 12, z: 38.2, lookAt: [12, 1.75, MOSQUE.southZ - 0.5] }],
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }, []);
+
   /** Opens the floating side sheet AND glides the camera smoothly up to view the artwork live on the wall. */
   const handleSelectArtwork = useCallback(
     (artwork: ArtworkV1, worldPos?: [number, number, number], rotationY?: number) => {
@@ -344,7 +359,15 @@ export function App() {
     [],
   );
 
-  // Support deep-linking straight to the interior South Facade 99 Names & Key Verses wall
+  const [initialSpawnOverride] = useState<{ position: [number, number, number]; yaw: number } | null>(() => {
+    const viewParam = new URLSearchParams(window.location.search).get('view');
+    if (viewParam === 'wudu') {
+      return { position: [12, 1.75, 37.8], yaw: Math.PI };
+    }
+    return null;
+  });
+
+  // Support deep-linking straight to the interior South Facade 99 Names wall
   useEffect(() => {
     const viewParam = new URLSearchParams(window.location.search).get('view');
     if (viewParam === 'asma-wall') {
@@ -479,6 +502,7 @@ export function App() {
           setHoverHint(null);
           setAsmaModalTab(tab);
         }}
+        initialSpawnOverride={initialSpawnOverride}
         suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
       />
 
@@ -506,6 +530,7 @@ export function App() {
           setAsmaModalTab(tab);
         }}
         isAsmaOpen={asmaModalTab !== null}
+        onVisitWudu={handleVisitWudu}
         hoverHint={hoverHint}
         hideDock={Boolean(showDirectory || studioInspiration || asmaModalTab || quranReaderVisible)}
         onMobileInputChange={setMobileInput}
@@ -519,6 +544,7 @@ export function App() {
             selectedArtworkId={selectedArtwork?.id ?? null}
             onFloorSelect={handleFloorClick}
             onSelectArtwork={(art) => handleSelectArtwork(art)}
+            onVisitWudu={handleVisitWudu}
             onClose={() => setShowFloorplan(false)}
           />
         )}

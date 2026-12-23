@@ -40,6 +40,7 @@ interface MuseumSceneProps {
   onQuranReopenReader: () => void;
   onQuranFlipFrom3D: (direction: 'next' | 'prev') => void;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
+  initialSpawnOverride?: { position: [number, number, number]; yaw: number } | null;
   suspendKeyboard?: boolean;
 }
 
@@ -94,18 +95,21 @@ export function MuseumScene({
   onQuranReopenReader,
   onQuranFlipFrom3D,
   onOpenAsmaModal,
+  initialSpawnOverride = null,
   suspendKeyboard = false,
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
   const preset = LIGHTING_PRESETS[timeOfDay];
   const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
+  const spawnPosition = initialSpawnOverride?.position ?? initialWaypoint.spawn;
+  const spawnYaw = initialSpawnOverride?.yaw ?? initialWaypoint.spawnYaw;
 
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', overflow: 'hidden' }}>
       <Canvas
         shadows
         style={{ width: '100%', height: '100%', display: 'block' }}
-        camera={{ fov: 64, near: 0.1, far: 180, position: initialWaypoint.spawn }}
+        camera={{ fov: 64, near: 0.1, far: 180, position: spawnPosition }}
       dpr={[1, 1.5]}
       gl={{
         antialias: true,
@@ -227,7 +231,7 @@ export function MuseumScene({
           walkGoal={walkGoal}
           isGuidedTour={isGuidedTour}
           mobileInput={mobileInput}
-          initialYaw={initialWaypoint.spawnYaw}
+          initialYaw={spawnYaw}
           onUserInterruptWalk={onUserInterruptWalk}
           onWalkProgress={onWalkProgress}
           onJourneyProgress={onJourneyProgress}

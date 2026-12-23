@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   BookOpen,
   Compass,
+  Droplets,
   Footprints,
   HelpCircle,
   Home,
@@ -51,6 +52,7 @@ interface HUDProps {
   isQuranOpen?: boolean;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
   isAsmaOpen?: boolean;
+  onVisitWudu?: () => void;
   hoverHint?: string | null;
   hideDock?: boolean;
   onMobileInputChange: (input: MobileMoveInput) => void;
@@ -100,6 +102,7 @@ export function HUD({
   isQuranOpen = false,
   onOpenAsmaModal,
   isAsmaOpen = false,
+  onVisitWudu,
   hoverHint = null,
   hideDock = false,
   onMobileInputChange,
@@ -173,6 +176,12 @@ export function HUD({
             icon: <Star />,
             badge: '99 Names',
           },
+          {
+            id: 'wudu',
+            label: 'Ablution (Wudu)',
+            href: '#wudu',
+            icon: <Droplets />,
+          },
         ],
       },
       {
@@ -208,6 +217,10 @@ export function HUD({
     event.preventDefault();
     if (item.id === 'asma') {
       onOpenAsmaModal?.('names');
+      return;
+    }
+    if (item.id === 'wudu') {
+      onVisitWudu?.();
       return;
     }
     if (item.id === 'quran') {
@@ -456,7 +469,7 @@ export function HUD({
           selectionLight={0.9}
           defaultExpanded={initialSidebarExpanded}
           onNavigate={handleSidebarNavigate}
-          style={{ '--gn-sidebar-inset': '145px' } as React.CSSProperties}
+          style={{ '--gn-sidebar-inset': '112px' } as React.CSSProperties}
         />
       </div>
 
@@ -637,6 +650,7 @@ export function HUD({
             {[
               { icon: BookOpen, label: 'Noble Quran', action: () => onOpenQuran?.() },
               { icon: Star, label: '99 Names & Verses', action: () => onOpenAsmaModal?.('names') },
+              { icon: Droplets, label: 'Ablution Wing (Wudu)', action: () => onVisitWudu?.() },
               { icon: isGuidedTour ? Pause : Footprints, label: isGuidedTour ? 'Pause Walk' : 'Guided Walk', action: onToggleGuidedTour },
               { icon: Layers, label: 'Exhibition Directory', action: onOpenDirectory },
               ...(onToggleFloorplan ? [{ icon: MapIcon, label: 'Floorplan Map', action: onToggleFloorplan }] : []),

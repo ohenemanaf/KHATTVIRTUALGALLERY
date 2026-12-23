@@ -42,6 +42,7 @@ import {
 } from './shapes';
 import { Label } from './Label';
 import { AsmaMonumentalWalls } from './AsmaMonumentalWalls';
+import { WuduAblutionAlcove } from './WuduAblutionAlcove';
 
 interface GrandMosqueProps {
   preset: LightingPreset;
@@ -196,12 +197,18 @@ export function GrandMosque({
           const disc = hoverFootprintRef.current;
           if (!disc) return;
           const { x, z } = e.point;
+          const wudu = MOSQUE.wuduAlcove;
           const inPool =
             x > pool.minX - 0.4 &&
             x < pool.maxX + 0.4 &&
             z > pool.minZ - 0.4 &&
             z < pool.maxZ + 0.4;
-          if (inPool) {
+          const inWudu =
+            x > wudu.minX - 0.4 &&
+            x < wudu.maxX + 0.4 &&
+            z > wudu.minZ - 0.4 &&
+            z < wudu.maxZ + 0.4;
+          if (inPool || inWudu) {
             disc.visible = false;
             document.body.style.cursor = 'auto';
             return;
@@ -463,6 +470,9 @@ export function GrandMosque({
         waterColor={preset.waterColor}
         plasterBump={textures.plasterBump}
       />
+
+      {/* Sheltered Courtyard Riwaq Wudu Ablution Wing (الميضأة) */}
+      <WuduAblutionAlcove isNight={isNight} onHoverHint={onHoverHint} />
 
       {/* Symmetrical Tripartite Arched Qibla Sanctuary (المؤمن · السلام · القدوس) — Zero Stairs */}
       <QiblaTripartiteSanctuary
