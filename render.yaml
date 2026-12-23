@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: khatt-typography-engine
+    runtime: docker
+    rootDir: services/typography-engine
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    disk:
+      name: khatt-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: KHATT_DB_URL
+        value: sqlite:////data/khatt.db
+      - key: KHATT_RATE_LIMIT_PER_MIN
+        value: "60"
+      - key: KHATT_ALLOWED_ORIGINS
+        sync: false
+
+  - type: web
+    name: khatt-gallery
+    runtime: static
+    rootDir: apps/gallery
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /vendor/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /data/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

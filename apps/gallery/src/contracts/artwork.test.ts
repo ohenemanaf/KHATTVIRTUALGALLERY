@@ -4,7 +4,7 @@ import { HALLS } from '../data/halls';
 
 describe('Artwork v1 Contract & Curated Woven Collection', () => {
   it('ensures every curated artwork uses real HarfBuzz/Shapely vector layers', () => {
-    expect(ARTWORKS.length).toBe(10);
+    expect(ARTWORKS.length).toBe(14);
     for (const art of ARTWORKS) {
       expect(art.contractVersion).toBe('1.0');
       expect(art.id).toBeTruthy();

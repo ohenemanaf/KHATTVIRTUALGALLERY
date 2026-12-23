@@ -10,6 +10,7 @@ import {
   NAMES99,
   PHRASES,
   QUICK_PRESETS,
+  STUDIO_STYLE_PRESETS,
   VERSES,
   WATERMARK_OPTIONS,
   analyzeNameInput,
@@ -20,6 +21,7 @@ import {
   type EnglishFontId,
   type ExportFormat,
   type InkStyle,
+  type StudioStylePreset,
   type WatermarkStyle,
 } from '../data/khattStudioData';
 import { weaveInBrowser } from '../engine/wasmWeaveEngine';
@@ -71,7 +73,7 @@ const RHYTHM_OPTIONS: { id: WeaveRhythm; label: string }[] = [
   { id: 'english-over', label: 'English Over' },
 ];
 
-const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg'];
+const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg', 'pdf'];
 
 function escapeXml(str: string): string {
   return str
@@ -916,6 +918,55 @@ export function CreationStudioModal({
               </span>
             </div>
           )}
+
+          {/* One-Click Calligraphic Style Presets */}
+          <div>
+            <div style={labelStyle}>Calligraphic Style Presets</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.32rem' }}>
+              {STUDIO_STYLE_PRESETS.map((preset: StudioStylePreset) => {
+                const matchPalette = KHATT_PALETTES.find((p) => p.id === preset.paletteId);
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      if (matchPalette) setPalette(toArtworkPalette(matchPalette));
+                      setEnglishFont(preset.englishFont);
+                      setInkStyle(preset.inkStyle);
+                      setWatermark(preset.watermark);
+                      setWeaveStyle(preset.weaveStyle);
+                      setRhythm(preset.rhythm);
+                      setWeaveGap(preset.weaveGap);
+                      if (!isSacred) setKashida(preset.kashida);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.32rem',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      borderRadius: '9999px',
+                      padding: '0.24rem 0.62rem',
+                      fontSize: '0.68rem',
+                      fontWeight: 500,
+                      backgroundColor: '#ffffff',
+                      color: '#1d1d1f',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '9999px',
+                        backgroundColor: matchPalette?.arabicFill ?? '#c9a148',
+                      }}
+                    />
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Font Pairing + Kashida Elongation */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'end' }}>

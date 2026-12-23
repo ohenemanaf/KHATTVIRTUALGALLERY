@@ -149,15 +149,21 @@ export function EmbeddedCircularRotunda({
     });
   }, []);
 
-  // 4 outer curved-wall Mashrabiya lancet windows centered cleanly between artwork pairs
+  // Outer curved-wall Mashrabiya lancet windows dynamically centered between actual artwork pairs
   const windowSamples = useMemo(() => {
     const sStart = 8.0;
     const sEnd = ROTUNDA_WORLD_ARC - 8.0;
-    return [0.5, 1.5, 2.5, 3.5].map((idx) => {
-      const s = sStart + (idx / 4) * (sEnd - sStart);
+    const pairCount = Math.max(1, Math.ceil(artworks.length / 2));
+    if (pairCount < 2) return [];
+    const step = (sEnd - sStart) / (pairCount - 1);
+    const outerChord = step * (22.1 / 17.5);
+    // Only place windows when the outer wall pier clears the 5.22m artwork arch width + window frame
+    if (outerChord < 6.8) return [];
+    return Array.from({ length: pairCount - 1 }, (_, i) => {
+      const s = sStart + (i + 0.5) * step;
       return sampleEmbeddedRotunda(s, 0.96, 4.35);
     });
-  }, []);
+  }, [artworks.length]);
 
   const placements = useMemo(() => getEmbeddedRotundaArtworkPlacements(artworks.length), [artworks.length]);
 

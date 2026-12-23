@@ -36,7 +36,7 @@ interface ArtworkInspectorProps {
   onDeleteArtwork?: (artwork: ArtworkV1) => void;
 }
 
-const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg'];
+const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg', 'pdf'];
 
 /**
  * Apple-style floating frosted side sheet anchored to the right so visitors

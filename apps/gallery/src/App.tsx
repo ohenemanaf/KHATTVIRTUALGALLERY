@@ -522,6 +522,14 @@ export function App() {
   const quranLeftPage = quranPagination ? quranPagination.pages[quranSpreadIndex * 2 + 1] ?? null : null;
 
   useEffect(() => {
+    if (selectedArtwork) {
+      document.title = `${selectedArtwork.title.en} (${selectedArtwork.sourceText.ar}) — KhattVirtualGallery`;
+    } else {
+      document.title = 'KhattVirtualGallery — 3D Islamic Art & Typography Museum';
+    }
+  }, [selectedArtwork]);
+
+  useEffect(() => {
     artworkRepository.listArtworks().then((loaded) => {
       setArtworks(loaded);
       if (deepLinkHandled.current) return;

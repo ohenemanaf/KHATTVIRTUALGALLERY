@@ -14,7 +14,7 @@ function makeVisitorArt(id: string, hallId: ArtworkV1['hallId']): ArtworkV1 {
 }
 
 describe('assignArtworkSlots', () => {
-  it('gives all 10 curated artworks unique non-overlapping wall slots', () => {
+  it('gives all curated artworks unique non-overlapping wall slots', () => {
     const slots = assignArtworkSlots(ARTWORKS);
     expect(slots.size).toBe(ARTWORKS.length);
     const coords = new Set(

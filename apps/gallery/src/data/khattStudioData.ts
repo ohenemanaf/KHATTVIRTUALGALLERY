@@ -8,7 +8,7 @@
 import type { ArtworkV1 } from '../contracts/artwork';
 
 export type DeviceId = 'phone' | 'tablet' | 'desktop' | 'square';
-export type ExportFormat = 'png' | 'jpg' | 'webp' | 'svg';
+export type ExportFormat = 'png' | 'jpg' | 'webp' | 'svg' | 'pdf';
 export type EnglishFontId = 'montserrat' | 'bebas-neue' | 'playfair-display';
 export type InkStyle = 'flat' | 'gold-leaf' | 'rose-gold' | 'silver-foil';
 export type WatermarkStyle = 'none' | 'arabesque' | 'islamic' | 'starfield';
@@ -107,6 +107,82 @@ export const KHATT_PALETTES: KhattPalettePreset[] = [
   { id: 'royal-thuluth', name: 'Royal Thuluth', background: '#141D47', englishFill: '#6A84C8', arabicFill: '#FFFFFF', accent: '#6A84C8' },
   { id: 'gilded-parchment', name: 'Gilded Parchment', background: '#EDE3CF', englishFill: '#5C4A2C', arabicFill: '#8A5E14', accent: '#8A5E14' },
   { id: 'manuscript-ink', name: 'Manuscript Ink', background: '#E7D6B5', englishFill: '#8F7850', arabicFill: '#141414', accent: '#8F7850' },
+];
+
+export interface StudioStylePreset {
+  id: string;
+  label: string;
+  paletteId: string;
+  englishFont: EnglishFontId;
+  inkStyle: InkStyle;
+  watermark: WatermarkStyle;
+  weaveStyle: string;
+  rhythm: 'alternating' | 'arabic-over' | 'english-over';
+  weaveGap: number;
+  kashida: number;
+}
+
+export const STUDIO_STYLE_PRESETS: StudioStylePreset[] = [
+  {
+    id: 'royal-gold-thuluth',
+    label: 'Royal Gold',
+    paletteId: 'royal-thuluth',
+    englishFont: 'playfair-display',
+    inkStyle: 'gold-leaf',
+    watermark: 'islamic',
+    weaveStyle: 'Concentric Medallion Weave',
+    rhythm: 'alternating',
+    weaveGap: 7.5,
+    kashida: 20,
+  },
+  {
+    id: 'samarkand-emerald',
+    label: 'Emerald',
+    paletteId: 'mint-taqwa',
+    englishFont: 'bebas-neue',
+    inkStyle: 'flat',
+    watermark: 'islamic',
+    weaveStyle: 'Kufic Lattice Lock',
+    rhythm: 'arabic-over',
+    weaveGap: 7,
+    kashida: 25,
+  },
+  {
+    id: 'midnight-obsidian',
+    label: 'Obsidian',
+    paletteId: 'midnight-obsidian',
+    englishFont: 'montserrat',
+    inkStyle: 'gold-leaf',
+    watermark: 'starfield',
+    weaveStyle: 'Octagonal Halo Braid',
+    rhythm: 'alternating',
+    weaveGap: 7.5,
+    kashida: 20,
+  },
+  {
+    id: 'ivory-minimalist',
+    label: 'Ivory',
+    paletteId: 'classic-pearl',
+    englishFont: 'playfair-display',
+    inkStyle: 'silver-foil',
+    watermark: 'arabesque',
+    weaveStyle: 'Clean Wallpaper',
+    rhythm: 'alternating',
+    weaveGap: 6.5,
+    kashida: 15,
+  },
+  {
+    id: 'desert-manuscript',
+    label: 'Manuscript',
+    paletteId: 'manuscript-ink',
+    englishFont: 'montserrat',
+    inkStyle: 'rose-gold',
+    watermark: 'arabesque',
+    weaveStyle: 'Mihrab Arch',
+    rhythm: 'english-over',
+    weaveGap: 7,
+    kashida: 10,
+  },
 ];
 
 export function toArtworkPalette(preset: KhattPalettePreset): ArtworkV1['palette'] {
