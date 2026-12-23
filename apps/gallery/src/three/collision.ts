@@ -4,6 +4,14 @@ import { REHAL_COLLISION_RADIUS, REHAL_POS } from './quranBookAnimation';
 /** Distance kept between the visitor's eye and any wall or pillar. */
 export const BODY_RADIUS = 0.65;
 
+/** Oriented velvet-rope museum barrier segment positioned in front of an artwork or wall tablet. */
+export interface BarrierSegment {
+  pos: [number, number, number];
+  rotY: number;
+  halfWidth: number;
+  depthFromWall: number;
+}
+
 function inOpenPortal(x: number): boolean {
   return MOSQUE.portals.some((p) => x > p.minX + BODY_RADIUS && x < p.maxX - BODY_RADIUS);
 }
@@ -13,10 +21,12 @@ function inOpenPortal(x: number): boolean {
  * - Clamps to the outer perimeter walls (courtyard + mosque).
  * - Blocks crossing the facade wall at Z = +18 except through the 3 open arch portals.
  * - Slides smoothly around every interior and courtyard marble pillar.
+ * - Keeps visitors behind brushed-gold velvet-rope museum stanchions when `barriers` are supplied.
  */
 export function resolveMovement(
   from: { x: number; z: number },
   to: { x: number; z: number },
+  barriers?: readonly BarrierSegment[],
 ): { x: number; z: number } {
   const minX = -MOSQUE.halfW + BODY_RADIUS;
   const maxX = MOSQUE.halfW - BODY_RADIUS;
@@ -120,6 +130,25 @@ export function resolveMovement(
     const rDist = Math.sqrt(rDistSq) || 0.0001;
     x = REHAL_POS[0] + (rdx / rDist) * rehalMinDist;
     z = REHAL_POS[2] + (rdz / rDist) * rehalMinDist;
+  }
+
+  // Enforce brushed-gold crimson-velvet rope museum barriers
+  if (barriers && barriers.length > 0) {
+    const minForward = BODY_RADIUS;
+    for (const b of barriers) {
+      const nx = Math.sin(b.rotY);
+      const nz = Math.cos(b.rotY);
+      const dx = x - b.pos[0];
+      const dz = z - b.pos[2];
+      const forward = dx * nx + dz * nz;
+      const lateral = dx * nz - dz * nx;
+      const limit = b.depthFromWall + minForward;
+      if (Math.abs(lateral) < b.halfWidth + BODY_RADIUS * 0.6 && forward > 0 && forward < limit) {
+        const push = limit - forward;
+        x += nx * push;
+        z += nz * push;
+      }
+    }
   }
 
   return { x, z };

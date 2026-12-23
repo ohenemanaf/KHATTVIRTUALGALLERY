@@ -623,12 +623,13 @@ export function createSanctuaryCarpetTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Arched alcove calligraphy crest medallion (256x256): antique gold-bronze
- * filigree backdrop surrounding a pale ivory & ice-turquoise disc inscribed
- * in bold warm-gold Amiri script (المؤمن · السلام · القدوس).
+ * Illuminated Islamic Shamsa crest medallion (512x512) for Qibla Quran alcoves
+ * and the Imam Mihrab focal crest (المؤمن · السلام · القدوس · الرحمن · الرحيم · الملك · اللَّه):
+ * radial metallic-gold outer bezel, 16-lobe scalloped arabesque border with pale
+ * turquoise filigree accents, deep emerald-teal core, and luminous gold-leaf Amiri script.
  */
 export function createAlcoveCalligraphyCrestTexture(arabicWord: string): THREE.CanvasTexture {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -638,45 +639,92 @@ export function createAlcoveCalligraphyCrestTexture(arabicWord: string): THREE.C
 
   ctx.clearRect(0, 0, size, size);
 
-  // Antique bronze-gold outer filigree disc
+  // Outer sculpted metallic antique-gold bezel
+  const goldGrad = ctx.createRadialGradient(cx - 48, cy - 56, 30, cx, cy, size * 0.49);
+  goldGrad.addColorStop(0, '#f4dc91');
+  goldGrad.addColorStop(0.55, '#c9963a');
+  goldGrad.addColorStop(0.88, '#996d22');
+  goldGrad.addColorStop(1, '#7d5618');
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.48, 0, Math.PI * 2);
-  ctx.fillStyle = '#8b5e28';
+  ctx.arc(cx, cy, size * 0.485, 0, Math.PI * 2);
+  ctx.fillStyle = goldGrad;
   ctx.fill();
 
-  // Outer carved gold petal halo
+  // Subtle recessed dark-bronze bevel ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.448, 0, Math.PI * 2);
+  ctx.fillStyle = '#4f3510';
+  ctx.fill();
+
+  // 16-lobe scalloped Shamsa arabesque star border + turquoise filigree pearls
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = 'rgba(232, 198, 134, 0.72)';
-  ctx.lineWidth = 2.4;
   for (let i = 0; i < 16; i++) {
     ctx.rotate(Math.PI / 8);
+    ctx.fillStyle = i % 2 === 0 ? '#e3be68' : '#c9963a';
     ctx.beginPath();
-    ctx.ellipse(0, -104, 6, 12, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.moveTo(-14, -184);
+    ctx.quadraticCurveTo(0, -228, 14, -184);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pale ice-turquoise jewel accent dot between lobes
+    ctx.fillStyle = '#92d1d7';
+    ctx.beginPath();
+    ctx.arc(0, -203, 4.8, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 
-  // Crisp ivory inner calligraphic disc
+  // Luminous deep emerald-teal gradient core
+  const coreGrad = ctx.createRadialGradient(cx, cy - 30, 18, cx, cy, size * 0.375);
+  coreGrad.addColorStop(0, '#14605d');
+  coreGrad.addColorStop(0.6, '#0d413f');
+  coreGrad.addColorStop(1, '#082928');
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.37, 0, Math.PI * 2);
-  ctx.fillStyle = '#f5eee2';
+  ctx.arc(cx, cy, size * 0.375, 0, Math.PI * 2);
+  ctx.fillStyle = coreGrad;
   ctx.fill();
 
-  // Soft ice-turquoise inner ring
+  // Fine double champagne-gold hairline rings
+  ctx.strokeStyle = '#ebd08a';
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
-  ctx.strokeStyle = '#9fcad0';
-  ctx.lineWidth = 3;
+  ctx.arc(cx, cy, size * 0.358, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Bold warm-gold Amiri Arabic calligraphy
-  ctx.fillStyle = '#b67d34';
-  ctx.font = '700 66px Amiri, serif';
+  ctx.strokeStyle = 'rgba(235, 208, 138, 0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.332, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 8 cardinal diamond rosette ornaments along inner ring
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#f2d991';
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.save();
+    ctx.translate(0, -177);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-5.5, -5.5, 11, 11);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Luminous gold-leaf connected Amiri calligraphy with soft relief drop shadow
+  ctx.save();
+  ctx.font = `700 ${arabicWord.length > 6 ? 114 : 132}px Amiri, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
-  ctx.fillText(arabicWord, cx, cy + 4);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#f9e6ad';
+  ctx.fillText(arabicWord, cx, cy + 8);
+  ctx.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -773,8 +821,10 @@ export function createQuranBookshelfTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Ottoman-inspired circular calligraphic pendentive medallion (Levha, 512x512):
- * deep charcoal-slate disc with refined concentric light borders and bold Amiri script.
+ * Ornate royal museum calligraphic Levha medallion (512x512) for the interior
+ * South Facade wall (نور · سلام · حكمة · جمال): sculpted metallic-gold outer bezel,
+ * 24-petal Shamsa geometric sunburst border, deep royal emerald-slate radial core,
+ * twin filigree gold rings with pearl dots, and luminous gold-leaf Amiri script.
  */
 export function createCalligraphyMedallionTexture(arabicWord: string): THREE.CanvasTexture {
   const size = 512;
@@ -787,32 +837,106 @@ export function createCalligraphyMedallionTexture(arabicWord: string): THREE.Can
 
   ctx.clearRect(0, 0, size, size);
 
-  // Outer charcoal-slate circular disc
+  // Sculpted metallic-gold outer bezel ring
+  const bezelGrad = ctx.createRadialGradient(cx - 52, cy - 62, 24, cx, cy, size * 0.49);
+  bezelGrad.addColorStop(0, '#f5de98');
+  bezelGrad.addColorStop(0.55, '#c9963a');
+  bezelGrad.addColorStop(0.9, '#8c611b');
+  bezelGrad.addColorStop(1, '#684511');
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.47, 0, Math.PI * 2);
-  ctx.fillStyle = '#1b1f26';
+  ctx.arc(cx, cy, size * 0.485, 0, Math.PI * 2);
+  ctx.fillStyle = bezelGrad;
   ctx.fill();
 
-  // Concentric fine champagne-ivory rings
-  ctx.strokeStyle = 'rgba(232, 224, 206, 0.85)';
-  ctx.lineWidth = 7;
+  // Deep antique recess channel
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.435, 0, Math.PI * 2);
+  ctx.arc(cx, cy, size * 0.455, 0, Math.PI * 2);
+  ctx.fillStyle = '#092326';
+  ctx.fill();
+
+  // 24-petal Shamsa geometric sunburst border
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (let i = 0; i < 24; i++) {
+    ctx.rotate(Math.PI / 12);
+    ctx.fillStyle = i % 2 === 0 ? '#e5c16c' : '#b8862e';
+    ctx.beginPath();
+    ctx.moveTo(-11, -196);
+    ctx.quadraticCurveTo(0, -230, 11, -196);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = i % 2 === 0 ? '#97d3d9' : '#f7e4a8';
+    ctx.beginPath();
+    ctx.arc(0, -209, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Deep royal emerald-slate radial gradient core
+  const coreGrad = ctx.createRadialGradient(cx, cy - 28, 16, cx, cy, size * 0.39);
+  coreGrad.addColorStop(0, '#164549');
+  coreGrad.addColorStop(0.6, '#0d2b30');
+  coreGrad.addColorStop(1, '#081b1f');
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.392, 0, Math.PI * 2);
+  ctx.fillStyle = coreGrad;
+  ctx.fill();
+
+  // Twin fine gold filigree rings
+  ctx.strokeStyle = '#ecd088';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.376, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(232, 224, 206, 0.42)';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(236, 208, 136, 0.5)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.405, 0, Math.PI * 2);
+  ctx.arc(cx, cy, size * 0.348, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Centered bold Arabic word using self-hosted Amiri font
-  ctx.fillStyle = '#ece4d0';
-  ctx.font = '700 185px Amiri, serif';
+  // Ornamental pearl dots & cardinal diamond flourishes along inner filigree ring
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (let i = 0; i < 16; i++) {
+    ctx.rotate(Math.PI / 8);
+    if (i % 2 === 0) {
+      ctx.save();
+      ctx.translate(0, -186);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#f5dea0';
+      ctx.fillRect(-5.5, -5.5, 11, 11);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#d4af37';
+      ctx.beginPath();
+      ctx.arc(0, -186, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Subtle decorative horizontal gold flourish underneath the word
+  ctx.strokeStyle = 'rgba(236, 208, 136, 0.48)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 88, cy + 92);
+  ctx.quadraticCurveTo(cx, cy + 108, cx + 88, cy + 92);
+  ctx.stroke();
+
+  // Luminous embossed gold-leaf Amiri Arabic calligraphy with soft drop shadow
+  ctx.save();
+  ctx.font = `700 ${arabicWord.length > 3 ? 166 : 184}px Amiri, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
-  ctx.fillText(arabicWord, cx, cy + 10);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = '#f7e2a4';
+  ctx.fillText(arabicWord, cx, cy + 6);
+  ctx.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;

@@ -52,6 +52,17 @@ describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
     expect(pushed.z).toBeLessThanOrEqual(MOSQUE.wuduAlcove.minZ - BODY_RADIUS + 0.01);
   });
 
+  it('keeps visitors behind crimson-velvet rope stanchions protecting artworks', () => {
+    const barriers = [
+      { pos: [-25.45, 3.2, -2] as [number, number, number], rotY: Math.PI / 2, halfWidth: 1.9, depthFromWall: 1.15 },
+    ];
+    const inAisle = resolveMovement({ x: -21.2, z: -2 }, { x: -21.2, z: -2 }, barriers);
+    expect(inAisle.x).toBeCloseTo(-21.2, 2);
+
+    const crossedRope = resolveMovement({ x: -21.2, z: -2 }, { x: -24.8, z: -2 }, barriers);
+    expect(crossedRope.x).toBeGreaterThanOrEqual(-25.45 + 1.15 + BODY_RADIUS - 0.01);
+  });
+
   it('spawns every landmark waypoint in valid walkable space', () => {
     for (const wp of HALL_LIST) {
       const [sx, , sz] = wp.spawn;

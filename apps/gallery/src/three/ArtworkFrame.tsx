@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { ArtworkV1 } from '../contracts/artwork';
 import { createArchMouldingShape, createPointedArchShape } from './shapes';
 import { Label } from './Label';
+import { VelvetRopeBarrier } from './VelvetRopeBarrier';
 
 interface ArtworkFrameProps {
   artwork: ArtworkV1;
@@ -239,6 +240,11 @@ export function ArtworkFrame({
       >
         {artwork.title.en}
       </Label>
+
+      {/* Brushed-Gold Museum Stanchions with Draped Crimson-Velvet Ropes */}
+      <group position={[0, -position[1], 0]}>
+        <VelvetRopeBarrier width={3.8} distanceFromWall={1.15} postCount={3} />
+      </group>
     </group>
   );
 }

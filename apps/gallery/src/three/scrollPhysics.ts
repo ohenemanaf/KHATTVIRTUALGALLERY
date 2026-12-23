@@ -71,3 +71,46 @@ export function detectHallFromPosition(x: number, z: number): HallId {
   if (x >= 9.5) return 'ivory-minimalist';
   return 'typography';
 }
+
+export interface ArtworkLineMatch {
+  pos: [number, number, number];
+  key: string;
+  forwardDist: number;
+}
+
+/**
+ * Pure spatial helper that detects whether a visitor standing at `pos` is aligned
+ * in front of an artwork frame (`1.2m..6.2m` out from wall, `<= 2.35m` laterally),
+ * returning the closest matching frame so the camera can smoothly turn to face it.
+ */
+export function findArtworkInLine(
+  pos: { x: number; z: number },
+  slots: readonly { pos: [number, number, number]; rotY: number }[],
+  maxForwardDist = 6.2,
+): ArtworkLineMatch | null {
+  let best: ArtworkLineMatch | null = null;
+  let bestScore = Infinity;
+
+  for (const s of slots) {
+    const nx = Math.sin(s.rotY);
+    const nz = Math.cos(s.rotY);
+    const dx = pos.x - s.pos[0];
+    const dz = pos.z - s.pos[2];
+    const forwardDist = dx * nx + dz * nz;
+    const lateralDist = Math.abs(dx * nz - dz * nx);
+
+    if (forwardDist >= 1.2 && forwardDist <= maxForwardDist && lateralDist <= 2.35) {
+      const score = lateralDist * 1.4 + forwardDist * 0.4;
+      if (score < bestScore) {
+        bestScore = score;
+        best = {
+          pos: s.pos,
+          key: `${s.pos[0].toFixed(2)},${s.pos[2].toFixed(2)}`,
+          forwardDist,
+        };
+      }
+    }
+  }
+
+  return best;
+}

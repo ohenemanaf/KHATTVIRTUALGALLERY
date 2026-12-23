@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
 import { NAMES99, VERSES } from '../data/khattStudioData';
 import { toArabicDigits } from '../data/quranPaginator';
+import { VelvetRopeBarrier } from './VelvetRopeBarrier';
 
 interface AsmaMonumentalWallsProps {
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
@@ -308,6 +309,10 @@ export function AsmaMonumentalWalls({ onOpenAsmaModal, onHoverHint }: AsmaMonume
                 emissiveIntensity={isHot ? 0.28 : 0.14}
               />
             </mesh>
+            {/* Brushed-Gold Museum Stanchions with Draped Crimson-Velvet Ropes */}
+            <group position={[0, -yCenter, 0]}>
+              <VelvetRopeBarrier width={5.4} distanceFromWall={1.15} postCount={4} />
+            </group>
           </group>
         );
       })}

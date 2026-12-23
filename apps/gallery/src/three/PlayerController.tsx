@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import { spatialAudio } from '../audio/ambientSound';
-import { resolveMovement } from './collision';
+import { resolveMovement, type BarrierSegment } from './collision';
+import type { ArtworkWallSlot } from './artworkSlots';
 import {
   BASE_FOV,
   MAX_SCROLL_SPEED,
@@ -15,6 +16,7 @@ import {
   computeWalkBob,
   dampValue,
   detectHallFromPosition,
+  findArtworkInLine,
   normalizeWheelDelta,
 } from './scrollPhysics';
 
@@ -35,6 +37,8 @@ interface PlayerControllerProps {
   isGuidedTour: boolean;
   mobileInput: MobileMoveInput;
   initialYaw?: number;
+  artworkSlots?: readonly ArtworkWallSlot[];
+  barriers?: readonly BarrierSegment[];
   onUserInterruptWalk: () => void;
   onWalkProgress?: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
@@ -77,6 +81,8 @@ export function PlayerController({
   isGuidedTour,
   mobileInput,
   initialYaw = 0,
+  artworkSlots = [],
+  barriers = [],
   onUserInterruptWalk,
   onWalkProgress,
   onJourneyProgress,
@@ -92,6 +98,8 @@ export function PlayerController({
   const walkQueue = useRef<{ x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[]>([]);
   const pendingLookAt = useRef<[number, number, number] | null>(null);
   const pendingYaw = useRef<number | null>(null);
+  const lastAutoFocusedKey = useRef<string | null>(null);
+  const wasMovingManually = useRef(false);
   const tourIndex = useRef(0);
   const scrollForwardVel = useRef(0);
   const scrollYawVel = useRef(0);
@@ -250,6 +258,7 @@ export function PlayerController({
 
     if (forward !== 0 || strafe !== 0) {
       scrollForwardVel.current = 0;
+      wasMovingManually.current = true;
       const dir = new THREE.Vector3(strafe, 0, -forward).normalize();
       dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
       const resolved = resolveMovement(
@@ -258,10 +267,12 @@ export function PlayerController({
           x: camera.position.x + dir.x * MANUAL_SPEED * dt,
           z: camera.position.z + dir.z * MANUAL_SPEED * dt,
         },
+        barriers,
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
     } else if (Math.abs(scrollForwardVel.current) > 0.02) {
+      wasMovingManually.current = true;
       const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
       const resolved = resolveMovement(
         { x: camera.position.x, z: camera.position.z },
@@ -269,6 +280,7 @@ export function PlayerController({
           x: camera.position.x + dir.x * scrollForwardVel.current * dt,
           z: camera.position.z + dir.z * scrollForwardVel.current * dt,
         },
+        barriers,
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
@@ -293,6 +305,15 @@ export function PlayerController({
             if (walkQueue.current.length === 0) {
               if (finished?.yaw !== undefined && !finished.lookAt) {
                 pendingYaw.current = finished.yaw;
+              } else if (!finished?.lookAt && artworkSlots.length > 0) {
+                const match = findArtworkInLine(
+                  { x: camera.position.x, z: camera.position.z },
+                  artworkSlots,
+                );
+                if (match) {
+                  pendingLookAt.current = match.pos;
+                  lastAutoFocusedKey.current = match.key;
+                }
               }
               onWalkProgress?.(null);
             }
@@ -307,19 +328,28 @@ export function PlayerController({
           const resolved = resolveMovement(
             { x: camera.position.x, z: camera.position.z },
             { x: camera.position.x + nx * step, z: camera.position.z + nz * step },
+            barriers,
           );
           camera.position.x = resolved.x;
           camera.position.z = resolved.z;
 
           if (!isDragging.current) {
-            const lookTarget = walkQueue.current.length === 1 ? pendingLookAt.current : null;
+            const tourMatch =
+              isGuidedTour && artworkSlots.length > 0
+                ? findArtworkInLine({ x: camera.position.x, z: camera.position.z }, artworkSlots, 5.5)
+                : null;
+            const lookTarget =
+              walkQueue.current.length === 1
+                ? pendingLookAt.current
+                : tourMatch?.pos ?? null;
             if (lookTarget) {
               const lx = lookTarget[0] - camera.position.x;
               const ly = lookTarget[1] - EYE_HEIGHT;
               const lz = lookTarget[2] - camera.position.z;
               const horiz = Math.hypot(lx, lz) || 0.001;
-              yaw.current = lerpAngle(yaw.current, Math.atan2(-lx, -lz), Math.min(1, dt * 6));
-              pitch.current += (Math.atan2(ly, horiz) - pitch.current) * Math.min(1, dt * 6);
+              const blend = tourMatch ? Math.min(1, dt * 3.2) : Math.min(1, dt * 6);
+              yaw.current = lerpAngle(yaw.current, Math.atan2(-lx, -lz), blend);
+              pitch.current += (Math.atan2(ly, horiz) - pitch.current) * blend;
             } else {
               yaw.current = lerpAngle(yaw.current, Math.atan2(-nx, -nz), Math.min(1, dt * 4.5));
               pitch.current += (0 - pitch.current) * Math.min(1, dt * 4);
@@ -327,7 +357,7 @@ export function PlayerController({
           }
         }
       } else if (pendingLookAt.current && !isDragging.current) {
-        // Finish turning smoothly toward the selected artwork once arrived
+        // Finish turning smoothly toward the selected or in-line artwork, then hand back full control
         const [tx, ty, tz] = pendingLookAt.current;
         const lx = tx - camera.position.x;
         const ly = ty - EYE_HEIGHT;
@@ -337,6 +367,11 @@ export function PlayerController({
         const desiredPitch = Math.atan2(ly, horiz);
         yaw.current = lerpAngle(yaw.current, desiredYaw, Math.min(1, dt * 6.5));
         pitch.current += (desiredPitch - pitch.current) * Math.min(1, dt * 6.5);
+        let yDiff = ((desiredYaw - yaw.current + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (yDiff < -Math.PI) yDiff += Math.PI * 2;
+        if (Math.abs(yDiff) < 0.015 && Math.abs(desiredPitch - pitch.current) < 0.015) {
+          pendingLookAt.current = null;
+        }
       } else if (pendingYaw.current !== null && !isDragging.current) {
         // Finish turning smoothly toward the destination landmark yaw once arrived
         yaw.current = lerpAngle(yaw.current, pendingYaw.current, Math.min(1, dt * 6.5));
@@ -354,6 +389,26 @@ export function PlayerController({
     // Speed-driven gentle walking bob & dynamic FOV breathing (zero jitter at rest)
     const speedMps = Math.hypot(camera.position.x - prevX, camera.position.z - prevZ) / Math.max(dt, 0.001);
     smoothedSpeed.current = dampValue(smoothedSpeed.current, Math.min(speedMps, 12), 6, dt);
+
+    // Track zone exit & trigger smooth auto-turn when manual/scroll walk settles in line with a frame
+    if (artworkSlots.length > 0 && !isGuidedTour && walkQueue.current.length === 0) {
+      const inLine = findArtworkInLine({ x: camera.position.x, z: camera.position.z }, artworkSlots);
+      if (!inLine) {
+        lastAutoFocusedKey.current = null;
+      } else if (
+        wasMovingManually.current &&
+        smoothedSpeed.current <= 0.18 &&
+        !isDragging.current &&
+        pendingLookAt.current === null &&
+        inLine.key !== lastAutoFocusedKey.current
+      ) {
+        wasMovingManually.current = false;
+        pendingLookAt.current = inLine.pos;
+        lastAutoFocusedKey.current = inLine.key;
+      } else if (wasMovingManually.current && smoothedSpeed.current <= 0.18) {
+        wasMovingManually.current = false;
+      }
+    }
     if (smoothedSpeed.current > 0.15) {
       bobPhase.current += dt * (4.2 + smoothedSpeed.current * 0.55);
     }

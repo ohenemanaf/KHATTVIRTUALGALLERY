@@ -2,10 +2,11 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
-import { HALLS } from '../data/halls';
+import { HALLS, MOSQUE } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
 import type { MushafPage } from '../data/quranPaginator';
 import { assignArtworkSlots } from './artworkSlots';
+import type { BarrierSegment } from './collision';
 import { LIGHTING_PRESETS, type TimeOfDay } from './lightingPresets';
 import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
@@ -101,6 +102,20 @@ export function MuseumScene({
   const initialWaypoint = HALLS[activeHall];
   const preset = LIGHTING_PRESETS[timeOfDay];
   const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
+  const artworkSlotList = useMemo(() => Array.from(slotMap.values()), [slotMap]);
+  const barriers = useMemo<BarrierSegment[]>(() => {
+    const wallZ = MOSQUE.facadeZ - 0.5;
+    return [
+      ...artworkSlotList.map((s) => ({
+        pos: s.pos,
+        rotY: s.rotY,
+        halfWidth: 1.9,
+        depthFromWall: 1.15,
+      })),
+      { pos: [8.0, 3.15, wallZ], rotY: Math.PI, halfWidth: 2.7, depthFromWall: 1.15 },
+      { pos: [-8.0, 3.15, wallZ], rotY: Math.PI, halfWidth: 2.7, depthFromWall: 1.15 },
+    ];
+  }, [artworkSlotList]);
   const spawnPosition = initialSpawnOverride?.position ?? initialWaypoint.spawn;
   const spawnYaw = initialSpawnOverride?.yaw ?? initialWaypoint.spawnYaw;
 
@@ -232,6 +247,8 @@ export function MuseumScene({
           isGuidedTour={isGuidedTour}
           mobileInput={mobileInput}
           initialYaw={spawnYaw}
+          artworkSlots={artworkSlotList}
+          barriers={barriers}
           onUserInterruptWalk={onUserInterruptWalk}
           onWalkProgress={onWalkProgress}
           onJourneyProgress={onJourneyProgress}

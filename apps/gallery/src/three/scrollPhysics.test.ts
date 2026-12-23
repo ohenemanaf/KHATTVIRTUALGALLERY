@@ -13,6 +13,7 @@ import {
   computeWalkBob,
   dampValue,
   detectHallFromPosition,
+  findArtworkInLine,
   normalizeWheelDelta,
 } from './scrollPhysics';
 
@@ -81,5 +82,24 @@ describe('scrollPhysics', () => {
     expect(detectHallFromPosition(-14, 4)).toBe('turquoise');
     expect(detectHallFromPosition(14, 4)).toBe('ivory-minimalist');
     expect(detectHallFromPosition(0, -18)).toBe('royal-gold');
+  });
+
+  it('findArtworkInLine detects aligned artworks and picks the nearest match', () => {
+    const slots = [
+      { pos: [-25.45, 3.2, -14] as [number, number, number], rotY: Math.PI / 2 },
+      { pos: [-25.45, 3.2, -2] as [number, number, number], rotY: Math.PI / 2 },
+    ];
+
+    const direct = findArtworkInLine({ x: -21.2, z: -2 }, slots);
+    expect(direct?.pos).toEqual([-25.45, 3.2, -2]);
+
+    // Too far laterally or behind wall -> null
+    expect(findArtworkInLine({ x: -21.2, z: 4 }, slots)).toBeNull();
+    expect(findArtworkInLine({ x: -27, z: -2 }, slots)).toBeNull();
+    expect(findArtworkInLine({ x: 0, z: 0 }, slots)).toBeNull();
+
+    // Closer to first artwork
+    const closer = findArtworkInLine({ x: -22, z: -13.1 }, slots);
+    expect(closer?.pos).toEqual([-25.45, 3.2, -14]);
   });
 });
