@@ -1731,103 +1731,479 @@ export function createIslamicStainedWindowTexture(): THREE.CanvasTexture {
   return texture;
 }
 
+/** Shared helper to trace an N-pointed Islamic star polygon centered at (0, 0). */
+function traceIslamicStarPath(
+  ctx: CanvasRenderingContext2D,
+  points: number,
+  outerR: number,
+  innerR: number,
+  rotation = 0,
+): void {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const angle = rotation + (i * Math.PI) / points - Math.PI / 2;
+    const r = i % 2 === 0 ? outerR : innerR;
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/** Draw an 8-pointed star pocket with inner carved golden rosette. */
+function drawStarRosettePocket(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  isBump: boolean,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Outer carved golden strapwork halo
+  traceIslamicStarPath(ctx, 8, r * 1.18, r * 0.84, Math.PI / 8);
+  ctx.fillStyle = isBump ? '#dcdcdc' : '#e6b45a';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#363636' : '#6c3812';
+  ctx.lineWidth = r * 0.08;
+  ctx.stroke();
+
+  // Deep dark-mahogany / ebony star recess
+  traceIslamicStarPath(ctx, 8, r * 0.94, r * 0.67, Math.PI / 8);
+  ctx.fillStyle = isBump ? '#242424' : '#2d0c07';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#e6e6e6' : '#f4cf7a';
+  ctx.lineWidth = r * 0.06;
+  ctx.stroke();
+
+  // Inner radiant 8-petal golden carved rosette
+  traceIslamicStarPath(ctx, 8, r * 0.62, r * 0.37, 0);
+  ctx.fillStyle = isBump ? '#efefef' : '#e9b75b';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#404040' : '#7b4316';
+  ctx.lineWidth = r * 0.05;
+  ctx.stroke();
+
+  // Tiny sculpted inner octagonal boss
+  traceIslamicStarPath(ctx, 8, r * 0.28, r * 0.19, Math.PI / 8);
+  ctx.fillStyle = isBump ? '#ffffff' : '#f8dc91';
+  ctx.fill();
+  ctx.fillStyle = isBump ? '#505050' : '#8a4c18';
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** Shared geometric drawer for both diffuse royal cedar door & matching relief bump map. */
+function paintRoyalMosqueGateCanvas(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  isBump: boolean,
+): void {
+  const s = w / 1024;
+
+  // 1. Warm honey-gold carved cedar base (or mid-gray neutral bump base)
+  if (isBump) {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const wood = ctx.createLinearGradient(0, 0, w, h);
+    wood.addColorStop(0, '#eab964');
+    wood.addColorStop(0.28, '#dda048');
+    wood.addColorStop(0.58, '#cb8933');
+    wood.addColorStop(1, '#b67326');
+    ctx.fillStyle = wood;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle sunlit vertical glow across center seam
+    const sheen = ctx.createRadialGradient(w * 0.5, h * 0.34, 20 * s, w * 0.5, h * 0.4, 580 * s);
+    sheen.addColorStop(0, 'rgba(255, 232, 168, 0.28)');
+    sheen.addColorStop(0.55, 'rgba(255, 210, 128, 0.08)');
+    sheen.addColorStop(1, 'rgba(92, 42, 12, 0.16)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+
+    // Fine vertical cedar wood micro-grain
+    for (let i = 0; i < 128; i++) {
+      const gx = (i / 128) * w;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 235, 185, 0.045)' : 'rgba(72, 34, 8, 0.045)';
+      ctx.fillRect(gx, 0, 3 * s, h);
+    }
+  }
+
+  // 2. Lower interlocking geometric strapwork & 8-pointed star grid (y = 735..1446)
+  const gridTop = 736 * s;
+  const gridBot = 1444 * s;
+  const stepX = 166 * s;
+  const stepY = 138 * s;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, gridTop, w, gridBot - gridTop);
+  ctx.clip();
+
+  // Subtle carved diagonal cedar background lattice
+  for (let row = -1; row <= 6; row++) {
+    for (let col = -1; col <= 7; col++) {
+      const cx = (col + (row % 2 === 0 ? 0.5 : 0)) * stepX + 12 * s;
+      const cy = gridTop + row * stepY + 46 * s;
+
+      // Golden diamond strapwork connecting star cells
+      ctx.strokeStyle = isBump ? '#3c3c3c' : '#6c3812';
+      ctx.lineWidth = 10 * s;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - stepY);
+      ctx.lineTo(cx + stepX, cy);
+      ctx.lineTo(cx, cy + stepY);
+      ctx.lineTo(cx - stepX, cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.strokeStyle = isBump ? '#e0e0e0' : '#f7d581';
+      ctx.lineWidth = 4.5 * s;
+      ctx.stroke();
+
+      // Delicate filigree cross-tile inside honey-gold cells
+      if ((row + col) % 2 === 0) {
+        traceIslamicStarPath(ctx, 8, 36 * s, 21 * s, 0);
+        ctx.strokeStyle = isBump ? '#505050' : '#854918';
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+        ctx.fillStyle = isBump ? '#c8c8c8' : '#e8b85e';
+        ctx.fill();
+      }
+    }
+  }
+
+  // Alternating dark-mahogany & gold 8-pointed star rosette pockets
+  for (let row = 0; row <= 5; row++) {
+    const isEvenRow = row % 2 === 0;
+    const cols = isEvenRow ? [-0.02, 1, 2, 3, 4, 5, 6.02] : [0.5, 1.5, 2.5, 3.5, 4.5, 5.5];
+    for (const colFrac of cols) {
+      const cx = w * 0.5 + (colFrac - 3) * stepX;
+      const cy = gridTop + row * stepY + 42 * s;
+      // Alternating mahogany outer star & bright honey-gold rosette star rhythm
+      if (Math.abs(cx - 28 * s) < 28 * s || Math.abs(cx - (w - 28 * s)) < 28 * s) {
+        // Outer notched chevron half-star pockets
+        ctx.save();
+        ctx.translate(cx, cy);
+        traceIslamicStarPath(ctx, 8, 54 * s, 32 * s, Math.PI / 8);
+        ctx.fillStyle = isBump ? '#262626' : '#350e08';
+        ctx.fill();
+        ctx.strokeStyle = isBump ? '#e6e6e6' : '#f5d282';
+        ctx.lineWidth = 5 * s;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        drawStarRosettePocket(ctx, cx, cy, 48 * s, isBump);
+      }
+    }
+  }
+  ctx.restore();
+
+  // Horizontal divider molding separating lower star grid and upper sunburst
+  ctx.fillStyle = isBump ? '#363636' : '#581f10';
+  ctx.fillRect(0, gridTop - 10 * s, w, 14 * s);
+  ctx.fillStyle = isBump ? '#ececec' : '#f7d88a';
+  ctx.fillRect(0, gridTop - 6 * s, w, 5 * s);
+
+  // 3. Upper Monumental 16-Pointed Radiant Shamsa Sunburst (cx = w/2, cy = 540 * s)
+  const sunX = w * 0.5;
+  const sunY = 532 * s;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, w, gridTop - 8 * s);
+  ctx.clip();
+
+  ctx.translate(sunX, sunY);
+
+  // Outer carved filigree halo ring
+  ctx.beginPath();
+  ctx.arc(0, 0, 442 * s, 0, Math.PI * 2);
+  ctx.fillStyle = isBump ? '#6e6e6e' : 'rgba(138, 76, 22, 0.24)';
+  ctx.fill();
+
+  // Subtle radial filigree stipple rays
+  for (let i = 0; i < 64; i++) {
+    const a = (i * Math.PI * 2) / 64;
+    ctx.strokeStyle = isBump
+      ? i % 2 === 0 ? '#a8a8a8' : '#5a5a5a'
+      : i % 2 === 0 ? 'rgba(255, 228, 154, 0.28)' : 'rgba(104, 48, 14, 0.16)';
+    ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 60 * s, Math.sin(a) * 60 * s);
+    ctx.lineTo(Math.cos(a) * 455 * s, Math.sin(a) * 455 * s);
+    ctx.stroke();
+  }
+
+  // Outer 16-pointed interlaced golden kite petals
+  for (let i = 0; i < 16; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / 16);
+
+    ctx.beginPath();
+    ctx.moveTo(0, -425 * s);
+    ctx.lineTo(42 * s, -225 * s);
+    ctx.lineTo(0, -140 * s);
+    ctx.lineTo(-42 * s, -225 * s);
+    ctx.closePath();
+    ctx.fillStyle = isBump ? (i % 2 === 0 ? '#e4e4e4' : '#c4c4c4') : i % 2 === 0 ? '#f0c56c' : '#d89b3f';
+    ctx.fill();
+    ctx.strokeStyle = isBump ? '#323232' : '#733b11';
+    ctx.lineWidth = 6 * s;
+    ctx.stroke();
+
+    // Inner bevel linework inside each kite petal
+    ctx.beginPath();
+    ctx.moveTo(0, -395 * s);
+    ctx.lineTo(24 * s, -225 * s);
+    ctx.lineTo(0, -168 * s);
+    ctx.lineTo(-24 * s, -225 * s);
+    ctx.closePath();
+    ctx.strokeStyle = isBump ? '#f6f6f6' : '#fae09a';
+    ctx.lineWidth = 3 * s;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Interlaced mid-ring 16-fold geometric strapwork star
+  traceIslamicStarPath(ctx, 16, 265 * s, 178 * s, Math.PI / 16);
+  ctx.fillStyle = isBump ? '#d4d4d4' : '#e4af52';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#2e2e2e' : '#6c3610';
+  ctx.lineWidth = 9 * s;
+  ctx.stroke();
+  ctx.strokeStyle = isBump ? '#f4f4f4' : '#fce49e';
+  ctx.lineWidth = 4 * s;
+  ctx.stroke();
+
+  // Inner 16-pointed radiant Shamsa star core
+  traceIslamicStarPath(ctx, 16, 172 * s, 98 * s, 0);
+  ctx.fillStyle = isBump ? '#ededed' : '#f4cb70';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#363636' : '#6b3711';
+  ctx.lineWidth = 7 * s;
+  ctx.stroke();
+
+  // Center filigree boss rosette
+  traceIslamicStarPath(ctx, 16, 92 * s, 54 * s, Math.PI / 16);
+  ctx.fillStyle = isBump ? '#ffffff' : '#fbe096';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#404040' : '#7b4114';
+  ctx.lineWidth = 5 * s;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 32 * s, 0, Math.PI * 2);
+  ctx.fillStyle = isBump ? '#303030' : '#43140b';
+  ctx.fill();
+  ctx.strokeStyle = isBump ? '#f4f4f4' : '#f5d27b';
+  ctx.lineWidth = 5 * s;
+  ctx.stroke();
+
+  // Ring of 10 small dark-ebony & ivory 8-pointed accent medallions orbiting sunburst
+  const orbitCount = 10;
+  const orbitR = 300 * s;
+  for (let i = 0; i < orbitCount; i++) {
+    const a = (i * Math.PI * 2) / orbitCount + Math.PI / 10;
+    const mx = Math.cos(a) * orbitR;
+    const my = Math.sin(a) * orbitR;
+    ctx.save();
+    ctx.translate(mx, my);
+
+    traceIslamicStarPath(ctx, 8, 36 * s, 25 * s, Math.PI / 8);
+    ctx.fillStyle = isBump ? '#eaeaea' : '#f5ead2';
+    ctx.fill();
+    ctx.strokeStyle = isBump ? '#383838' : '#6e3a12';
+    ctx.lineWidth = 4 * s;
+    ctx.stroke();
+
+    traceIslamicStarPath(ctx, 8, 26 * s, 16 * s, 0);
+    ctx.fillStyle = isBump ? '#222222' : '#2b0b07';
+    ctx.fill();
+
+    ctx.fillStyle = isBump ? '#ffffff' : '#f6d584';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // 4. Bottom Deep Reddish-Mahogany Plinth Band (y = 1446..1536)
+  const plinthY = 1446 * s;
+  if (isBump) {
+    ctx.fillStyle = '#484848';
+  } else {
+    const plinthGrad = ctx.createLinearGradient(0, plinthY, 0, h);
+    plinthGrad.addColorStop(0, '#5a1910');
+    plinthGrad.addColorStop(0.55, '#46120b');
+    plinthGrad.addColorStop(1, '#2f0a06');
+    ctx.fillStyle = plinthGrad;
+  }
+  ctx.fillRect(0, plinthY, w, h - plinthY);
+
+  // Double golden pinlines across plinth
+  ctx.strokeStyle = isBump ? '#e8e8e8' : '#e6be6c';
+  ctx.lineWidth = 4 * s;
+  ctx.beginPath();
+  ctx.moveTo(0, plinthY + 8 * s);
+  ctx.lineTo(w, plinthY + 8 * s);
+  ctx.moveTo(0, h - 14 * s);
+  ctx.lineTo(w, h - 14 * s);
+  ctx.stroke();
+
+  // Repeating small gold diamond inlays & top rail nail-stud dots
+  for (let x = 44 * s; x < w - 24 * s; x += 64 * s) {
+    ctx.fillStyle = isBump ? '#f4f4f4' : '#f3cf7c';
+    ctx.beginPath();
+    ctx.arc(x, plinthY + 24 * s, 5.5 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(x + 32 * s, plinthY + 56 * s);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = isBump ? '#dcdcdc' : '#d6a44e';
+    ctx.fillRect(-10 * s, -10 * s, 20 * s, 20 * s);
+    ctx.restore();
+  }
+
+  // 5. Crisp Vertical Outer Stile Borders & Center Meeting Seam (x = w/2)
+  ctx.fillStyle = isBump ? '#444444' : '#4a150c';
+  ctx.fillRect(0, 0, 26 * s, h);
+  ctx.fillRect(w - 26 * s, 0, 26 * s, h);
+
+  // Center meeting double mahogany-and-gold seam line
+  ctx.fillStyle = isBump ? '#222222' : '#3d1008';
+  ctx.fillRect(w * 0.5 - 8 * s, 0, 16 * s, h);
+  ctx.fillStyle = isBump ? '#f4f4f4' : '#f1cc75';
+  ctx.fillRect(w * 0.5 - 12 * s, 0, 3 * s, h);
+  ctx.fillRect(w * 0.5 + 9 * s, 0, 3 * s, h);
+
+  // Subtle brass bead dots flanking center meeting seam
+  ctx.fillStyle = isBump ? '#ffffff' : '#f8dc94';
+  for (let y = 64 * s; y < h - 30 * s; y += 44 * s) {
+    ctx.beginPath();
+    ctx.arc(w * 0.5 - 20 * s, y, 3.6 * s, 0, Math.PI * 2);
+    ctx.arc(w * 0.5 + 20 * s, y, 3.6 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 /**
- * Monumental carved dark-walnut & antique-brass Islamic double-leaf mosque gate
- * door texture (512x1024): framed stiles, sculpted 12-point antique-gold Shamsa
- * star medallion, arabesque brass corner brackets, and fine wood grain.
+ * Royal Moroccan/Mamluk carved golden-cedar & deep-mahogany double-leaf mosque
+ * gate texture (1024x1536): unified artwork where u ∈ [0, 0.5] maps to the Left
+ * Leaf and u ∈ [0.5, 1.0] maps to the Right Leaf.
  */
 export function createMosqueGateDoorTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 1536;
+  const ctx = canvas.getContext('2d')!;
+  paintRoyalMosqueGateCanvas(ctx, canvas.width, canvas.height, false);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Matching grayscale carved relief bump map (512x768) for the royal mosque gates. */
+export function createMosqueGateBumpTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 768;
+  const ctx = canvas.getContext('2d')!;
+  paintRoyalMosqueGateCanvas(ctx, canvas.width, canvas.height, true);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Seamless pierced golden-wood Mashrabiya/Khatam star lattice texture for gate spandrels. */
+export function createGateSpandrelLatticeTexture(): THREE.CanvasTexture {
   const w = 512;
-  const h = 1024;
+  const h = 256;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  // Rich dark carved walnut timber base
-  const wood = ctx.createLinearGradient(0, 0, w, h);
-  wood.addColorStop(0, '#5a361d');
-  wood.addColorStop(0.5, '#422512');
-  wood.addColorStop(1, '#2f190b');
-  ctx.fillStyle = wood;
+  // Deep espresso / near-black shadow cavity behind pierced lattice
+  ctx.fillStyle = '#140906';
   ctx.fillRect(0, 0, w, h);
 
-  // Fine vertical plank grain lines
-  for (let i = 0; i < 64; i++) {
-    const x = (i / 64) * w;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 180, 0.035)' : 'rgba(0, 0, 0, 0.08)';
-    ctx.fillRect(x, 0, 4, h);
-  }
+  const cols = 8;
+  const rows = 4;
+  const cellW = w / cols;
+  const cellH = h / rows;
 
-  // Outer carved brass-inlaid border frame
-  ctx.strokeStyle = '#c9a148';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(20, 20, w - 40, h - 40);
-  ctx.strokeStyle = '#f0d588';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(42, 42, w - 84, h - 84);
+  // Interlocking golden strapwork connecting star cells
+  ctx.lineCap = 'square';
+  for (let r = -1; r <= rows; r++) {
+    for (let c = -1; c <= cols; c++) {
+      const cx = (c + 0.5) * cellW;
+      const cy = (r + 0.5) * cellH;
 
-  // Upper recessed framed coffer panel
-  ctx.fillStyle = '#331c0d';
-  ctx.fillRect(72, 84, w - 144, 180);
-  ctx.strokeStyle = '#c9a148';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(72, 84, w - 144, 180);
-
-  // Lower recessed framed coffer panel
-  ctx.fillStyle = '#331c0d';
-  ctx.fillRect(72, 760, w - 144, 180);
-  ctx.strokeStyle = '#c9a148';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(72, 760, w - 144, 180);
-
-  // Central monumental 12-point antique-gold Shamsa geometric star medallion
-  const cx = w / 2;
-  const cy = h / 2;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.fillStyle = '#2b160a';
-  ctx.strokeStyle = '#e5c16c';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(0, 0, 152, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate(Math.PI / 6);
-    ctx.fillStyle = i % 2 === 0 ? '#d8b054' : '#a97b2c';
-    ctx.beginPath();
-    ctx.moveTo(0, -140);
-    ctx.lineTo(24, -64);
-    ctx.lineTo(0, -34);
-    ctx.lineTo(-24, -64);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.fillStyle = '#f2d991';
-  ctx.beginPath();
-  ctx.arc(0, 0, 36, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#0e4c4b';
-  ctx.beginPath();
-  ctx.arc(0, 0, 20, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Horizontal brass stud rails
-  ctx.fillStyle = '#e2be68';
-  for (const sy of [60, 294, 730, 964]) {
-    for (let sx = 76; sx <= w - 76; sx += 52) {
+      // Diagonal diamond ribs
+      ctx.strokeStyle = '#d9a44b';
+      ctx.lineWidth = 4.6;
       ctx.beginPath();
-      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - cellH * 0.5);
+      ctx.lineTo(cx + cellW * 0.5, cy);
+      ctx.lineTo(cx, cy + cellH * 0.5);
+      ctx.lineTo(cx - cellW * 0.5, cy);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Secondary highlight linework
+      ctx.strokeStyle = '#f6d88c';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Orthogonal tie bars
+      ctx.strokeStyle = '#c8923e';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - cellW * 0.5, cy);
+      ctx.lineTo(cx + cellW * 0.5, cy);
+      ctx.moveTo(cx, cy - cellH * 0.5);
+      ctx.lineTo(cx, cy + cellH * 0.5);
+      ctx.stroke();
+
+      // Crisp 8-pointed golden star frame with hollow dark center
+      ctx.save();
+      ctx.translate(cx, cy);
+      traceIslamicStarPath(ctx, 8, cellW * 0.42, cellW * 0.25, Math.PI / 8);
+      ctx.fillStyle = '#120705';
       ctx.fill();
+      ctx.strokeStyle = '#e8ba62';
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+      ctx.strokeStyle = '#7d4a18';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
   const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  texture.needsUpdate = true;
   return texture;
 }

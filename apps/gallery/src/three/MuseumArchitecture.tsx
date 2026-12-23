@@ -544,7 +544,7 @@ export function GrandMosque({
 
       {/* Courtyard Facade Title */}
       <Label
-        position={[0, 10.65, MOSQUE.facadeZ + 0.52]}
+        position={[0, 11.28, MOSQUE.facadeZ + 0.52]}
         fontSize={0.52}
         letterSpacing={0.24}
         color={isNight ? '#cfd6e2' : '#6c6c67'}
@@ -584,8 +584,8 @@ function FacadeArabicInscription({ isNight }: { isNight: boolean }) {
   useEffect(() => () => texture.dispose(), [texture]);
 
   return (
-    <mesh position={[0, 9.72, MOSQUE.facadeZ + 0.53]}>
-      <planeGeometry args={[6.4, 1.6]} />
+    <mesh position={[0, 10.52, MOSQUE.facadeZ + 0.53]}>
+      <planeGeometry args={[6.4, 1.35]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} />
     </mesh>
   );
@@ -2127,11 +2127,31 @@ function WallSconces({ isNight }: { isNight: boolean }) {
   );
 }
 
+/** Open-bottom arch moulding outline so no sill bar crosses the walk-through floor. */
+function createOpenPortalArchShape(width: number, springHeight: number, rise: number, band: number): THREE.Shape {
+  const hw = width / 2;
+  const oHW = hw + band;
+  const oRise = rise + band;
+  const s = new THREE.Shape();
+  s.moveTo(-oHW, 0);
+  s.lineTo(-oHW, springHeight);
+  s.quadraticCurveTo(-oHW, springHeight + oRise * 0.82, 0, springHeight + oRise);
+  s.quadraticCurveTo(oHW, springHeight + oRise * 0.82, oHW, springHeight);
+  s.lineTo(oHW, 0);
+  s.lineTo(hw, 0);
+  s.lineTo(hw, springHeight);
+  s.quadraticCurveTo(hw, springHeight + rise * 0.82, 0, springHeight + rise);
+  s.quadraticCurveTo(-hw, springHeight + rise * 0.82, -hw, springHeight);
+  s.lineTo(-hw, 0);
+  s.closePath();
+  return s;
+}
+
 /** Raised white pointed-arch portal mouldings framing the 3 walk-through courtyard entrances. */
 function FacadePortalMouldings({ plasterBump }: { plasterBump: THREE.Texture }) {
   const sideGeo = useMemo(
     () =>
-      new THREE.ExtrudeGeometry(createArchMouldingShape(5.56, 4.8, 2.86, 0.28), {
+      new THREE.ExtrudeGeometry(createOpenPortalArchShape(5.0, 4.8, 2.6, 0.28), {
         depth: 0.16,
         bevelEnabled: true,
         bevelThickness: 0.025,
@@ -2143,7 +2163,7 @@ function FacadePortalMouldings({ plasterBump }: { plasterBump: THREE.Texture }) 
   );
   const centerGeo = useMemo(
     () =>
-      new THREE.ExtrudeGeometry(createArchMouldingShape(9.72, 5.6, 3.96, 0.36), {
+      new THREE.ExtrudeGeometry(createOpenPortalArchShape(9.0, 5.6, 3.6, 0.36), {
         depth: 0.18,
         bevelEnabled: true,
         bevelThickness: 0.03,
@@ -2163,7 +2183,7 @@ function FacadePortalMouldings({ plasterBump }: { plasterBump: THREE.Texture }) 
   );
 
   return (
-    <group position={[0, 0, MOSQUE.facadeZ + 0.44]}>
+    <group position={[0, 0, MOSQUE.facadeZ - 0.56]}>
       <mesh castShadow receiveShadow geometry={sideGeo} position={[-14, 0, 0]}>
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.6} roughness={0.78} />
       </mesh>
