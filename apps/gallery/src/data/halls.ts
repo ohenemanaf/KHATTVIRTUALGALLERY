@@ -73,6 +73,18 @@ export const ALL_PILLARS: readonly [number, number][] = [
   ...COURTYARD_PILLARS,
 ];
 
+/** Curated standing footprint hotspots for fast Matterport-style walkthrough. */
+export const FLOOR_HOTSPOTS: readonly { id: string; x: number; z: number; rotY: number; label: string }[] = [
+  { id: 'courtyard-south', x: 0, z: 36, rotY: 0, label: 'Courtyard South' },
+  { id: 'pool-west', x: -7, z: 30.5, rotY: 0, label: 'Reflecting Pool West' },
+  { id: 'pool-east', x: 7, z: 30.5, rotY: 0, label: 'Reflecting Pool East' },
+  { id: 'grand-arch', x: 0, z: 21, rotY: 0, label: 'Grand Entrance Archway' },
+  { id: 'sanctuary', x: 0, z: 7, rotY: 0, label: 'Grand Pillar Sanctuary' },
+  { id: 'mihrab', x: 0, z: -14, rotY: 0, label: 'Mihrab & Minbar' },
+  { id: 'west-gallery', x: -14, z: -2, rotY: Math.PI / 2, label: 'West Colonnade Gallery' },
+  { id: 'east-gallery', x: 14, z: -2, rotY: -Math.PI / 2, label: 'East Colonnade Gallery' },
+];
+
 const BASE_WHITE = {
   center: [0, 0, 0] as [number, number, number],
   size: [MOSQUE.halfW * 2, MOSQUE.southZ - MOSQUE.northZ] as [number, number],

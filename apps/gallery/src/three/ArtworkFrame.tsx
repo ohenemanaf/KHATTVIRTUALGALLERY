@@ -12,9 +12,9 @@ interface ArtworkFrameProps {
 }
 
 /**
- * Reusable 3D museum frame component.
- * Renders an Artwork v1 SVG onto a crisp CanvasTexture with a brushed-gold/bronze frame
- * and dedicated museum spotlight.
+ * Lightweight, reusable 3D museum frame component.
+ * Uses subtle emissiveMap illumination instead of per-frame point lights so
+ * dozens of artworks stay bright and gallery-lit at near-zero GPU cost.
  */
 export function ArtworkFrame({
   artwork,
@@ -33,11 +33,11 @@ export function ArtworkFrame({
     img.onload = () => {
       if (!active) return;
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = 1024;
+      canvas.width = 768;
+      canvas.height = 768;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.drawImage(img, 0, 0, 1024, 1024);
+        ctx.drawImage(img, 0, 0, 768, 768);
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
@@ -48,7 +48,7 @@ export function ArtworkFrame({
     };
     const sizedSvg = artwork.svg.includes('width=')
       ? artwork.svg
-      : artwork.svg.replace('<svg ', '<svg width="1024" height="1024" ');
+      : artwork.svg.replace('<svg ', '<svg width="768" height="768" ');
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
 
     return () => {
@@ -67,12 +67,13 @@ export function ArtworkFrame({
         roughness: 0.7,
         metalness: 0,
         emissive: '#ffffff',
-        emissiveIntensity: hovered ? 0.12 : 0,
+        emissiveIntensity: hovered ? 0.14 : 0,
       }),
     [hovered],
   );
 
-  // Shallow pointed-arch niche with raised white moulding behind each artwork.
+  useEffect(() => () => frameMat.dispose(), [frameMat]);
+
   const nicheW = frameWidth + 1.3;
   const nicheSpring = position[1] + frameHeight / 2 + 0.45;
   const nicheRise = 1.15;
@@ -90,14 +91,14 @@ export function ArtworkFrame({
       {/* Arched white niche + raised moulding */}
       <group position={[0, -position[1] + 0.001, -0.11]}>
         <mesh>
-          <shapeGeometry args={[nicheShape, 24]} />
+          <shapeGeometry args={[nicheShape, 20]} />
           <meshStandardMaterial color="#f0f0ec" roughness={0.95} />
         </mesh>
         <mesh>
           <extrudeGeometry
             args={[
               nicheMoulding,
-              { depth: 0.055, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 24 },
+              { depth: 0.055, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 20 },
             ]}
           />
           <meshStandardMaterial color="#ffffff" roughness={0.86} />
@@ -124,9 +125,18 @@ export function ArtworkFrame({
         <boxGeometry args={[frameWidth + 0.14, frameHeight + 0.14, 0.08]} />
       </mesh>
 
-      {/* Artwork canvas plane */}
+      {/* Self-lit artwork canvas plane (zero per-frame dynamic point lights) */}
       <mesh
         position={[0, 0, 0.045]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          setHovered(false);
+          document.body.style.cursor = 'auto';
+        }}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(artwork, position, rotationY);
@@ -134,7 +144,15 @@ export function ArtworkFrame({
       >
         <planeGeometry args={[frameWidth, frameHeight]} />
         {texture ? (
-          <meshStandardMaterial key="art-tex" map={texture} roughness={0.42} metalness={0.04} />
+          <meshStandardMaterial
+            key="art-tex"
+            map={texture}
+            emissive="#ffffff"
+            emissiveMap={texture}
+            emissiveIntensity={hovered ? 0.34 : 0.22}
+            roughness={0.45}
+            metalness={0.04}
+          />
         ) : (
           <meshStandardMaterial key="art-fallback" color={artwork.palette.background} />
         )}
@@ -156,14 +174,6 @@ export function ArtworkFrame({
       >
         {artwork.title.en}
       </Label>
-
-      {/* Dedicated museum spotlight */}
-      <pointLight
-        position={[0, frameHeight / 2 + 1.4, 1.8]}
-        intensity={hovered ? 3.6 : 2.4}
-        distance={7}
-        color="#ffffff"
-      />
     </group>
   );
 }

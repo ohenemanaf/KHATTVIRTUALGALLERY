@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
 import { artworkRepository } from './repositories/artworkRepository';
+import { resolveMovement } from './three/collision';
 import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
@@ -72,6 +73,26 @@ export function App() {
     setIsGuidedTour((v) => !v);
   }, []);
 
+  /** Opens the floating side sheet AND glides the camera smoothly up to view the artwork live on the wall. */
+  const handleSelectArtwork = useCallback(
+    (artwork: ArtworkV1, worldPos?: [number, number, number], rotationY?: number) => {
+      setSelectedArtwork(artwork);
+      if (worldPos && rotationY !== undefined) {
+        const viewDist = 4.2;
+        const targetX = worldPos[0] + Math.sin(rotationY) * viewDist;
+        const targetZ = worldPos[2] + Math.cos(rotationY) * viewDist;
+        const clamped = resolveMovement({ x: targetX, z: targetZ }, { x: targetX, z: targetZ });
+        setIsGuidedTour(false);
+        setWalkIndicator({ x: clamped.x, z: clamped.z });
+        setWalkGoal((prev) => ({
+          waypoints: [{ x: clamped.x, z: clamped.z, lookAt: worldPos }],
+          seq: (prev?.seq ?? 0) + 1,
+        }));
+      }
+    },
+    [],
+  );
+
   const handleOpenStudio = useCallback(() => {
     setStudioInspiration({
       designStyle: 'Geometric Interweaving',
@@ -137,7 +158,7 @@ export function App() {
         onFloorClick={handleFloorClick}
         onUserInterruptWalk={() => setIsGuidedTour(false)}
         onWalkProgress={setWalkIndicator}
-        onSelectArtwork={setSelectedArtwork}
+        onSelectArtwork={handleSelectArtwork}
       />
 
       <HUD

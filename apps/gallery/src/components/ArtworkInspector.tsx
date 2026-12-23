@@ -8,6 +8,11 @@ interface ArtworkInspectorProps {
   onCreateSimilar: (inspiration: StudioInspiration) => void;
 }
 
+/**
+ * Apple-style floating frosted side sheet anchored to the right so visitors
+ * keep seeing the artwork hanging live on the white mosque wall while reading
+ * its identity, weaving style, palette, downloads, and creation CTA.
+ */
 export function ArtworkInspector({
   artwork,
   onClose,
@@ -63,237 +68,227 @@ export function ArtworkInspector({
   ];
 
   return (
-    <div
+    <aside
       role="dialog"
-      aria-modal="true"
+      aria-modal="false"
       aria-labelledby="inspector-title"
       style={{
         position: 'fixed',
-        inset: 0,
+        top: '1rem',
+        right: '1rem',
+        bottom: '1rem',
         zIndex: 50,
-        backgroundColor: 'rgba(0, 0, 0, 0.28)',
-        backdropFilter: 'blur(18px)',
-        WebkitBackdropFilter: 'blur(18px)',
+        width: 'min(410px, calc(100vw - 2rem))',
+        backgroundColor: 'rgba(255, 255, 255, 0.86)',
+        backdropFilter: 'blur(28px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+        border: '1px solid var(--apple-border)',
+        boxShadow: 'var(--apple-shadow)',
+        borderRadius: '24px',
+        overflowY: 'auto',
+        padding: '1.5rem',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1.25rem',
+        flexDirection: 'column',
+        gap: '1rem',
+        color: 'var(--apple-ink)',
       }}
-      onClick={onClose}
     >
-      <div
+      <button
+        onClick={onClose}
+        aria-label="Close artwork inspector"
         style={{
-          backgroundColor: 'var(--apple-surface)',
-          border: '1px solid var(--apple-border)',
-          boxShadow: 'var(--apple-shadow)',
-          borderRadius: '24px',
-          maxWidth: '980px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '2rem',
-          padding: '2rem',
-          position: 'relative',
-          color: 'var(--apple-ink)',
+          position: 'sticky',
+          top: 0,
+          alignSelf: 'flex-end',
+          width: '32px',
+          height: '32px',
+          marginBottom: '-2.25rem',
+          borderRadius: '9999px',
+          backgroundColor: '#f0f0f2',
+          border: 'none',
+          color: '#6e6e73',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 2,
+          flexShrink: 0,
         }}
-        onClick={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          aria-label="Close artwork inspector"
+        <X size={16} />
+      </button>
+
+      {/* Compact Zoomable Artwork Preview */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+        <div
           style={{
-            position: 'absolute',
-            top: '1.25rem',
-            right: '1.25rem',
-            width: '34px',
-            height: '34px',
-            borderRadius: '9999px',
-            backgroundColor: '#f0f0f2',
-            border: 'none',
-            color: '#6e6e73',
+            backgroundColor: artwork.palette.background,
+            borderRadius: '16px',
+            overflow: 'hidden',
+            boxShadow: '0 6px 18px rgba(0, 0, 0, 0.08)',
+            aspectRatio: '1 / 1',
+            maxHeight: '220px',
+            width: '100%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <X size={17} />
-        </button>
-
-        {/* Left: Artwork Preview */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <div
             style={{
-              backgroundColor: artwork.palette.background,
-              borderRadius: '18px',
-              overflow: 'hidden',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
-              aspectRatio: '1 / 1',
+              width: '100%',
+              height: '100%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              transform: `scale(${zoom})`,
+              transition: 'transform 0.2s ease',
             }}
-          >
-            <div
-              style={{
-                width: '100%',
-                height: '100%',
-                transform: `scale(${zoom})`,
-                transition: 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)',
-              }}
-              dangerouslySetInnerHTML={{ __html: artwork.svg }}
-            />
-          </div>
-          <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center' }}>
-            <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} style={secondaryPillStyle}>
-              <ZoomOut size={15} /> Zoom Out
-            </button>
-            <button onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))} style={secondaryPillStyle}>
-              <ZoomIn size={15} /> Zoom In
-            </button>
-          </div>
+            dangerouslySetInnerHTML={{
+              __html: artwork.svg.replace('<svg ', '<svg style="width:100%;height:100%" '),
+            }}
+          />
         </div>
-
-        {/* Right: Details, Download & Create CTA */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', paddingTop: '0.25rem' }}>
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-            <span style={tagStyle}>{artwork.collection}</span>
-            <span style={tagStyle}>{artwork.designStyle}</span>
-          </div>
-
-          <div>
-            <h2
-              id="inspector-title"
-              style={{ fontSize: '1.85rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15 }}
-            >
-              {artwork.title.en}
-            </h2>
-            <div
-              style={{
-                display: 'flex',
-                gap: '1.25rem',
-                alignItems: 'baseline',
-                marginTop: '0.45rem',
-                flexWrap: 'wrap',
-              }}
-            >
-              <span style={{ fontSize: '0.88rem', color: 'var(--apple-secondary)' }}>
-                English <strong style={{ color: 'var(--apple-ink)', fontWeight: 600 }}>{artwork.sourceText.en}</strong>
-              </span>
-              <span style={{ fontSize: '0.88rem', color: 'var(--apple-secondary)' }}>
-                Arabic{' '}
-                <strong
-                  dir="rtl"
-                  style={{ fontFamily: 'var(--font-arabic)', fontSize: '1.35rem', color: 'var(--apple-ink)' }}
-                >
-                  {artwork.sourceText.ar}
-                </strong>
-              </span>
-            </div>
-          </div>
-
-          <p style={{ lineHeight: 1.6, color: 'var(--apple-secondary)', fontSize: '0.94rem' }}>
-            {artwork.curatorialNote}
-          </p>
-
-          {/* Weaving Style Card */}
-          <div
-            style={{
-              backgroundColor: 'var(--apple-subtle)',
-              borderRadius: '14px',
-              padding: '0.9rem 1.05rem',
-            }}
-          >
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--apple-tertiary)' }}>
-              Weaving Style · {artwork.weavingStyle}
-            </div>
-            <p style={{ marginTop: '0.3rem', fontSize: '0.87rem', color: 'var(--apple-ink)', lineHeight: 1.5 }}>
-              {artwork.weavingExplanation}
-            </p>
-          </div>
-
-          {/* Colour Palette */}
-          <div>
-            <div style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--apple-tertiary)', marginBottom: '0.45rem' }}>
-              Palette
-            </div>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              {swatches.map((s) => (
-                <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: 'var(--apple-secondary)' }}>
-                  <span
-                    style={{
-                      width: '18px',
-                      height: '18px',
-                      borderRadius: '9999px',
-                      backgroundColor: s.hex,
-                      border: '1px solid rgba(0,0,0,0.12)',
-                    }}
-                  />
-                  {s.label}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Metadata Rows */}
-          <dl
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '96px 1fr',
-              gap: '0.45rem 0.75rem',
-              fontSize: '0.84rem',
-              borderTop: '1px solid var(--apple-border)',
-              paddingTop: '0.95rem',
-            }}
-          >
-            <dt style={{ color: 'var(--apple-tertiary)' }}>Creator</dt>
-            <dd style={{ color: 'var(--apple-ink)' }}>{artwork.creator.name} ({artwork.creator.origin})</dd>
-            <dt style={{ color: 'var(--apple-tertiary)' }}>Scripts</dt>
-            <dd style={{ color: 'var(--apple-ink)' }}>{artwork.metadata.script}</dd>
-            <dt style={{ color: 'var(--apple-tertiary)' }}>Provenance</dt>
-            <dd style={{ color: 'var(--apple-ink)' }}>{artwork.metadata.provenance}</dd>
-          </dl>
-
-          {/* Actions: Download + Create Something Similar */}
-          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
-            <button onClick={handleDownloadPng} style={{ ...secondaryPillStyle, flex: 1, minWidth: '135px', justifyContent: 'center', padding: '0.72rem 1rem' }}>
-              <Download size={15} /> Download PNG
-            </button>
-            <button onClick={handleDownloadSvg} style={{ ...secondaryPillStyle, flex: 1, minWidth: '135px', justifyContent: 'center', padding: '0.72rem 1rem' }}>
-              <Download size={15} /> Download SVG
-            </button>
-          </div>
-
-          <button
-            onClick={() =>
-              onCreateSimilar({
-                designStyle: artwork.designStyle,
-                weavingStyle: artwork.weavingStyle,
-                palette: artwork.palette,
-                sourceArtworkTitle: artwork.title.en,
-              })
-            }
-            style={{
-              backgroundColor: '#1d1d1f',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '9999px',
-              padding: '0.88rem 1.4rem',
-              fontWeight: 500,
-              fontSize: '0.92rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-            }}
-          >
-            <Sparkles size={16} />
-            Create Something Similar
+        <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center' }}>
+          <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} style={secondaryPillStyle}>
+            <ZoomOut size={13} /> Out
+          </button>
+          <button onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))} style={secondaryPillStyle}>
+            <ZoomIn size={13} /> Zoom
           </button>
         </div>
       </div>
-    </div>
+
+      {/* Tags & Title */}
+      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+        <span style={tagStyle}>{artwork.collection}</span>
+        <span style={tagStyle}>{artwork.designStyle}</span>
+      </div>
+
+      <div>
+        <h2
+          id="inspector-title"
+          style={{ fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15 }}
+        >
+          {artwork.title.en}
+        </h2>
+        <div
+          style={{
+            display: 'flex',
+            gap: '1rem',
+            alignItems: 'baseline',
+            marginTop: '0.35rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: '0.84rem', color: 'var(--apple-secondary)' }}>
+            English <strong style={{ color: 'var(--apple-ink)' }}>{artwork.sourceText.en}</strong>
+          </span>
+          <span style={{ fontSize: '0.84rem', color: 'var(--apple-secondary)' }}>
+            Arabic{' '}
+            <strong
+              dir="rtl"
+              style={{ fontFamily: 'var(--font-arabic)', fontSize: '1.25rem', color: 'var(--apple-ink)' }}
+            >
+              {artwork.sourceText.ar}
+            </strong>
+          </span>
+        </div>
+      </div>
+
+      <p style={{ lineHeight: 1.55, color: 'var(--apple-secondary)', fontSize: '0.88rem' }}>
+        {artwork.curatorialNote}
+      </p>
+
+      {/* Weaving Style */}
+      <div
+        style={{
+          backgroundColor: 'var(--apple-subtle)',
+          borderRadius: '14px',
+          padding: '0.75rem 0.9rem',
+        }}
+      >
+        <div style={{ fontSize: '0.68rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--apple-tertiary)' }}>
+          Weaving · {artwork.weavingStyle}
+        </div>
+        <p style={{ marginTop: '0.25rem', fontSize: '0.82rem', color: 'var(--apple-ink)', lineHeight: 1.48 }}>
+          {artwork.weavingExplanation}
+        </p>
+      </div>
+
+      {/* Palette */}
+      <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        {swatches.map((s) => (
+          <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '0.32rem', fontSize: '0.76rem', color: 'var(--apple-secondary)' }}>
+            <span
+              style={{
+                width: '15px',
+                height: '15px',
+                borderRadius: '9999px',
+                backgroundColor: s.hex,
+                border: '1px solid rgba(0,0,0,0.12)',
+              }}
+            />
+            {s.label}
+          </div>
+        ))}
+      </div>
+
+      {/* Metadata */}
+      <dl
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '80px 1fr',
+          gap: '0.35rem 0.6rem',
+          fontSize: '0.8rem',
+          borderTop: '1px solid var(--apple-border)',
+          paddingTop: '0.75rem',
+        }}
+      >
+        <dt style={{ color: 'var(--apple-tertiary)' }}>Creator</dt>
+        <dd>{artwork.creator.name}</dd>
+        <dt style={{ color: 'var(--apple-tertiary)' }}>Scripts</dt>
+        <dd>{artwork.metadata.script}</dd>
+        <dt style={{ color: 'var(--apple-tertiary)' }}>Source</dt>
+        <dd>{artwork.metadata.provenance}</dd>
+      </dl>
+
+      {/* Actions */}
+      <div style={{ display: 'flex', gap: '0.45rem', marginTop: 'auto', paddingTop: '0.25rem' }}>
+        <button onClick={handleDownloadPng} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.65rem 0.75rem' }}>
+          <Download size={14} /> PNG
+        </button>
+        <button onClick={handleDownloadSvg} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center', padding: '0.65rem 0.75rem' }}>
+          <Download size={14} /> SVG
+        </button>
+      </div>
+
+      <button
+        onClick={() =>
+          onCreateSimilar({
+            designStyle: artwork.designStyle,
+            weavingStyle: artwork.weavingStyle,
+            palette: artwork.palette,
+            sourceArtworkTitle: artwork.title.en,
+          })
+        }
+        style={{
+          backgroundColor: '#1d1d1f',
+          color: '#ffffff',
+          border: 'none',
+          borderRadius: '9999px',
+          padding: '0.82rem 1.2rem',
+          fontWeight: 500,
+          fontSize: '0.88rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.45rem',
+        }}
+      >
+        <Sparkles size={15} />
+        Create Something Similar
+      </button>
+    </aside>
   );
 }
 
@@ -302,19 +297,19 @@ const secondaryPillStyle: React.CSSProperties = {
   border: '1px solid rgba(0,0,0,0.06)',
   color: '#1d1d1f',
   borderRadius: '9999px',
-  padding: '0.48rem 0.9rem',
+  padding: '0.38rem 0.78rem',
   display: 'flex',
   alignItems: 'center',
-  gap: '0.38rem',
-  fontSize: '0.83rem',
+  gap: '0.32rem',
+  fontSize: '0.78rem',
   fontWeight: 500,
 };
 
 const tagStyle: React.CSSProperties = {
-  fontSize: '0.72rem',
+  fontSize: '0.7rem',
   fontWeight: 500,
   color: '#6e6e73',
   backgroundColor: '#f5f5f7',
   borderRadius: '9999px',
-  padding: '0.26rem 0.72rem',
+  padding: '0.22rem 0.65rem',
 };

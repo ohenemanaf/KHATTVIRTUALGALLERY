@@ -1,13 +1,15 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { MeshReflectorMaterial } from '@react-three/drei';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   ALL_PILLARS,
+  FLOOR_HOTSPOTS,
   MOSQUE,
 } from '../data/halls';
 import type { LightingPreset } from './lightingPresets';
+import { resolveMovement } from './collision';
 import {
+  createFootprintDiscTexture,
   createMarbleRoughnessTexture,
   createMarbleTexture,
   createMashrabiyaLatticeTexture,
@@ -25,7 +27,6 @@ import { Label } from './Label';
 
 interface GrandMosqueProps {
   preset: LightingPreset;
-  reflectiveFloor: boolean;
   onFloorClick?: (point: { x: number; z: number }) => void;
   walkIndicator?: { x: number; z: number } | null;
 }
@@ -38,17 +39,19 @@ const PLASTER_BUMP = 0.012;
 
 /**
  * Monumental, continuous pure-white Islamic Mosque & Courtyard (Sahn).
- * Visitors start outside in the sunlit white marble courtyard, walk through
- * soaring pointed-arch portals into the hypostyle pillar hall beneath a grand
- * central white dome, walk around the marble pillars, view the Mihrab, Minbar,
- * and prayer mats, and inspect artworks displayed on the gallery walls.
+ * Optimized for smooth 60 FPS walkthrough:
+ * - Zero multi-pass MeshReflectorMaterial (uses procedural sky IBL + roughness/normal maps)
+ * - Instanced interior AND courtyard Riwaq pointed-arch colonnades
+ * - Zero-rerender Matterport-style hover footprint disc + curated standing footprint hotspots
  */
 export function GrandMosque({
   preset,
-  reflectiveFloor,
   onFloorClick,
   walkIndicator,
 }: GrandMosqueProps) {
+  const { camera } = useThree();
+  const hoverFootprintRef = useRef<THREE.Mesh>(null);
+
   const halfW = MOSQUE.halfW;
   const fullW = halfW * 2;
   const interiorDepth = MOSQUE.facadeZ - MOSQUE.northZ; // 44m
@@ -66,6 +69,7 @@ export function GrandMosque({
     const mashrabiya = createMashrabiyaLatticeTexture();
     const rainOfLight = createRainOfLightTexture();
     const prayerMat = createPrayerMatTexture();
+    const footprint = createFootprintDiscTexture();
     return {
       marble,
       marbleRoughness,
@@ -74,6 +78,7 @@ export function GrandMosque({
       mashrabiya,
       rainOfLight,
       prayerMat,
+      footprint,
     };
   }, []);
 
@@ -134,62 +139,98 @@ export function GrandMosque({
   const isNight = preset.id === 'night';
   const oculusRadius = MOSQUE.domeRadius * Math.sin(0.14) + 0.35;
   const oculusY = MOSQUE.domeRadius * Math.cos(0.14) - 0.1;
+  const pool = MOSQUE.courtyardPool;
 
   return (
     <group>
-      {/* Continuous Honed White Marble Floor (Courtyard + Interior) — click anywhere to walk */}
+      {/* Continuous Honed White Marble Floor (fast IBL PBR, zero extra render passes) */}
       <mesh
         receiveShadow
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0, totalCenterZ]}
+        onPointerMove={(e) => {
+          const disc = hoverFootprintRef.current;
+          if (!disc) return;
+          const { x, z } = e.point;
+          // Hide inside the courtyard reflecting pool
+          const inPool =
+            x > pool.minX - 0.4 &&
+            x < pool.maxX + 0.4 &&
+            z > pool.minZ - 0.4 &&
+            z < pool.maxZ + 0.4;
+          if (inPool) {
+            disc.visible = false;
+            document.body.style.cursor = 'auto';
+            return;
+          }
+          const clamped = resolveMovement({ x, z }, { x, z });
+          disc.visible = true;
+          disc.position.set(clamped.x, 0.024, clamped.z);
+          // Point footprints forward away from camera along walking direction
+          const dx = clamped.x - camera.position.x;
+          const dz = clamped.z - camera.position.z;
+          disc.rotation.z = Math.atan2(-dx, -dz);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          if (hoverFootprintRef.current) hoverFootprintRef.current.visible = false;
+          document.body.style.cursor = 'auto';
+        }}
         onClick={(e) => {
-          if (e.delta > 6) return; // Ignore camera look drags
+          if (e.delta > 6) return;
           e.stopPropagation();
           onFloorClick?.({ x: e.point.x, z: e.point.z });
         }}
       >
         <planeGeometry args={[fullW, totalDepth]} />
-        {reflectiveFloor ? (
-          <MeshReflectorMaterial
-            map={textures.marble}
-            roughnessMap={textures.marbleRoughness}
-            color={SOFT_MARBLE}
-            resolution={512}
-            blur={[260, 80]}
-            mixBlur={1}
-            mixStrength={isNight ? 0.38 : 0.28}
-            mixContrast={1}
-            depthScale={0.4}
-            minDepthThreshold={0.4}
-            maxDepthThreshold={1.3}
-            mirror={0}
-            roughness={0.85}
-            metalness={0}
-          />
-        ) : (
-          <meshStandardMaterial
-            map={textures.marble}
-            roughnessMap={textures.marbleRoughness}
-            roughness={0.78}
-            metalness={0}
-          />
-        )}
+        <meshStandardMaterial
+          map={textures.marble}
+          roughnessMap={textures.marbleRoughness}
+          color={SOFT_MARBLE}
+          roughness={0.55}
+          metalness={0.08}
+          envMapIntensity={isNight ? 0.95 : 1.15}
+        />
       </mesh>
+
+      {/* Dynamic Hover Footprint Cursor (mutated via ref, 0 React re-renders) */}
+      <mesh
+        ref={hoverFootprintRef}
+        visible={false}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.024, 0]}
+      >
+        <planeGeometry args={[0.92, 0.92]} />
+        <meshBasicMaterial
+          map={textures.footprint}
+          transparent
+          opacity={0.86}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Active Walk Destination Footprint Disc */}
+      {walkIndicator && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[walkIndicator.x, 0.026, walkIndicator.z]}>
+          <planeGeometry args={[0.98, 0.98]} />
+          <meshBasicMaterial
+            map={textures.footprint}
+            transparent
+            opacity={0.95}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+
+      {/* Curated Clickable Standing Footprint Hotspots */}
+      <FloorFootprintHotspots texture={textures.footprint} onSelect={onFloorClick} />
 
       {/* "Rain of Light" Projected Geometric Sunlight Pattern beneath the Dome */}
       <RainOfLightProjection texture={textures.rainOfLight} preset={preset} />
 
-      {/* Subtle Click-to-Walk Destination Ring on the Marble Floor */}
-      {walkIndicator && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[walkIndicator.x, 0.02, walkIndicator.z]}>
-          <ringGeometry args={[0.28, 0.4, 32]} />
-          <meshBasicMaterial color={isNight ? '#cbd5e1' : '#9e9b93'} transparent opacity={0.75} />
-        </mesh>
-      )}
-
       {/* Grand Facade Wall with 3 Open Walk-Through Pointed Archways (Z = +18) */}
       <mesh castShadow receiveShadow position={[0, 0, MOSQUE.facadeZ - 0.45]}>
-        <extrudeGeometry args={[facadeShape, { depth: 0.9, bevelEnabled: false, curveSegments: 28 }]} />
+        <extrudeGeometry args={[facadeShape, { depth: 0.9, bevelEnabled: false, curveSegments: 24 }]} />
         <meshStandardMaterial
           color={WHITE_STONE}
           bumpMap={textures.plasterBump}
@@ -314,9 +355,12 @@ export function GrandMosque({
         />
       </mesh>
 
+      {/* Instanced Pointed-Arch Riwaq Colonnades Around the Outer Courtyard (Upgrade #2) */}
+      <CourtyardRiwaqArches plasterBump={textures.plasterBump} />
+
       {/* Interior Ceiling & Soaring Central White Dome */}
       <mesh castShadow receiveShadow rotation={[Math.PI / 2, 0, 0]} position={[0, h, interiorCenterZ]}>
-        <shapeGeometry args={[ceilingShape, 64]} />
+        <shapeGeometry args={[ceilingShape, 48]} />
         <meshStandardMaterial
           color={WHITE_STONE}
           emissive="#ffffff"
@@ -328,7 +372,7 @@ export function GrandMosque({
       <group position={[0, h, MOSQUE.domeCenterZ]}>
         {/* Outer & Inner White Dome Shell (open at crown oculus) */}
         <mesh castShadow receiveShadow>
-          <sphereGeometry args={[MOSQUE.domeRadius, 64, 32, 0, Math.PI * 2, 0.14, Math.PI / 2 - 0.14]} />
+          <sphereGeometry args={[MOSQUE.domeRadius, 48, 24, 0, Math.PI * 2, 0.14, Math.PI / 2 - 0.14]} />
           <meshStandardMaterial
             color={WHITE_STONE}
             emissive="#ffffff"
@@ -342,7 +386,7 @@ export function GrandMosque({
 
         {/* Perforated White Geometric Mashrabiya Lattice inside Dome Crown */}
         <mesh castShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, oculusY, 0]}>
-          <circleGeometry args={[oculusRadius, 48]} />
+          <circleGeometry args={[oculusRadius, 40]} />
           <meshStandardMaterial
             color={WHITE_STONE}
             alphaMap={textures.mashrabiya}
@@ -356,7 +400,7 @@ export function GrandMosque({
 
         {/* Dome Drum Ring */}
         <mesh receiveShadow rotation={[Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-          <ringGeometry args={[MOSQUE.domeRadius, MOSQUE.domeRadius + 0.45, 72]} />
+          <ringGeometry args={[MOSQUE.domeRadius, MOSQUE.domeRadius + 0.45, 56]} />
           <meshStandardMaterial color={TRIM_GREY} roughness={0.85} />
         </mesh>
         {/* Dome Finial Spire visible from the courtyard */}
@@ -364,14 +408,6 @@ export function GrandMosque({
           <cylinderGeometry args={[0.06, 0.18, 2.8, 12]} />
           <meshStandardMaterial color={WHITE_STONE} roughness={0.5} />
         </mesh>
-        {/* Soft daylight or moonlight streaming from dome oculus */}
-        <pointLight
-          position={[0, MOSQUE.domeRadius * 0.55, 0]}
-          intensity={isNight ? 16 : 30}
-          distance={48}
-          decay={1.2}
-          color={preset.sunColor}
-        />
       </group>
 
       {/* Two Slender White Minarets Flanking the Grand Facade */}
@@ -381,7 +417,7 @@ export function GrandMosque({
       {/* Monumental Instanced White Marble Pillars (Interior + Courtyard) */}
       <Pillars plasterBump={textures.plasterBump} />
 
-      {/* Overhead Pointed-Arch Colonnades Connecting Interior Pillar Rows */}
+      {/* Instanced Overhead Pointed-Arch Colonnades Connecting Interior Pillar Rows */}
       <ArcadeArches plasterBump={textures.plasterBump} aisleLightIntensity={preset.aisleLightIntensity} isNight={isNight} />
 
       {/* Minimalist Suspended Halo Chandelier beneath the Central White Dome */}
@@ -390,12 +426,11 @@ export function GrandMosque({
         emissiveIntensity={preset.chandelierEmissive}
       />
 
-      {/* Serene White Marble Reflecting Pool in the Outer Courtyard */}
+      {/* Fast Rippling Reflecting Pool in the Outer Courtyard */}
       <CourtyardReflectingPool
         waterNormal={textures.waterNormal}
         waterColor={preset.waterColor}
         plasterBump={textures.plasterBump}
-        reflective={reflectiveFloor}
       />
 
       {/* Sculpted White Mihrab (Imam Niche) & Stepped Marble Minbar at Qibla Wall */}
@@ -425,6 +460,54 @@ export function GrandMosque({
       >
         مسجد ومعرض خط
       </Label>
+    </group>
+  );
+}
+
+/** Curated standing footprint markers placed across the courtyard and interior galleries. */
+function FloorFootprintHotspots({
+  texture,
+  onSelect,
+}: {
+  texture: THREE.Texture;
+  onSelect?: (point: { x: number; z: number }) => void;
+}) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  return (
+    <group>
+      {FLOOR_HOTSPOTS.map((spot) => {
+        const isHovered = hoveredId === spot.id;
+        return (
+          <mesh
+            key={spot.id}
+            rotation={[-Math.PI / 2, 0, spot.rotY]}
+            position={[spot.x, 0.02, spot.z]}
+            scale={isHovered ? 1.1 : 1}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHoveredId(spot.id);
+              document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              setHoveredId((cur) => (cur === spot.id ? null : cur));
+              document.body.style.cursor = 'auto';
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect?.({ x: spot.x, z: spot.z });
+            }}
+          >
+            <planeGeometry args={[0.95, 0.95]} />
+            <meshBasicMaterial
+              map={texture}
+              transparent
+              opacity={isHovered ? 0.9 : 0.58}
+              depthWrite={false}
+            />
+          </mesh>
+        );
+      })}
     </group>
   );
 }
@@ -481,29 +564,24 @@ function Minaret({
 }) {
   return (
     <group position={position}>
-      {/* Square Base Plinth */}
       <mesh castShadow receiveShadow position={[0, 5, 0]}>
         <boxGeometry args={[3.4, 10, 3.4]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.86} />
       </mesh>
-      {/* Main Cylindrical White Shaft */}
       <mesh castShadow receiveShadow position={[0, 19, 0]}>
-        <cylinderGeometry args={[1.05, 1.35, 18, 24]} />
+        <cylinderGeometry args={[1.05, 1.35, 18, 20]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.84} />
       </mesh>
-      {/* First Gallery Balcony */}
       <mesh castShadow receiveShadow position={[0, 17, 0]}>
-        <cylinderGeometry args={[1.65, 1.4, 0.7, 24]} />
+        <cylinderGeometry args={[1.65, 1.4, 0.7, 20]} />
         <meshStandardMaterial color={TRIM_GREY} roughness={0.8} />
       </mesh>
-      {/* Second Gallery Balcony */}
       <mesh castShadow receiveShadow position={[0, 25.5, 0]}>
-        <cylinderGeometry args={[1.4, 1.15, 0.6, 24]} />
+        <cylinderGeometry args={[1.4, 1.15, 0.6, 20]} />
         <meshStandardMaterial color={TRIM_GREY} roughness={0.8} />
       </mesh>
-      {/* Conical White Spire */}
       <mesh castShadow receiveShadow position={[0, 31, 0]}>
-        <coneGeometry args={[1.05, 6, 24]} />
+        <coneGeometry args={[1.05, 6, 20]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.8} />
       </mesh>
     </group>
@@ -544,7 +622,7 @@ function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
   return (
     <group>
       <instancedMesh castShadow receiveShadow ref={shaftRef} args={[undefined, undefined, ALL_PILLARS.length]}>
-        <cylinderGeometry args={[MOSQUE.pillarRadius * 0.92, MOSQUE.pillarRadius, 1, 20]} />
+        <cylinderGeometry args={[MOSQUE.pillarRadius * 0.92, MOSQUE.pillarRadius, 1, 18]} />
         <meshStandardMaterial
           color={WHITE_STONE}
           bumpMap={plasterBump}
@@ -566,8 +644,7 @@ function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
 }
 
 /**
- * Authentic pointed-arch spandrels spanning every 8 m bay between adjacent
- * interior marble pillars.
+ * Instanced pointed-arch spandrels spanning every 8 m interior bay (1 draw call).
  */
 function ArcadeArches({
   plasterBump,
@@ -578,10 +655,21 @@ function ArcadeArches({
   aisleLightIntensity: number;
   isNight: boolean;
 }) {
-  const xs = [-18, -10, 10, 18];
-  const bayCentersZ = [-14, -6, 2, 10];
+  const meshRef = useRef<THREE.InstancedMesh>(null);
 
-  const spandrelShape = useMemo(() => {
+  const placements = useMemo(() => {
+    const xs = [-18, -10, 10, 18];
+    const bayCentersZ = [-14, -6, 2, 10];
+    const list: [number, number][] = [];
+    for (const x of xs) {
+      for (const z of bayCentersZ) {
+        list.push([x, z]);
+      }
+    }
+    return list;
+  }, []);
+
+  const geometry = useMemo(() => {
     const s = new THREE.Shape();
     s.moveTo(-4, 0);
     s.lineTo(4, 0);
@@ -597,46 +685,128 @@ function ArcadeArches({
     archHole.lineTo(3.35, 0);
     archHole.closePath();
     s.holes.push(archHole);
-    return s;
+    return new THREE.ExtrudeGeometry(s, { depth: 0.76, bevelEnabled: false, curveSegments: 18 });
   }, []);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+    const one = new THREE.Vector3(1, 1, 1);
+    placements.forEach(([x, z], i) => {
+      m.compose(new THREE.Vector3(x - 0.38, MOSQUE.height - 3.6, z), q, one);
+      meshRef.current?.setMatrixAt(i, m);
+    });
+    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
+  }, [placements]);
 
   return (
     <group>
-      {xs.map((x) =>
-        bayCentersZ.map((z) => (
-          <mesh
-            castShadow
-            receiveShadow
-            key={`${x}_${z}`}
-            position={[x - 0.38, MOSQUE.height - 3.6, z]}
-            rotation={[0, Math.PI / 2, 0]}
-          >
-            <extrudeGeometry
-              args={[spandrelShape, { depth: 0.76, bevelEnabled: false, curveSegments: 22 }]}
-            />
-            <meshStandardMaterial
-              color={WHITE_STONE}
-              bumpMap={plasterBump}
-              bumpScale={PLASTER_BUMP}
-              roughness={0.82}
-            />
-          </mesh>
-        )),
-      )}
-      {/* Symmetrical interior aisle lights for balanced illumination across both colonnades */}
-      {[-14, 14].map((lx) =>
-        [-12, 0, 12].map((lz) => (
-          <pointLight
-            key={`${lx}_${lz}`}
-            position={[lx, 7.8, lz]}
-            intensity={aisleLightIntensity}
-            distance={24}
-            decay={1.25}
-            color={isNight ? '#ffefd6' : '#ffffff'}
-          />
-        )),
-      )}
+      <instancedMesh castShadow receiveShadow ref={meshRef} args={[geometry, undefined, placements.length]}>
+        <meshStandardMaterial
+          color={WHITE_STONE}
+          bumpMap={plasterBump}
+          bumpScale={PLASTER_BUMP}
+          roughness={0.82}
+        />
+      </instancedMesh>
+      {/* Only 2 symmetrical aisle fill lights (keeps total scene lights ≤ 6 for maximum speed) */}
+      {[-14, 14].map((lx) => (
+        <pointLight
+          key={lx}
+          position={[lx, 7.8, -2]}
+          intensity={isNight ? aisleLightIntensity * 1.45 : aisleLightIntensity * 0.9}
+          distance={38}
+          decay={1.15}
+          color={isNight ? '#ffefd6' : '#ffffff'}
+        />
+      ))}
     </group>
+  );
+}
+
+/**
+ * Instanced pointed-arch spandrels along the West, East, and South courtyard Riwaq
+ * colonnades (1 draw call — Upgrade #2 architectural sculpting).
+ */
+function CourtyardRiwaqArches({ plasterBump }: { plasterBump: THREE.Texture }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+
+  const placements = useMemo(() => {
+    const list: { x: number; z: number; rotY: number; scaleX: number }[] = [];
+    // West & East colonnades (x = ±22, Z bays between facade=18 and pillars 24,30,36,41)
+    const zBays: [number, number][] = [
+      [21, 6],
+      [27, 6],
+      [33, 6],
+      [38.5, 5],
+    ];
+    for (const [z, span] of zBays) {
+      list.push({ x: -22 - 0.3, z, rotY: Math.PI / 2, scaleX: span / 6 });
+      list.push({ x: 22 - 0.3, z, rotY: Math.PI / 2, scaleX: span / 6 });
+    }
+    // South colonnade (z = 41, X bays between -22,-16,-8,0,8,16,22)
+    const xBays: [number, number][] = [
+      [-19, 6],
+      [-12, 8],
+      [-4, 8],
+      [4, 8],
+      [12, 8],
+      [19, 6],
+    ];
+    for (const [x, span] of xBays) {
+      list.push({ x, z: 41 - 0.3, rotY: 0, scaleX: span / 6 });
+    }
+    return list;
+  }, []);
+
+  // Base 6m wide spandrel, Y from 4.4m to 7.0m (height 2.6m)
+  const geometry = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-3, 0);
+    s.lineTo(3, 0);
+    s.lineTo(3, 2.6);
+    s.lineTo(-3, 2.6);
+    s.closePath();
+
+    const archHole = new THREE.Path();
+    archHole.moveTo(-2.45, 0);
+    archHole.lineTo(-2.45, 0.25);
+    archHole.quadraticCurveTo(-2.45, 1.75, 0, 2.15);
+    archHole.quadraticCurveTo(2.45, 1.75, 2.45, 0.25);
+    archHole.lineTo(2.45, 0);
+    archHole.closePath();
+    s.holes.push(archHole);
+    return new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false, curveSegments: 16 });
+  }, []);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    placements.forEach((p, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotY);
+      m.compose(
+        new THREE.Vector3(p.x, 4.4, p.z),
+        q,
+        new THREE.Vector3(p.scaleX, 1, 1),
+      );
+      meshRef.current?.setMatrixAt(i, m);
+    });
+    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
+  }, [placements]);
+
+  return (
+    <instancedMesh castShadow receiveShadow ref={meshRef} args={[geometry, undefined, placements.length]}>
+      <meshStandardMaterial
+        color={WHITE_STONE}
+        bumpMap={plasterBump}
+        bumpScale={PLASTER_BUMP}
+        roughness={0.84}
+      />
+    </instancedMesh>
   );
 }
 
@@ -651,7 +821,7 @@ function DomeChandelier({
   return (
     <group position={[0, 7.6, MOSQUE.domeCenterZ]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.9, 0]}>
-        <torusGeometry args={[2.2, 0.055, 12, 64]} />
+        <torusGeometry args={[2.2, 0.055, 10, 48]} />
         <meshStandardMaterial
           color="#ffffff"
           emissive="#fff6e0"
@@ -660,7 +830,7 @@ function DomeChandelier({
         />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[3.6, 0.075, 14, 72]} />
+        <torusGeometry args={[3.6, 0.075, 12, 56]} />
         <meshStandardMaterial
           color="#ffffff"
           emissive="#fff6e0"
@@ -674,42 +844,39 @@ function DomeChandelier({
           <meshStandardMaterial color="#d2d2cc" metalness={0.4} roughness={0.4} />
         </mesh>
       ))}
-      <pointLight position={[0, -0.4, 0]} intensity={intensity} distance={32} decay={1.2} color="#fff4dc" />
+      <pointLight position={[0, -0.4, 0]} intensity={intensity * 1.15} distance={38} decay={1.15} color="#fff4dc" />
     </group>
   );
 }
 
 /**
- * Serene white marble reflecting pool in the center of the Outer Courtyard (Sahn)
- * with gently animated wind ripples reflecting the grand arches, dome, and sky.
+ * Fast, rippling courtyard reflecting pool driven by animated tangent-space normals
+ * and procedural sky IBL (zero extra render passes!).
  */
 function CourtyardReflectingPool({
   waterNormal,
   waterColor,
   plasterBump,
-  reflective,
 }: {
   waterNormal: THREE.CanvasTexture;
   waterColor: string;
   plasterBump: THREE.Texture;
-  reflective: boolean;
 }) {
   const pool = MOSQUE.courtyardPool;
   const w = pool.maxX - pool.minX;
   const d = pool.maxZ - pool.minZ;
   const cx = (pool.minX + pool.maxX) / 2;
   const cz = (pool.minZ + pool.maxZ) / 2;
-  const normalScale = useMemo(() => new THREE.Vector2(0.08, 0.08), []);
+  const normalScale = useMemo(() => new THREE.Vector2(0.11, 0.11), []);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    waterNormal.offset.x = (waterNormal.offset.x + dt * 0.015) % 1;
-    waterNormal.offset.y = (waterNormal.offset.y + dt * 0.01) % 1;
+    waterNormal.offset.x = (waterNormal.offset.x + dt * 0.018) % 1;
+    waterNormal.offset.y = (waterNormal.offset.y + dt * 0.012) % 1;
   });
 
   return (
     <group position={[cx, 0, cz]}>
-      {/* Low minimalist white marble basin curb */}
       <mesh castShadow receiveShadow position={[0, 0.16, -d / 2]}>
         <boxGeometry args={[w + 0.4, 0.32, 0.4]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.35} />
@@ -726,32 +893,16 @@ function CourtyardReflectingPool({
         <boxGeometry args={[0.4, 0.32, d]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.5} roughness={0.35} />
       </mesh>
-      {/* Animated rippling reflective water surface */}
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.24, 0]}>
         <planeGeometry args={[w - 0.1, d - 0.1]} />
-        {reflective ? (
-          <MeshReflectorMaterial
-            color={waterColor}
-            resolution={256}
-            blur={[120, 40]}
-            mixBlur={0.4}
-            mixStrength={0.55}
-            mixContrast={1.05}
-            mirror={0.25}
-            roughness={0.06}
-            metalness={0.15}
-            normalMap={waterNormal}
-            normalScale={normalScale}
-          />
-        ) : (
-          <meshStandardMaterial
-            color={waterColor}
-            roughness={0.08}
-            metalness={0.35}
-            normalMap={waterNormal}
-            normalScale={normalScale}
-          />
-        )}
+        <meshStandardMaterial
+          color={waterColor}
+          roughness={0.06}
+          metalness={0.32}
+          envMapIntensity={1.55}
+          normalMap={waterNormal}
+          normalScale={normalScale}
+        />
       </mesh>
     </group>
   );
@@ -773,17 +924,15 @@ function MihrabAndMinbar({
 
   return (
     <group position={[0, 0, MOSQUE.northZ + 0.36]}>
-      {/* Recessed Mihrab Niche */}
       <mesh receiveShadow position={[0, 0, 0.01]}>
-        <shapeGeometry args={[innerArch, 28]} />
+        <shapeGeometry args={[innerArch, 24]} />
         <meshStandardMaterial color={NICHE_SHADE} roughness={0.92} />
       </mesh>
-      {/* Layered Sculpted White Arch Moulding */}
       <mesh castShadow receiveShadow position={[0, 0, 0.02]}>
         <extrudeGeometry
           args={[
             outerArch,
-            { depth: 0.45, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 28 },
+            { depth: 0.45, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 24 },
           ]}
         />
         <meshStandardMaterial
@@ -793,12 +942,10 @@ function MihrabAndMinbar({
           roughness={0.75}
         />
       </mesh>
-      {/* Imam's Prayer Mat inside the Mihrab */}
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 1.3]}>
         <planeGeometry args={[1.35, 2.0]} />
         <meshStandardMaterial color="#ecebe6" roughness={0.9} />
       </mesh>
-      {/* Subtle sanctuary light illuminating the Mihrab */}
       <pointLight
         position={[0, 5.2, 1.8]}
         intensity={mihrabIntensity}
@@ -806,7 +953,6 @@ function MihrabAndMinbar({
         color={isNight ? '#ffebc8' : '#fffcf5'}
       />
 
-      {/* Minimalist Stepped White Marble Minbar (to the right of the Mihrab) */}
       <group position={[4.6, 0, 1.4]}>
         {steps.map((s) => (
           <mesh
@@ -819,12 +965,10 @@ function MihrabAndMinbar({
             <meshStandardMaterial color={WHITE_STONE} roughness={0.55} />
           </mesh>
         ))}
-        {/* Top Preacher Platform */}
         <mesh castShadow receiveShadow position={[0, 1.85, 0.1]}>
           <boxGeometry args={[1.45, 0.24, 1.2]} />
           <meshStandardMaterial color={TRIM_GREY} roughness={0.5} />
         </mesh>
-        {/* Minimalist Side Balustrades */}
         {[-0.68, 0.68].map((bx) => (
           <mesh
             castShadow

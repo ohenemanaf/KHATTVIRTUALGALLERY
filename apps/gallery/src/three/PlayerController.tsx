@@ -12,7 +12,7 @@ export interface MobileMoveInput {
 }
 
 export interface WalkGoal {
-  waypoints: { x: number; z: number; yaw?: number }[];
+  waypoints: { x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[];
   seq: number;
 }
 
@@ -25,12 +25,13 @@ interface PlayerControllerProps {
 }
 
 const EYE_HEIGHT = 1.75;
-const MANUAL_SPEED = 5.6;
-const AUTO_WALK_SPEED = 4.6;
+const MANUAL_SPEED = 6.2;
+const AUTO_WALK_SPEED = 9.5;
 
-/** Continuous guided walkthrough path: Courtyard -> Portal -> Pillar Hall -> Mihrab -> Galleries. */
+/** Continuous guided walkthrough path avoiding the courtyard reflecting pool. */
 const GUIDED_TOUR_PATH: { x: number; z: number }[] = [
-  { x: 0, z: 32 },
+  { x: -7, z: 31 },
+  { x: 0, z: 22 },
   { x: 0, z: 18 },
   { x: 0, z: 4 },
   { x: 0, z: -15 },
@@ -42,8 +43,9 @@ const GUIDED_TOUR_PATH: { x: number; z: number }[] = [
   { x: 14, z: -2 },
   { x: 14, z: -16 },
   { x: 0, z: -12 },
-  { x: 0, z: 18 },
-  { x: 0, z: 34 },
+  { x: 0, z: 22 },
+  { x: 7, z: 31 },
+  { x: 0, z: 36 },
 ];
 
 function lerpAngle(current: number, target: number, t: number): number {
@@ -64,13 +66,12 @@ export function PlayerController({
   const yaw = useRef(0);
   const pitch = useRef(0);
   const isDragging = useRef(false);
-  const dragDistance = useRef(0);
   const lastPointer = useRef({ x: 0, y: 0 });
-  const walkQueue = useRef<{ x: number; z: number; yaw?: number }[]>([]);
+  const walkQueue = useRef<{ x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[]>([]);
+  const pendingLookAt = useRef<[number, number, number] | null>(null);
   const tourIndex = useRef(0);
-  const stridePhase = useRef(0);
 
-  // Queue smooth walkthrough waypoints whenever walkGoal changes
+  // Queue smooth footprint-glide waypoints whenever walkGoal changes
   useEffect(() => {
     if (!walkGoal || walkGoal.waypoints.length === 0) return;
 
@@ -78,8 +79,9 @@ export function PlayerController({
     const fromOutside = camera.position.z >= MOSQUE.facadeZ;
     const toOutside = finalTarget.z >= MOSQUE.facadeZ;
 
-    // Automatically route through the grand central archway when walking between outside and inside
-    const path: { x: number; z: number; yaw?: number }[] = [];
+    pendingLookAt.current = finalTarget.lookAt ?? null;
+
+    const path: { x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[] = [];
     if (fromOutside !== toOutside) {
       path.push({ x: 0, z: fromOutside ? MOSQUE.facadeZ + 2 : MOSQUE.facadeZ - 2 });
       path.push({ x: 0, z: toOutside ? MOSQUE.facadeZ + 2 : MOSQUE.facadeZ - 2 });
@@ -88,20 +90,20 @@ export function PlayerController({
     walkQueue.current = path;
   }, [walkGoal, camera]);
 
-  // Reset guided tour index when toggled on
   useEffect(() => {
     if (isGuidedTour) {
       walkQueue.current = [];
+      pendingLookAt.current = null;
       tourIndex.current = 0;
     }
   }, [isGuidedTour]);
 
-  // Keyboard & mouse look listeners
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        if (walkQueue.current.length > 0 || isGuidedTour) {
+        if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current) {
           walkQueue.current = [];
+          pendingLookAt.current = null;
           onWalkProgress?.(null);
           onUserInterruptWalk();
         }
@@ -116,14 +118,13 @@ export function PlayerController({
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
       isDragging.current = true;
-      dragDistance.current = 0;
+      pendingLookAt.current = null;
       lastPointer.current = { x: e.clientX, y: e.clientY };
     };
     const onPointerMove = (e: PointerEvent) => {
       if (!isDragging.current) return;
       const dx = e.clientX - lastPointer.current.x;
       const dy = e.clientY - lastPointer.current.y;
-      dragDistance.current += Math.hypot(dx, dy);
       lastPointer.current = { x: e.clientX, y: e.clientY };
       yaw.current -= dx * 0.0035;
       pitch.current = Math.max(-0.85, Math.min(0.85, pitch.current - dy * 0.0035));
@@ -151,11 +152,11 @@ export function PlayerController({
     const dt = Math.min(delta, 0.05);
 
     if (mobileInput.lookDeltaX !== 0 || mobileInput.lookDeltaY !== 0) {
+      pendingLookAt.current = null;
       yaw.current -= mobileInput.lookDeltaX * 0.004;
       pitch.current = Math.max(-0.85, Math.min(0.85, pitch.current - mobileInput.lookDeltaY * 0.004));
     }
 
-    // 1. Check manual movement input
     let forward = 0;
     let strafe = 0;
     if (keys.current['KeyW'] || keys.current['ArrowUp']) forward += 1;
@@ -165,10 +166,7 @@ export function PlayerController({
     forward += mobileInput.forward;
     strafe += mobileInput.strafe;
 
-    let moving = false;
-
     if (forward !== 0 || strafe !== 0) {
-      moving = true;
       const dir = new THREE.Vector3(strafe, 0, -forward).normalize();
       dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
       const resolved = resolveMovement(
@@ -181,7 +179,7 @@ export function PlayerController({
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
     } else {
-      // 2. Smooth autonomous walkthrough (click-to-walk, waypoint walk, or guided tour)
+      // Silky Matterport-style camera glide with smooth ease-out deceleration
       const activeTarget = isGuidedTour
         ? GUIDED_TOUR_PATH[tourIndex.current]
         : walkQueue.current[0];
@@ -191,21 +189,23 @@ export function PlayerController({
         const dz = activeTarget.z - camera.position.z;
         const dist = Math.hypot(dx, dz);
 
-        if (dist < 0.35) {
+        if (dist < 0.25) {
           if (isGuidedTour) {
             tourIndex.current = (tourIndex.current + 1) % GUIDED_TOUR_PATH.length;
           } else {
             const finished = walkQueue.current.shift();
             if (walkQueue.current.length === 0) {
-              if (finished?.yaw !== undefined) {
-                yaw.current = lerpAngle(yaw.current, finished.yaw, 0.25);
+              if (finished?.yaw !== undefined && !finished.lookAt) {
+                yaw.current = lerpAngle(yaw.current, finished.yaw, 0.35);
               }
               onWalkProgress?.(null);
             }
           }
         } else {
-          moving = true;
-          const step = Math.min(dist, AUTO_WALK_SPEED * dt);
+          // Smooth ease-out speed inside 2.5m of destination for refined arrival
+          const easeFactor = dist < 2.5 ? Math.max(0.28, dist / 2.5) : 1;
+          const speed = AUTO_WALK_SPEED * easeFactor;
+          const step = Math.min(dist, speed * dt);
           const nx = dx / dist;
           const nz = dz / dist;
           const resolved = resolveMovement(
@@ -215,23 +215,37 @@ export function PlayerController({
           camera.position.x = resolved.x;
           camera.position.z = resolved.z;
 
-          // Gently steer gaze toward walking direction unless user is dragging to look around
           if (!isDragging.current) {
-            const desiredYaw = Math.atan2(-nx, -nz);
-            yaw.current = lerpAngle(yaw.current, desiredYaw, Math.min(1, dt * 3.2));
-            pitch.current += (0 - pitch.current) * Math.min(1, dt * 3);
+            const lookTarget = walkQueue.current.length === 1 ? pendingLookAt.current : null;
+            if (lookTarget) {
+              const lx = lookTarget[0] - camera.position.x;
+              const ly = lookTarget[1] - EYE_HEIGHT;
+              const lz = lookTarget[2] - camera.position.z;
+              const horiz = Math.hypot(lx, lz) || 0.001;
+              yaw.current = lerpAngle(yaw.current, Math.atan2(-lx, -lz), Math.min(1, dt * 6));
+              pitch.current += (Math.atan2(ly, horiz) - pitch.current) * Math.min(1, dt * 6);
+            } else {
+              yaw.current = lerpAngle(yaw.current, Math.atan2(-nx, -nz), Math.min(1, dt * 4.5));
+              pitch.current += (0 - pitch.current) * Math.min(1, dt * 4);
+            }
           }
         }
+      } else if (pendingLookAt.current && !isDragging.current) {
+        // Finish turning smoothly toward the selected artwork once arrived
+        const [tx, ty, tz] = pendingLookAt.current;
+        const lx = tx - camera.position.x;
+        const ly = ty - EYE_HEIGHT;
+        const lz = tz - camera.position.z;
+        const horiz = Math.hypot(lx, lz) || 0.001;
+        const desiredYaw = Math.atan2(-lx, -lz);
+        const desiredPitch = Math.atan2(ly, horiz);
+        yaw.current = lerpAngle(yaw.current, desiredYaw, Math.min(1, dt * 6.5));
+        pitch.current += (desiredPitch - pitch.current) * Math.min(1, dt * 6.5);
       }
     }
 
-    // Subtle, comfortable walking stride head-bob
-    if (moving) {
-      stridePhase.current += dt * 7.5;
-      camera.position.y = EYE_HEIGHT + Math.sin(stridePhase.current) * 0.028;
-    } else {
-      camera.position.y += (EYE_HEIGHT - camera.position.y) * Math.min(1, dt * 8);
-    }
+    // Rock-steady architectural eye height (no jarring head-bob)
+    camera.position.y = EYE_HEIGHT;
 
     const euler = new THREE.Euler(pitch.current, yaw.current, 0, 'YXZ');
     camera.quaternion.setFromEuler(euler);

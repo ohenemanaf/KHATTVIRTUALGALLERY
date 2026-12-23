@@ -470,3 +470,71 @@ export function createRainOfLightTexture(): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
+
+/**
+ * Matterport / Kunstmatrix-inspired footprint floor walkthrough disc (256x256):
+ * translucent teal-slate circle with crisp white two-part shoe/footprints
+ * (forefoot sole + rounded heel pad with a clean horizontal arch gap), facing +Y
+ * on the texture (so -Z in world space when placed on a horizontal plane rotated -π/2 on X).
+ */
+export function createFootprintDiscTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Translucent teal-slate circular disc with a subtle crisp inner rim
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.45, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(64, 146, 152, 0.78)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.435, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(210, 240, 242, 0.35)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Draw one two-part white shoe print (left or right)
+  const drawShoePrint = (ox: number, oy: number, tilt: number, flipX: number) => {
+    ctx.save();
+    ctx.translate(cx + ox, cy + oy);
+    ctx.rotate(tilt);
+    ctx.scale(flipX, 1);
+    ctx.fillStyle = 'rgba(244, 246, 246, 0.96)';
+
+    // Forefoot sole pad (tapered rounded oval, facing up / forward)
+    ctx.beginPath();
+    ctx.moveTo(-19, 8);
+    ctx.bezierCurveTo(-24, -14, -22, -46, -2, -48);
+    ctx.bezierCurveTo(18, -49, 23, -22, 19, 6);
+    ctx.bezierCurveTo(17, 12, -16, 13, -19, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Clean arch gap separating sole and heel, then rounded heel pad
+    ctx.beginPath();
+    ctx.moveTo(-16, 20);
+    ctx.bezierCurveTo(-18, 36, -12, 48, 1, 48);
+    ctx.bezierCurveTo(14, 48, 18, 35, 16, 20);
+    ctx.bezierCurveTo(14, 16, -13, 16, -16, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  };
+
+  // Left foot slightly forward, right foot slightly back (matching reference)
+  drawShoePrint(-26, -8, -0.1, 1);
+  drawShoePrint(26, 8, 0.1, -1);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}

@@ -411,7 +411,10 @@ export function HUD({
               }}
             >
               <li>
-                <strong style={{ color: 'var(--apple-ink)' }}>Click to Walk:</strong> Click anywhere on the marble floor to walk there smoothly.
+                <strong style={{ color: 'var(--apple-ink)' }}>Footprint Walk:</strong> Hover the marble floor to aim the footprints, then click any spot or teal footprint marker to glide there.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Inspect Live:</strong> Click any wall artwork to glide right up to it and open its identity &amp; download sheet.
               </li>
               <li>
                 <strong style={{ color: 'var(--apple-ink)' }}>Guided Walk:</strong> Start an automatic tour through the courtyard, pillars, Mihrab &amp; galleries.
