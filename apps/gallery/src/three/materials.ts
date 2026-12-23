@@ -797,3 +797,104 @@ export function createGlulamTimberBumpTexture(): THREE.CanvasTexture {
   texture.anisotropy = 4;
   return texture;
 }
+
+/**
+ * Diagonal cross-hatched diamond carved stone bump map (256x256) inspired by
+ * Sheikh Zayed Grand Mosque's minaret upper shafts and Riwaq arch spandrels.
+ */
+export function createDiamondStoneBumpTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#929292';
+  ctx.fillRect(0, 0, size, size);
+
+  const step = 32;
+  ctx.strokeStyle = '#383838';
+  ctx.lineWidth = 2.4;
+  for (let i = -size; i <= size * 2; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + size, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(i, size);
+    ctx.lineTo(i + size, 0);
+    ctx.stroke();
+  }
+
+  // Soft beveled highlight edges inside diamond cells
+  ctx.strokeStyle = 'rgba(240, 240, 240, 0.55)';
+  ctx.lineWidth = 1.2;
+  for (let i = -size; i <= size * 2; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i + 2.5, 0);
+    ctx.lineTo(i + size + 2.5, size);
+    ctx.stroke();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(6, 5);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Repeating arched clerestory window band texture (512x64) wrapped around the
+ * cylindrical drum collar beneath each Sheikh Zayed–inspired onion dome.
+ */
+export function createDomeDrumWindowTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#f8f8f5';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle horizontal stone cornices
+  ctx.fillStyle = '#e0e0da';
+  ctx.fillRect(0, 0, w, 6);
+  ctx.fillRect(0, h - 6, w, 6);
+
+  const count = 16;
+  const cell = w / count;
+  for (let i = 0; i < count; i++) {
+    const cx = i * cell + cell / 2;
+    ctx.fillStyle = '#c8c8c0';
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, h - 10);
+    ctx.lineTo(cx - 8, 28);
+    ctx.quadraticCurveTo(cx - 8, 12, cx, 10);
+    ctx.quadraticCurveTo(cx + 8, 12, cx + 8, 28);
+    ctx.lineTo(cx + 8, h - 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Recessed darker arched niche shadow
+    ctx.fillStyle = '#737982';
+    ctx.beginPath();
+    ctx.moveTo(cx - 5.5, h - 12);
+    ctx.lineTo(cx - 5.5, 29);
+    ctx.quadraticCurveTo(cx - 5.5, 16, cx, 14);
+    ctx.quadraticCurveTo(cx + 5.5, 16, cx + 5.5, 29);
+    ctx.lineTo(cx + 5.5, h - 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}

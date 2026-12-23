@@ -11,6 +11,8 @@ import type { LightingPreset } from './lightingPresets';
 import { resolveMovement } from './collision';
 import {
   createCalligraphyMedallionTexture,
+  createDiamondStoneBumpTexture,
+  createDomeDrumWindowTexture,
   createFootprintDiscTexture,
   createGlulamTimberBumpTexture,
   createGlulamTimberTexture,
@@ -23,6 +25,12 @@ import {
   createSanctuaryCarpetTexture,
   createWaterNormalTexture,
 } from './materials';
+import {
+  createGoldFinialCrescentGeometry,
+  createHorseshoeArchSpandrelGeometry,
+  createMerlonGeometry,
+  createOnionDomeGeometry,
+} from './sheikhZayedGeometry';
 import { createTimberTreeColumnGeometry } from './timberTreeGeometry';
 import {
   createArchMouldingShape,
@@ -39,6 +47,8 @@ interface GrandMosqueProps {
 const WHITE_STONE = '#ffffff';
 const SOFT_MARBLE = '#f6f6f3';
 const TRIM_GREY = '#e3e3de';
+const ANTIQUE_GOLD = '#d4af37';
+const PALM_GOLD = '#c9a24b';
 const NICHE_SHADE = '#ecece7';
 const PLASTER_BUMP = 0.012;
 
@@ -75,6 +85,8 @@ export function GrandMosque({
     const footprint = createFootprintDiscTexture();
     const timberColor = createGlulamTimberTexture();
     const timberBump = createGlulamTimberBumpTexture();
+    const diamondBump = createDiamondStoneBumpTexture();
+    const domeDrum = createDomeDrumWindowTexture();
     return {
       marble,
       marbleRoughness,
@@ -86,6 +98,8 @@ export function GrandMosque({
       footprint,
       timberColor,
       timberBump,
+      diamondBump,
+      domeDrum,
     };
   }, []);
 
@@ -269,8 +283,11 @@ export function GrandMosque({
         />
       </mesh>
 
-      {/* Secondary White Rooftop Domes Crowning Facade & Riwaq (Sheikh Zayed inspo) */}
-      <RooflineDomes plasterBump={textures.plasterBump} />
+      {/* Secondary White Onion Rooftop Domes Crowning Facade & Riwaq (Sheikh Zayed inspo) */}
+      <RooflineDomes plasterBump={textures.plasterBump} domeDrum={textures.domeDrum} />
+
+      {/* Repeating White Stone Trefoil Parapet Merlons Along Roof Edges */}
+      <ParapetMerlons plasterBump={textures.plasterBump} />
 
       {/* Warm Courtyard Facade Uplights at Night */}
       {isNight && (
@@ -335,7 +352,7 @@ export function GrandMosque({
         <meshStandardMaterial color={WHITE_STONE} bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.86} />
       </mesh>
 
-      <CourtyardRiwaqArches plasterBump={textures.plasterBump} />
+      <CourtyardRiwaqArches diamondBump={textures.diamondBump} />
 
       {/* Interior Ceiling & Central White Dome */}
       <mesh castShadow receiveShadow rotation={[Math.PI / 2, 0, 0]} position={[0, h, interiorCenterZ]}>
@@ -377,15 +394,12 @@ export function GrandMosque({
           <ringGeometry args={[MOSQUE.domeRadius, MOSQUE.domeRadius + 0.45, 56]} />
           <meshStandardMaterial color={TRIM_GREY} roughness={0.85} />
         </mesh>
-        <mesh castShadow receiveShadow position={[0, MOSQUE.domeRadius + 1.4, 0]}>
-          <cylinderGeometry args={[0.06, 0.18, 2.8, 12]} />
-          <meshStandardMaterial color={WHITE_STONE} roughness={0.5} />
-        </mesh>
+        <CentralDomeGoldFinial position={[0, MOSQUE.domeRadius - 0.1, 0]} />
       </group>
 
-      {/* Two Sculpted Multi-Tier White Minarets (Sheikh Zayed inspo) */}
-      <Minaret position={[-23.5, 0, MOSQUE.facadeZ]} plasterBump={textures.plasterBump} />
-      <Minaret position={[23.5, 0, MOSQUE.facadeZ]} plasterBump={textures.plasterBump} />
+      {/* Two Sculpted 5-Tier Sheikh Zayed White Marble Minarets with Gold Accents */}
+      <Minaret position={[-23.5, 0, MOSQUE.facadeZ]} plasterBump={textures.plasterBump} diamondBump={textures.diamondBump} />
+      <Minaret position={[23.5, 0, MOSQUE.facadeZ]} plasterBump={textures.plasterBump} diamondBump={textures.diamondBump} />
 
       {/* Sculptural Glulam Timber Tree-Columns (Cambridge Central Mosque inspo) */}
       <InteriorTimberTrees
@@ -447,18 +461,46 @@ export function GrandMosque({
   );
 }
 
-/** Instanced row of secondary white rooftop domes & finials crowning facade & Riwaq roofs. */
-function RooflineDomes({ plasterBump }: { plasterBump: THREE.Texture }) {
+/** Gilded finial (`alam`) & crescent crowning the main central sanctuary dome. */
+function CentralDomeGoldFinial({ position }: { position: [number, number, number] }) {
+  const geo = useMemo(() => createGoldFinialCrescentGeometry(1.45), []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh castShadow geometry={geo} position={position}>
+      <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.76} roughness={0.24} />
+    </mesh>
+  );
+}
+
+/** Instanced Sheikh Zayed–inspired onion rooftop domes on windowed drums with gold finials. */
+function RooflineDomes({
+  plasterBump,
+  domeDrum,
+}: {
+  plasterBump: THREE.Texture;
+  domeDrum: THREE.Texture;
+}) {
+  const drumRef = useRef<THREE.InstancedMesh>(null);
   const domeRef = useRef<THREE.InstancedMesh>(null);
   const finialRef = useRef<THREE.InstancedMesh>(null);
+
+  const onionGeo = useMemo(() => createOnionDomeGeometry(2.35, 3.15, 28), []);
+  const finialGeo = useMemo(() => createGoldFinialCrescentGeometry(0.85), []);
+  useEffect(
+    () => () => {
+      onionGeo.dispose();
+      finialGeo.dispose();
+    },
+    [onionGeo, finialGeo],
+  );
 
   const positions: [number, number, number][] = useMemo(
     () => [
       // Facade roof domes flanking central dome view
-      [-10, MOSQUE.height + 0.75, MOSQUE.facadeZ],
-      [10, MOSQUE.height + 0.75, MOSQUE.facadeZ],
-      [-18.5, MOSQUE.height + 0.75, MOSQUE.facadeZ],
-      [18.5, MOSQUE.height + 0.75, MOSQUE.facadeZ],
+      [-10, MOSQUE.height + 0.78, MOSQUE.facadeZ],
+      [10, MOSQUE.height + 0.78, MOSQUE.facadeZ],
+      [-18.5, MOSQUE.height + 0.78, MOSQUE.facadeZ],
+      [18.5, MOSQUE.height + 0.78, MOSQUE.facadeZ],
       // Courtyard West & East Riwaq roof domes
       [-23.8, 7.35, 24],
       [23.8, 7.35, 24],
@@ -476,83 +518,235 @@ function RooflineDomes({ plasterBump }: { plasterBump: THREE.Texture }) {
     positions.forEach(([x, y, z], i) => {
       const isFacade = y > 10;
       const sc = isFacade ? 1.0 : 0.82;
-      m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sc, sc * 1.12, sc));
+      const drumH = 0.72 * sc;
+      // Windowed drum collar
+      m.compose(new THREE.Vector3(x, y + drumH / 2, z), q, new THREE.Vector3(sc, sc, sc));
+      drumRef.current?.setMatrixAt(i, m);
+      // Bulbous white onion dome perched cleanly on drum
+      m.compose(new THREE.Vector3(x, y + drumH - 0.04, z), q, new THREE.Vector3(sc, sc, sc));
       domeRef.current?.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(x, y + 2.4 * sc * 1.12 + 0.45, z), q, new THREE.Vector3(sc, sc, sc));
+      // Gilded alam finial & crescent
+      m.compose(new THREE.Vector3(x, y + drumH + 3.05 * sc, z), q, new THREE.Vector3(sc, sc, sc));
       finialRef.current?.setMatrixAt(i, m);
     });
+    if (drumRef.current) drumRef.current.instanceMatrix.needsUpdate = true;
     if (domeRef.current) domeRef.current.instanceMatrix.needsUpdate = true;
     if (finialRef.current) finialRef.current.instanceMatrix.needsUpdate = true;
   }, [positions]);
 
   return (
     <group>
-      <instancedMesh castShadow receiveShadow ref={domeRef} args={[undefined, undefined, positions.length]}>
-        <sphereGeometry args={[2.35, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <instancedMesh castShadow receiveShadow ref={drumRef} args={[undefined, undefined, positions.length]}>
+        <cylinderGeometry args={[2.16, 2.22, 0.72, 28, 1, true]} />
+        <meshStandardMaterial map={domeDrum} color={WHITE_STONE} roughness={0.8} side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh castShadow receiveShadow ref={domeRef} args={[onionGeo, undefined, positions.length]}>
         <meshStandardMaterial
           color={WHITE_STONE}
           bumpMap={plasterBump}
-          bumpScale={PLASTER_BUMP * 0.5}
-          roughness={0.82}
+          bumpScale={PLASTER_BUMP * 0.45}
+          roughness={0.78}
         />
       </instancedMesh>
-      <instancedMesh castShadow ref={finialRef} args={[undefined, undefined, positions.length]}>
-        <cylinderGeometry args={[0.04, 0.14, 1.1, 8]} />
-        <meshStandardMaterial color={WHITE_STONE} roughness={0.5} />
+      <instancedMesh castShadow ref={finialRef} args={[finialGeo, undefined, positions.length]}>
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.74} roughness={0.26} />
       </instancedMesh>
     </group>
   );
 }
 
-/** Multi-tier sculpted white minaret (square plinth -> octagonal -> cylindrical -> cupola + spire). */
+/** Instanced repeating white stone trefoil merlons crowning facade and courtyard parapets. */
+function ParapetMerlons({ plasterBump }: { plasterBump: THREE.Texture }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const merlonGeo = useMemo(() => createMerlonGeometry(), []);
+  useEffect(() => () => merlonGeo.dispose(), [merlonGeo]);
+
+  const placements = useMemo(() => {
+    const list: { x: number; y: number; z: number; rotY: number }[] = [];
+    // Front facade parapet crest
+    for (let x = -21.2; x <= 21.2; x += 0.96) {
+      list.push({ x, y: MOSQUE.height + 0.78, z: MOSQUE.facadeZ + 0.56, rotY: 0 });
+    }
+    // Courtyard West & East Riwaq parapet crests
+    for (let z = 19.2; z <= 42.8; z += 0.96) {
+      list.push({ x: -21.75, y: 7.34, z, rotY: Math.PI / 2 });
+      list.push({ x: 21.75, y: 7.34, z, rotY: Math.PI / 2 });
+    }
+    // Courtyard South Riwaq parapet crest
+    for (let x = -21.2; x <= 21.2; x += 0.96) {
+      list.push({ x, y: 7.34, z: 41.3, rotY: 0 });
+    }
+    return list;
+  }, []);
+
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    placements.forEach((p, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotY);
+      m.compose(new THREE.Vector3(p.x, p.y, p.z), q, one);
+      meshRef.current?.setMatrixAt(i, m);
+    });
+    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
+  }, [placements]);
+
+  return (
+    <instancedMesh castShadow receiveShadow ref={meshRef} args={[merlonGeo, undefined, placements.length]}>
+      <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP * 0.4} roughness={0.82} />
+    </instancedMesh>
+  );
+}
+
+/** Delicate gold balustrade railing ring for Sheikh Zayed minaret galleries. */
+function GoldBalconyRailing({ y, radius, sides = 16 }: { y: number; radius: number; sides?: number }) {
+  return (
+    <group position={[0, y, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.34, 0]}>
+        <torusGeometry args={[radius, 0.032, 6, sides]} />
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.76} roughness={0.25} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.16, 0]}>
+        <torusGeometry args={[radius, 0.022, 6, sides]} />
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.76} roughness={0.25} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * 5-tier sculpted Sheikh Zayed Grand Mosque white marble minaret:
+ * square base w/ mini-balconies -> octagonal shaft w/ muqarnas gallery ->
+ * diamond-carved spiral cylindrical shaft -> open colonnetted lantern ->
+ * gleaming brushed-gold onion cupola & crescent finial.
+ */
 function Minaret({
   position,
   plasterBump,
+  diamondBump,
 }: {
   position: [number, number, number];
   plasterBump: THREE.Texture;
+  diamondBump: THREE.Texture;
 }) {
+  const goldCupolaGeo = useMemo(() => createOnionDomeGeometry(1.02, 1.55, 24), []);
+  const goldFinialGeo = useMemo(() => createGoldFinialCrescentGeometry(1.25), []);
+  useEffect(
+    () => () => {
+      goldCupolaGeo.dispose();
+      goldFinialGeo.dispose();
+    },
+    [goldCupolaGeo, goldFinialGeo],
+  );
+
+  const miniBalconyLevels = [6.0, 9.2];
+  const lanternAngles = useMemo(() => Array.from({ length: 8 }, (_, i) => (i * Math.PI * 2) / 8), []);
+
   return (
     <group position={position}>
-      {/* Square Base Plinth (0..10m) */}
-      <mesh castShadow receiveShadow position={[0, 5, 0]}>
-        <boxGeometry args={[3.4, 10, 3.4]} />
-        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.84} />
-      </mesh>
-      {/* Octagonal Mid-Tier (10..19m) */}
-      <mesh castShadow receiveShadow position={[0, 14.5, 0]}>
-        <cylinderGeometry args={[1.45, 1.6, 9, 8]} />
+      {/* Tier 1: Square White Marble Base Shaft (0..11.2m) */}
+      <mesh castShadow receiveShadow position={[0, 5.6, 0]}>
+        <boxGeometry args={[3.0, 11.2, 3.0]} />
         <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.82} />
       </mesh>
-      {/* Lower Cantilevered Balcony (19m) */}
-      <mesh castShadow receiveShadow position={[0, 19, 0]}>
-        <cylinderGeometry args={[2.05, 1.65, 0.8, 16]} />
+      {/* Square Base Cornice Trim */}
+      <mesh castShadow receiveShadow position={[0, 11.15, 0]}>
+        <boxGeometry args={[3.35, 0.42, 3.35]} />
         <meshStandardMaterial color={TRIM_GREY} roughness={0.78} />
       </mesh>
-      {/* Slender Cylindrical Upper Shaft (19..26m) */}
-      <mesh castShadow receiveShadow position={[0, 22.5, 0]}>
-        <cylinderGeometry args={[1.1, 1.32, 7, 20]} />
-        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.82} />
+
+      {/* Two Tiers of Cantilevered Mini-Balconies with Gold Railings on all 4 Faces */}
+      {miniBalconyLevels.map((by) => (
+        <group key={by} position={[0, by, 0]}>
+          {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((ang) => (
+            <group key={ang} rotation={[0, ang, 0]}>
+              <mesh castShadow position={[0, 0, 1.72]}>
+                <boxGeometry args={[0.92, 0.16, 0.56]} />
+                <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+              </mesh>
+              <mesh position={[0, 0.24, 1.98]}>
+                <boxGeometry args={[0.94, 0.26, 0.05]} />
+                <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.75} roughness={0.28} />
+              </mesh>
+              {/* Small dark arched doorway shadow behind mini-balcony */}
+              <mesh position={[0, 0.42, 1.51]}>
+                <boxGeometry args={[0.42, 0.85, 0.03]} />
+                <meshStandardMaterial color="#6e747c" roughness={0.9} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+
+      {/* Transition Collar: Square -> Octagonal (11.2..12.6m) */}
+      <mesh castShadow receiveShadow position={[0, 11.9, 0]}>
+        <cylinderGeometry args={[1.55, 1.9, 1.4, 8]} />
+        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.8} />
       </mesh>
-      {/* Upper Cantilevered Balcony (26m) */}
-      <mesh castShadow receiveShadow position={[0, 26, 0]}>
-        <cylinderGeometry args={[1.6, 1.25, 0.65, 16]} />
-        <meshStandardMaterial color={TRIM_GREY} roughness={0.78} />
+
+      {/* Tier 2: Octagonal White Marble Shaft (12.6..18.4m) */}
+      <mesh castShadow receiveShadow position={[0, 15.5, 0]}>
+        <cylinderGeometry args={[1.42, 1.48, 5.8, 8]} />
+        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.8} />
       </mesh>
-      {/* Small Octagonal Lantern (26..29m) */}
-      <mesh castShadow receiveShadow position={[0, 27.5, 0]}>
-        <cylinderGeometry args={[0.85, 0.92, 3, 8]} />
-        <meshStandardMaterial color={WHITE_STONE} roughness={0.8} />
+      {/* Flared Sculpted Muqarnas Lower Gallery (18.2..19.4m) */}
+      <mesh castShadow receiveShadow position={[0, 18.8, 0]}>
+        <cylinderGeometry args={[2.18, 1.44, 1.2, 8]} />
+        <meshStandardMaterial color={TRIM_GREY} roughness={0.74} />
       </mesh>
-      {/* Bulbous White Cupola (29..31.4m) */}
-      <mesh castShadow receiveShadow position={[0, 29.8, 0]} scale={[1, 1.25, 1]}>
-        <sphereGeometry args={[1.05, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
-        <meshStandardMaterial color={WHITE_STONE} roughness={0.75} />
+      <mesh castShadow receiveShadow position={[0, 19.42, 0]}>
+        <cylinderGeometry args={[2.22, 2.22, 0.2, 8]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.76} />
       </mesh>
-      {/* Slender Finial Spire (31..34.5m) */}
-      <mesh castShadow receiveShadow position={[0, 32.7, 0]}>
-        <cylinderGeometry args={[0.04, 0.14, 3.6, 10]} />
-        <meshStandardMaterial color={WHITE_STONE} roughness={0.45} />
+      <GoldBalconyRailing y={19.48} radius={2.12} sides={8} />
+
+      {/* Tier 3: Diamond-Carved Cylindrical Upper Shaft (19.5..25.6m) */}
+      <mesh castShadow receiveShadow position={[0, 22.55, 0]}>
+        <cylinderGeometry args={[1.14, 1.22, 6.1, 24]} />
+        <meshStandardMaterial
+          color={WHITE_STONE}
+          bumpMap={diamondBump}
+          bumpScale={0.04}
+          roughness={0.78}
+        />
+      </mesh>
+      {/* Flared Upper Circular Gallery Balcony (25.4..26.2m) */}
+      <mesh castShadow receiveShadow position={[0, 25.8, 0]}>
+        <cylinderGeometry args={[1.72, 1.16, 0.85, 20]} />
+        <meshStandardMaterial color={TRIM_GREY} roughness={0.74} />
+      </mesh>
+      <GoldBalconyRailing y={26.22} radius={1.66} sides={20} />
+
+      {/* Tier 4: Open Colonnetted Octagonal Lantern Pavilion (26.2..29.6m) */}
+      <mesh castShadow receiveShadow position={[0, 27.9, 0]}>
+        <cylinderGeometry args={[0.58, 0.58, 3.2, 8]} />
+        <meshStandardMaterial color={NICHE_SHADE} roughness={0.8} />
+      </mesh>
+      {lanternAngles.map((ang) => (
+        <mesh
+          key={ang}
+          castShadow
+          position={[Math.cos(ang) * 0.96, 27.9, Math.sin(ang) * 0.96]}
+        >
+          <cylinderGeometry args={[0.085, 0.1, 3.2, 8]} />
+          <meshStandardMaterial color={WHITE_STONE} roughness={0.72} />
+        </mesh>
+      ))}
+      <mesh castShadow receiveShadow position={[0, 29.55, 0]}>
+        <cylinderGeometry args={[1.28, 1.08, 0.42, 8]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.76} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 29.78, 0]}>
+        <torusGeometry args={[1.18, 0.04, 6, 16]} />
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.76} roughness={0.25} />
+      </mesh>
+
+      {/* Tier 5: Gleaming Brushed-Gold Onion Cupola + Tall Finial & Crescent */}
+      <mesh castShadow receiveShadow geometry={goldCupolaGeo} position={[0, 29.8, 0]}>
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.78} roughness={0.22} />
+      </mesh>
+      <mesh castShadow geometry={goldFinialGeo} position={[0, 31.26, 0]}>
+        <meshStandardMaterial color={ANTIQUE_GOLD} metalness={0.8} roughness={0.2} />
       </mesh>
     </group>
   );
@@ -643,8 +837,8 @@ function CourtyardWhitePillars({ plasterBump }: { plasterBump: THREE.Texture }) 
         <meshStandardMaterial color={TRIM_GREY} roughness={0.55} />
       </instancedMesh>
       <instancedMesh castShadow receiveShadow ref={capRef} args={[undefined, undefined, COURTYARD_PILLARS.length]}>
-        <cylinderGeometry args={[0.98, 0.56, 1.1, 12]} />
-        <meshStandardMaterial color={TRIM_GREY} roughness={0.55} />
+        <cylinderGeometry args={[1.02, 0.56, 1.15, 12]} />
+        <meshStandardMaterial color={PALM_GOLD} metalness={0.62} roughness={0.32} />
       </instancedMesh>
     </group>
   );
@@ -930,8 +1124,8 @@ function RainOfLightProjection({
   );
 }
 
-/** Instanced pointed-arch spandrels along the West, East, and South courtyard Riwaq colonnades. */
-function CourtyardRiwaqArches({ plasterBump }: { plasterBump: THREE.Texture }) {
+/** Instanced horseshoe-pointed white arches with diamond-carved spandrels along courtyard Riwaq. */
+function CourtyardRiwaqArches({ diamondBump }: { diamondBump: THREE.Texture }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
   const placements = useMemo(() => {
@@ -960,21 +1154,7 @@ function CourtyardRiwaqArches({ plasterBump }: { plasterBump: THREE.Texture }) {
     return list;
   }, []);
 
-  // Single closed spandrel contour (clean open pointed arch underneath)
-  const geometry = useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(-3, 0);
-    s.lineTo(-2.45, 0);
-    s.lineTo(-2.45, 0.25);
-    s.quadraticCurveTo(-2.45, 1.75, 0, 2.15);
-    s.quadraticCurveTo(2.45, 1.75, 2.45, 0.25);
-    s.lineTo(2.45, 0);
-    s.lineTo(3, 0);
-    s.lineTo(3, 2.6);
-    s.lineTo(-3, 2.6);
-    s.closePath();
-    return new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false, curveSegments: 16 });
-  }, []);
+  const geometry = useMemo(() => createHorseshoeArchSpandrelGeometry(6, 2.75, 0.62), []);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
@@ -983,7 +1163,7 @@ function CourtyardRiwaqArches({ plasterBump }: { plasterBump: THREE.Texture }) {
     const q = new THREE.Quaternion();
     placements.forEach((p, i) => {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotY);
-      m.compose(new THREE.Vector3(p.x, 4.4, p.z), q, new THREE.Vector3(p.scaleX, 1, 1));
+      m.compose(new THREE.Vector3(p.x, 4.25, p.z), q, new THREE.Vector3(p.scaleX, 1, 1));
       meshRef.current?.setMatrixAt(i, m);
     });
     if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
@@ -991,7 +1171,7 @@ function CourtyardRiwaqArches({ plasterBump }: { plasterBump: THREE.Texture }) {
 
   return (
     <instancedMesh castShadow receiveShadow ref={meshRef} args={[geometry, undefined, placements.length]}>
-      <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.84} />
+      <meshStandardMaterial color={WHITE_STONE} bumpMap={diamondBump} bumpScale={0.025} roughness={0.82} />
     </instancedMesh>
   );
 }
