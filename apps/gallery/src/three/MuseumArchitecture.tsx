@@ -23,6 +23,8 @@ import {
   createQiblaFriezeTexture,
   createRainOfLightTexture,
   createSanctuaryCarpetTexture,
+  createWallPilasterTexture,
+  createWallRosetteFriezeTexture,
   createWaterNormalTexture,
 } from './materials';
 import {
@@ -87,6 +89,8 @@ export function GrandMosque({
     const timberBump = createGlulamTimberBumpTexture();
     const diamondBump = createDiamondStoneBumpTexture();
     const domeDrum = createDomeDrumWindowTexture();
+    const rosetteFrieze = createWallRosetteFriezeTexture();
+    const wallPilaster = createWallPilasterTexture();
     return {
       marble,
       marbleRoughness,
@@ -100,6 +104,8 @@ export function GrandMosque({
       timberBump,
       diamondBump,
       domeDrum,
+      rosetteFrieze,
+      wallPilaster,
     };
   }, []);
 
@@ -312,19 +318,28 @@ export function GrandMosque({
         </>
       )}
 
-      {/* Interior Perimeter Walls */}
+      {/* Interior Perimeter Walls (Warm Luminous Ivory-White) */}
       <mesh castShadow receiveShadow position={[0, h / 2, MOSQUE.northZ]}>
         <boxGeometry args={[fullW, h, 0.7]} />
-        <meshStandardMaterial color={WHITE_STONE} bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
+        <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
       <mesh castShadow receiveShadow position={[-halfW, h / 2, interiorCenterZ]}>
         <boxGeometry args={[0.7, h, interiorDepth]} />
-        <meshStandardMaterial color={WHITE_STONE} bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
+        <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
       <mesh castShadow receiveShadow position={[halfW, h / 2, interiorCenterZ]}>
         <boxGeometry args={[0.7, h, interiorDepth]} />
-        <meshStandardMaterial color={WHITE_STONE} bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
+        <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
+
+      {/* Reference-Inspired Islamic Wall Rosette Frieze, Pilasters, Crown Cornice & Turquoise Skirting */}
+      <SanctuaryWallArchitecture
+        rosetteFrieze={textures.rosetteFrieze}
+        wallPilaster={textures.wallPilaster}
+      />
+
+      {/* Instanced Antique-Brass Cylindrical Wall Sconce Lanterns */}
+      <WallSconces isNight={isNight} />
 
       {/* Luminous Arched Clerestory Window Triplets (Ottoman inspo) */}
       <ClerestoryWindows skyColor={preset.envSkyColor} isNight={isNight} />
@@ -1320,6 +1335,189 @@ function CourtyardReflectingPool({
           normalScale={normalScale}
         />
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * Reference-inspired interior sanctuary wall dressing:
+ * - Sculpted white crown cornice below the ceiling
+ * - Horizontal terracotta-ochre & ice-turquoise circular rosette frieze band (above clerestory windows)
+ * - Vertical rosette & ice-turquoise carved bay pilasters (kept clear of artwork niches)
+ * - Refined muted-turquoise baseboard skirting anchoring walls to the marble floor
+ */
+function SanctuaryWallArchitecture({
+  rosetteFrieze,
+  wallPilaster,
+}: {
+  rosetteFrieze: THREE.Texture;
+  wallPilaster: THREE.Texture;
+}) {
+  const halfW = MOSQUE.halfW;
+  const fullW = halfW * 2;
+  const interiorDepth = MOSQUE.facadeZ - MOSQUE.northZ;
+  const interiorCenterZ = (MOSQUE.northZ + MOSQUE.facadeZ) / 2;
+
+  const friezeLong = useMemo(() => {
+    const t = rosetteFrieze.clone();
+    t.needsUpdate = true;
+    t.repeat.set(fullW / 4.2, 1);
+    return t;
+  }, [rosetteFrieze, fullW]);
+
+  const friezeSide = useMemo(() => {
+    const t = rosetteFrieze.clone();
+    t.needsUpdate = true;
+    t.repeat.set(interiorDepth / 4.2, 1);
+    return t;
+  }, [rosetteFrieze, interiorDepth]);
+
+  const pilasterTex = useMemo(() => {
+    const t = wallPilaster.clone();
+    t.needsUpdate = true;
+    t.repeat.set(1, 2.35);
+    return t;
+  }, [wallPilaster]);
+
+  useEffect(
+    () => () => {
+      friezeLong.dispose();
+      friezeSide.dispose();
+      pilasterTex.dispose();
+    },
+    [friezeLong, friezeSide, pilasterTex],
+  );
+
+  // Carefully placed pilasters framing the sanctuary bays WITHOUT overlapping artwork niches
+  const pilasters: { pos: [number, number, number]; rotY: number }[] = useMemo(
+    () => [
+      // North Qibla wall corners + flanking Mihrab/Minbar zone
+      { pos: [-24.9, 5.45, MOSQUE.northZ + 0.375], rotY: 0 },
+      { pos: [-5.6, 5.45, MOSQUE.northZ + 0.375], rotY: 0 },
+      { pos: [6.5, 5.45, MOSQUE.northZ + 0.375], rotY: 0 },
+      { pos: [24.9, 5.45, MOSQUE.northZ + 0.375], rotY: 0 },
+      // West Colonnade corners + outer bay dividers
+      { pos: [-halfW + 0.375, 5.45, -24.8], rotY: Math.PI / 2 },
+      { pos: [-halfW + 0.375, 5.45, 16.6], rotY: Math.PI / 2 },
+      // East Colonnade corners + outer bay dividers
+      { pos: [halfW - 0.375, 5.45, -24.8], rotY: -Math.PI / 2 },
+      { pos: [halfW - 0.375, 5.45, 16.6], rotY: -Math.PI / 2 },
+    ],
+    [halfW],
+  );
+
+  return (
+    <group>
+      {/* White Sculpted Crown Cornices (y = 11.83) */}
+      <mesh position={[0, MOSQUE.height - 0.17, MOSQUE.northZ + 0.44]}>
+        <boxGeometry args={[fullW, 0.34, 0.2]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+      </mesh>
+      <mesh position={[-halfW + 0.44, MOSQUE.height - 0.17, interiorCenterZ]}>
+        <boxGeometry args={[0.2, 0.34, interiorDepth]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+      </mesh>
+      <mesh position={[halfW - 0.44, MOSQUE.height - 0.17, interiorCenterZ]}>
+        <boxGeometry args={[0.2, 0.34, interiorDepth]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+      </mesh>
+      <mesh position={[0, MOSQUE.height - 0.17, MOSQUE.facadeZ - 0.54]}>
+        <boxGeometry args={[fullW, 0.34, 0.2]} />
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+      </mesh>
+
+      {/* Top Terracotta & Ice-Turquoise Rosette Frieze Band (y = 10.65..11.70, above clerestory windows) */}
+      <mesh position={[0, 11.175, MOSQUE.northZ + 0.375]}>
+        <planeGeometry args={[fullW - 0.7, 1.05]} />
+        <meshStandardMaterial map={friezeLong} roughness={0.82} />
+      </mesh>
+      <mesh position={[-halfW + 0.375, 11.175, interiorCenterZ]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[interiorDepth, 1.05]} />
+        <meshStandardMaterial map={friezeSide} roughness={0.82} />
+      </mesh>
+      <mesh position={[halfW - 0.375, 11.175, interiorCenterZ]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[interiorDepth, 1.05]} />
+        <meshStandardMaterial map={friezeSide} roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 11.175, MOSQUE.facadeZ - 0.475]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[fullW - 0.7, 1.05]} />
+        <meshStandardMaterial map={friezeLong} roughness={0.82} />
+      </mesh>
+
+      {/* Vertical Carved Rosette & Ice-Turquoise Framing Pilaster Bands */}
+      {pilasters.map((p, idx) => (
+        <mesh key={idx} position={p.pos} rotation={[0, p.rotY, 0]}>
+          <planeGeometry args={[1.18, 10.4]} />
+          <meshStandardMaterial map={pilasterTex} roughness={0.82} />
+        </mesh>
+      ))}
+
+      {/* Subtle Muted-Turquoise Architectural Baseboard Skirting (y = 0..0.24) */}
+      <mesh position={[0, 0.12, MOSQUE.northZ + 0.38]}>
+        <boxGeometry args={[fullW - 0.7, 0.24, 0.08]} />
+        <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
+      </mesh>
+      <mesh position={[-halfW + 0.38, 0.12, interiorCenterZ]}>
+        <boxGeometry args={[0.08, 0.24, interiorDepth]} />
+        <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
+      </mesh>
+      <mesh position={[halfW - 0.38, 0.12, interiorCenterZ]}>
+        <boxGeometry args={[0.08, 0.24, interiorDepth]} />
+        <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Instanced antique-brass cylindrical wall sconce lanterns flanking the Qibla & side walls. */
+function WallSconces({ isNight }: { isNight: boolean }) {
+  const brassRef = useRef<THREE.InstancedMesh>(null);
+  const glassRef = useRef<THREE.InstancedMesh>(null);
+
+  const placements: [number, number, number][] = useMemo(
+    () => [
+      // Flanking Mihrab/Minbar pilasters on Qibla wall
+      [-5.6, 5.1, MOSQUE.northZ + 0.56],
+      [6.5, 5.1, MOSQUE.northZ + 0.56],
+      [-24.2, 5.1, MOSQUE.northZ + 0.56],
+      [24.2, 5.1, MOSQUE.northZ + 0.56],
+      // Flanking West & East sanctuary corners
+      [-MOSQUE.halfW + 0.56, 5.1, -24.2],
+      [-MOSQUE.halfW + 0.56, 5.1, 16.2],
+      [MOSQUE.halfW - 0.56, 5.1, -24.2],
+      [MOSQUE.halfW - 0.56, 5.1, 16.2],
+    ],
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    placements.forEach(([x, y, z], i) => {
+      m.compose(new THREE.Vector3(x, y, z), q, one);
+      brassRef.current?.setMatrixAt(i, m);
+      glassRef.current?.setMatrixAt(i, m);
+    });
+    if (brassRef.current) brassRef.current.instanceMatrix.needsUpdate = true;
+    if (glassRef.current) glassRef.current.instanceMatrix.needsUpdate = true;
+  }, [placements]);
+
+  return (
+    <group>
+      <instancedMesh ref={brassRef} args={[undefined, undefined, placements.length]}>
+        <cylinderGeometry args={[0.17, 0.14, 0.92, 10]} />
+        <meshStandardMaterial color="#8c672f" metalness={0.78} roughness={0.32} />
+      </instancedMesh>
+      <instancedMesh ref={glassRef} args={[undefined, undefined, placements.length]}>
+        <cylinderGeometry args={[0.135, 0.115, 0.56, 10]} />
+        <meshStandardMaterial
+          color="#fff4d6"
+          emissive="#ffcf78"
+          emissiveIntensity={isNight ? 1.8 : 0.72}
+          roughness={0.22}
+        />
+      </instancedMesh>
     </group>
   );
 }

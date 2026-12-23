@@ -645,8 +645,9 @@ export function createCalligraphyMedallionTexture(arabicWord: string): THREE.Can
 }
 
 /**
- * Qibla wall horizontal Arabic calligraphic frieze (1024x192) inspired by
- * mosquegrapher reference: refined dark architectural band with flowing script.
+ * Qibla wall horizontal Arabic calligraphic frieze (1024x192) inspired by the
+ * reference wall: deep teal-indigo band with terracotta-gold mosaic border,
+ * warm ivory flowing calligraphy, and subtle floral rosette dividers.
  */
 export function createQiblaFriezeTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -656,26 +657,229 @@ export function createQiblaFriezeTexture(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#1b1f26';
+  // Terracotta-gold & white geometric outer mosaic border
+  ctx.fillStyle = '#f5f2eb';
   ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#c27e4b';
+  ctx.lineWidth = 2;
+  const step = 16;
+  for (let x = 0; x < w; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, 8);
+    ctx.lineTo(x + step / 2, 0);
+    ctx.lineTo(x + step, 8);
+    ctx.lineTo(x + step / 2, 16);
+    ctx.closePath();
+    ctx.fillStyle = (x / step) % 2 === 0 ? '#c27e4b' : '#8ec4c9';
+    ctx.fill();
 
-  // Subtle double architectural border
-  ctx.strokeStyle = 'rgba(232, 224, 206, 0.72)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(12, 12, w - 24, h - 24);
-  ctx.strokeStyle = 'rgba(232, 224, 206, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(22, 22, w - 44, h - 44);
+    ctx.beginPath();
+    ctx.moveTo(x, h - 8);
+    ctx.lineTo(x + step / 2, h - 16);
+    ctx.lineTo(x + step, h - 8);
+    ctx.lineTo(x + step / 2, h);
+    ctx.closePath();
+    ctx.fillStyle = (x / step) % 2 === 0 ? '#8ec4c9' : '#c27e4b';
+    ctx.fill();
+  }
 
-  // Flowing Arabic inscription with generous horizontal breathing room
-  ctx.fillStyle = '#ece4d0';
+  // Deep teal-indigo calligraphic panel
+  ctx.fillStyle = '#0d3b46';
+  ctx.fillRect(16, 18, w - 32, h - 36);
+
+  // Inner ivory hairline trim
+  ctx.strokeStyle = 'rgba(238, 232, 214, 0.72)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 26, w - 48, h - 52);
+
+  // Flowing Arabic inscription
+  ctx.fillStyle = '#f2ead6';
   ctx.font = '700 48px Amiri, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
   ctx.fillText('نور على نور  ·  سلام وجمال  ·  إبداع وخط', w / 2, h / 2 + 4);
 
+  // Flanking terracotta-gold floral rosette blooms
+  const drawRosette = (cx: number, cy: number, r: number) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#d4945a';
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.62, r * 0.28, r * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#f2ead6';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  drawRosette(68, h / 2, 16);
+  drawRosette(w - 68, h / 2, 16);
+
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Horizontal repeating terracotta-ochre & pale ice-turquoise circular rosette
+ * frieze band (512x128) crowning the interior sanctuary walls.
+ */
+export function createWallRosetteFriezeTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm ivory carved plaster base
+  ctx.fillStyle = '#ebe5dc';
+  ctx.fillRect(0, 0, w, h);
+
+  // Top & bottom subtle white moulding stripes
+  ctx.fillStyle = '#fbf9f5';
+  ctx.fillRect(0, 0, w, 10);
+  ctx.fillRect(0, h - 10, w, 10);
+  ctx.fillStyle = '#c5bdb0';
+  ctx.fillRect(0, 10, w, 2);
+  ctx.fillRect(0, h - 12, w, 2);
+
+  const count = 4;
+  const cell = w / count;
+  for (let i = 0; i < count; i++) {
+    const cx = i * cell + cell / 2;
+    const cy = h / 2;
+    const outerR = 46;
+
+    // Subtle square cell divider
+    ctx.strokeStyle = 'rgba(130, 118, 104, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(i * cell + 3, 14, cell - 6, h - 28);
+
+    // Outer circular ring
+    ctx.fillStyle = i % 2 === 0 ? '#be7c4e' : '#96c2c7';
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner white scalloped ring
+    ctx.strokeStyle = '#f8f5ef';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR - 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 8-fold geometric rosette petals
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = '#f8f5ef';
+    ctx.lineWidth = 2.2;
+    for (let p = 0; p < 8; p++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(10, -24, 0, -37);
+      ctx.quadraticCurveTo(-10, -24, 0, -10);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f8f5ef';
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Vertical carved terracotta rosette & pale ice-turquoise pilaster band (128x512)
+ * framing major sanctuary wall bays cleanly without crowding the artwork zones.
+ */
+export function createWallPilasterTexture(): THREE.CanvasTexture {
+  const w = 128;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Terracotta-and-ivory rosette main field
+  ctx.fillStyle = '#ede6dc';
+  ctx.fillRect(0, 0, w, h);
+
+  // Flanking pale ice-turquoise carved plaster inner borders
+  ctx.fillStyle = '#cfe5e8';
+  ctx.fillRect(0, 0, 18, h);
+  ctx.fillRect(w - 18, 0, 18, h);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.lineWidth = 1.6;
+  for (let y = 0; y < h; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(4, y + 12);
+    ctx.lineTo(14, y + 4);
+    ctx.lineTo(14, y + 20);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(w - 4, y + 12);
+    ctx.lineTo(w - 14, y + 4);
+    ctx.lineTo(w - 14, y + 20);
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // Stacked circular rosette tiles in center column
+  const tiles = 4;
+  const cellH = h / tiles;
+  const cx = w / 2;
+  for (let i = 0; i < tiles; i++) {
+    const cy = i * cellH + cellH / 2;
+    ctx.strokeStyle = 'rgba(130, 118, 104, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(21, i * cellH + 6, w - 42, cellH - 12);
+
+    ctx.fillStyle = i % 2 === 0 ? '#be7c4e' : '#96c2c7';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#f8f5ef';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let p = 0; p < 8; p++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, -7);
+      ctx.lineTo(0, -25);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f8f5ef';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;

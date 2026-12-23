@@ -85,24 +85,70 @@ export function ArtworkFrame({
     () => createArchMouldingShape(nicheW + 0.28, nicheSpring + 0.14, nicheRise + 0.14, 0.14),
     [nicheW, nicheSpring, nicheRise],
   );
+  const outerTurquoiseArch = useMemo(
+    () => createArchMouldingShape(nicheW + 0.72, nicheSpring + 0.34, nicheRise + 0.34, 0.22),
+    [nicheW, nicheSpring, nicheRise],
+  );
+  const nicheBackGeo = useMemo(() => new THREE.ShapeGeometry(nicheShape, 20), [nicheShape]);
+  const nicheMouldingGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(nicheMoulding, {
+        depth: 0.055,
+        bevelEnabled: true,
+        bevelThickness: 0.012,
+        bevelSize: 0.012,
+        bevelSegments: 2,
+        curveSegments: 20,
+      }),
+    [nicheMoulding],
+  );
+  const outerTurquoiseGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(outerTurquoiseArch, {
+        depth: 0.042,
+        bevelEnabled: false,
+        curveSegments: 20,
+      }),
+    [outerTurquoiseArch],
+  );
+
+  useEffect(
+    () => () => {
+      nicheBackGeo.dispose();
+      nicheMouldingGeo.dispose();
+      outerTurquoiseGeo.dispose();
+    },
+    [nicheBackGeo, nicheMouldingGeo, outerTurquoiseGeo],
+  );
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Arched white niche + raised moulding */}
+      {/* Arched warm-ivory niche + white moulding + ice-turquoise carved outer surround */}
       <group position={[0, -position[1] + 0.001, -0.11]}>
-        <mesh>
-          <shapeGeometry args={[nicheShape, 20]} />
-          <meshStandardMaterial color="#f0f0ec" roughness={0.95} />
+        <mesh geometry={nicheBackGeo}>
+          <meshStandardMaterial color="#f5f1ea" roughness={0.94} />
         </mesh>
-        <mesh>
-          <extrudeGeometry
-            args={[
-              nicheMoulding,
-              { depth: 0.055, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 20 },
-            ]}
-          />
+        <mesh geometry={nicheMouldingGeo}>
           <meshStandardMaterial color="#ffffff" roughness={0.86} />
         </mesh>
+        <mesh geometry={outerTurquoiseGeo} position={[0, 0, -0.006]}>
+          <meshStandardMaterial color="#cde4e7" roughness={0.82} />
+        </mesh>
+        {/* Decorative Antique-Gold & Ivory Arch-Crown Crest Medallion */}
+        <group position={[0, nicheSpring + 0.28, 0.04]}>
+          <mesh>
+            <circleGeometry args={[0.31, 24]} />
+            <meshStandardMaterial color="#c9964c" metalness={0.58} roughness={0.34} />
+          </mesh>
+          <mesh position={[0, 0, 0.008]}>
+            <circleGeometry args={[0.24, 24]} />
+            <meshStandardMaterial color="#f6f1e6" roughness={0.78} />
+          </mesh>
+          <mesh position={[0, 0, 0.015]}>
+            <ringGeometry args={[0.1, 0.145, 8]} />
+            <meshStandardMaterial color="#c9964c" metalness={0.58} roughness={0.34} />
+          </mesh>
+        </group>
       </group>
 
       {/* Slim matte white frame */}
