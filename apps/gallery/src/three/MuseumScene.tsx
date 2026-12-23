@@ -4,11 +4,14 @@ import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { HALLS } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
+import type { MushafPage } from '../data/quranPaginator';
 import { assignArtworkSlots } from './artworkSlots';
 import { LIGHTING_PRESETS, type TimeOfDay } from './lightingPresets';
 import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
 import { PlayerController, type MobileMoveInput, type WalkGoal } from './PlayerController';
+import { QuranRehalExperience } from './QuranRehalExperience';
+import type { QuranBookPhase } from './quranBookAnimation';
 
 interface MuseumSceneProps {
   artworks: ArtworkV1[];
@@ -23,6 +26,18 @@ interface MuseumSceneProps {
   onWalkProgress: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
   onSelectArtwork: (artwork: ArtworkV1, worldPos: [number, number, number], rotationY: number) => void;
+  quranPhase: QuranBookPhase;
+  quranShelfOrigin: [number, number, number];
+  quranRightPage: MushafPage | null;
+  quranLeftPage: MushafPage | null;
+  quranTurnToken: number;
+  quranTurnDir: 'next' | 'prev';
+  onClickQuranShelf: (origin: [number, number, number], alcoveIndex: number) => void;
+  onQuranArrivedOpen: () => void;
+  onQuranReturnedToShelf: () => void;
+  onQuranReopenReader: () => void;
+  onQuranFlipFrom3D: (direction: 'next' | 'prev') => void;
+  suspendKeyboard?: boolean;
 }
 
 /** Keeps exposure synced and freezes static shadows after mount / Time-of-Day changes (0 ms/frame). */
@@ -62,6 +77,18 @@ export function MuseumScene({
   onWalkProgress,
   onJourneyProgress,
   onSelectArtwork,
+  quranPhase,
+  quranShelfOrigin,
+  quranRightPage,
+  quranLeftPage,
+  quranTurnToken,
+  quranTurnDir,
+  onClickQuranShelf,
+  onQuranArrivedOpen,
+  onQuranReturnedToShelf,
+  onQuranReopenReader,
+  onQuranFlipFrom3D,
+  suspendKeyboard = false,
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
   const preset = LIGHTING_PRESETS[timeOfDay];
@@ -154,6 +181,21 @@ export function MuseumScene({
           preset={preset}
           onFloorClick={onFloorClick}
           walkIndicator={walkIndicator}
+          onClickQuranShelf={onClickQuranShelf}
+        />
+
+        <QuranRehalExperience
+          phase={quranPhase}
+          shelfOrigin={quranShelfOrigin}
+          rightPage={quranRightPage}
+          leftPage={quranLeftPage}
+          turnToken={quranTurnToken}
+          turnDir={quranTurnDir}
+          onSummonFromShelf={onClickQuranShelf}
+          onArrivedOpen={onQuranArrivedOpen}
+          onReturnedToShelf={onQuranReturnedToShelf}
+          onReopenReader={onQuranReopenReader}
+          onFlipFrom3D={onQuranFlipFrom3D}
         />
 
         {artworks.map((art) => {
@@ -177,6 +219,7 @@ export function MuseumScene({
           onUserInterruptWalk={onUserInterruptWalk}
           onWalkProgress={onWalkProgress}
           onJourneyProgress={onJourneyProgress}
+          suspendKeyboard={suspendKeyboard}
         />
       </Suspense>
     </Canvas>

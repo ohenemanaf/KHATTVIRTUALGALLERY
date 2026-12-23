@@ -35,6 +35,7 @@ interface PlayerControllerProps {
   onUserInterruptWalk: () => void;
   onWalkProgress?: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
+  suspendKeyboard?: boolean;
 }
 
 const EYE_HEIGHT = 1.75;
@@ -74,6 +75,7 @@ export function PlayerController({
   onUserInterruptWalk,
   onWalkProgress,
   onJourneyProgress,
+  suspendKeyboard = false,
 }: PlayerControllerProps) {
   const { camera, gl } = useThree();
   const keys = useRef<Record<string, boolean>>({});
@@ -121,6 +123,7 @@ export function PlayerController({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (suspendKeyboard) return;
       const target = e.target as HTMLElement | null;
       const isTextInput =
         target &&
@@ -202,7 +205,7 @@ export function PlayerController({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
-  }, [gl.domElement, isGuidedTour, onUserInterruptWalk, onWalkProgress]);
+  }, [gl.domElement, isGuidedTour, onUserInterruptWalk, onWalkProgress, suspendKeyboard]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);

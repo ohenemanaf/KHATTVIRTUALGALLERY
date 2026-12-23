@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
-import { HALLS } from './data/halls';
+import { HALLS, MOSQUE } from './data/halls';
+import {
+  getSpreadIndexForSurah,
+  loadFullQuran,
+  paginateQuran,
+  type MushafPagination,
+  type QuranSurah,
+} from './data/quranPaginator';
 import { artworkRepository } from './repositories/artworkRepository';
 import { spatialAudio } from './audio/ambientSound';
 import { assignArtworkSlots } from './three/artworkSlots';
 import { resolveMovement } from './three/collision';
 import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
+import { REHAL_BOOK_REST_POS, type QuranBookPhase } from './three/quranBookAnimation';
 import { computeJourneyProgress } from './three/scrollPhysics';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
@@ -13,6 +21,7 @@ import { FloorplanPopover } from './components/FloorplanPopover';
 import { ArtworkInspector } from './components/ArtworkInspector';
 import { HallDirectoryModal } from './components/HallDirectoryModal';
 import { CreationStudioModal } from './components/CreationStudioModal';
+import { QuranReaderModal } from './components/QuranReaderModal';
 import { WebGLFallback } from './components/WebGLFallback';
 import type { MobileMoveInput, WalkGoal } from './three/PlayerController';
 
@@ -50,6 +59,17 @@ export function App() {
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
+
+  // Interactive 3D Quran Shelf -> Rehal Stand -> RTL Page-Flipping Mushaf state
+  const [quranPhase, setQuranPhase] = useState<QuranBookPhase>('idle');
+  const [quranShelfOrigin, setQuranShelfOrigin] = useState<[number, number, number]>([0, 2.55, MOSQUE.northZ + 0.65]);
+  const [quranSurahs, setQuranSurahs] = useState<QuranSurah[]>([]);
+  const [quranPagination, setQuranPagination] = useState<MushafPagination | null>(null);
+  const [quranSpreadIndex, setQuranSpreadIndex] = useState(0);
+  const [quranReaderVisible, setQuranReaderVisible] = useState(false);
+  const [quranTurnToken, setQuranTurnToken] = useState(0);
+  const [quranTurnDir, setQuranTurnDir] = useState<'next' | 'prev'>('next');
+
   const [mobileInput, setMobileInput] = useState<MobileMoveInput>({
     forward: 0,
     strafe: 0,
@@ -190,6 +210,99 @@ export function App() {
     }
   }, []);
 
+  const ensureQuranLoaded = useCallback(async () => {
+    if (quranPagination) return quranPagination;
+    const loaded = await loadFullQuran();
+    const paginated = paginateQuran(loaded);
+    setQuranSurahs(loaded);
+    setQuranPagination(paginated);
+    return paginated;
+  }, [quranPagination]);
+
+  const handleClickQuranShelf = useCallback(
+    (origin: [number, number, number]) => {
+      void ensureQuranLoaded();
+      setSelectedArtwork(null);
+      setShowDirectory(false);
+      setStudioInspiration(null);
+      setEditingArtwork(null);
+      setIsGuidedTour(false);
+      setActiveHall('royal-gold');
+      setQuranShelfOrigin(origin);
+      setQuranReaderVisible(false);
+      setQuranPhase('flying-to-stand');
+      setWalkIndicator({ x: 0, z: -19.45 });
+      setWalkGoal((prev) => ({
+        waypoints: [{ x: 0, z: -19.45, lookAt: REHAL_BOOK_REST_POS }],
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    },
+    [ensureQuranLoaded],
+  );
+
+  const handleQuranArrivedOpen = useCallback(() => {
+    setQuranPhase((cur) => {
+      if (cur === 'flying-to-stand') return 'opening';
+      if (cur === 'opening') {
+        setQuranReaderVisible(true);
+        return 'open';
+      }
+      return cur;
+    });
+  }, []);
+
+  const handleQuranReturnToShelf = useCallback(() => {
+    setQuranReaderVisible(false);
+    setQuranPhase('closing');
+  }, []);
+
+  const handleQuranReturnedStep = useCallback(() => {
+    setQuranPhase((cur) => {
+      if (cur === 'closing') return 'returning';
+      if (cur === 'returning') return 'idle';
+      return cur;
+    });
+  }, []);
+
+  const handleChangeQuranSpread = useCallback((nextSpread: number, direction: 'next' | 'prev') => {
+    setQuranTurnDir(direction);
+    setQuranTurnToken((t) => t + 1);
+    setQuranSpreadIndex(nextSpread);
+  }, []);
+
+  const handleFlipQuranFrom3D = useCallback(
+    (direction: 'next' | 'prev') => {
+      if (!quranPagination) return;
+      const maxSpread = Math.max(0, quranPagination.totalSpreads - 1);
+      setQuranTurnDir(direction);
+      setQuranTurnToken((t) => t + 1);
+      setQuranSpreadIndex((cur) =>
+        direction === 'next' ? Math.min(maxSpread, cur + 1) : Math.max(0, cur - 1),
+      );
+    },
+    [quranPagination],
+  );
+
+  // Support deep-linking straight to any Surah (e.g. ?quran=1 or ?quran=114)
+  useEffect(() => {
+    const requestedQuran = new URLSearchParams(window.location.search).get('quran');
+    if (!requestedQuran) return;
+    const surahId = Number(requestedQuran);
+    if (!Number.isFinite(surahId) || surahId < 1 || surahId > 114) return;
+    void loadFullQuran().then((loaded) => {
+      const paginated = paginateQuran(loaded);
+      setQuranSurahs(loaded);
+      setQuranPagination(paginated);
+      setQuranSpreadIndex(getSpreadIndexForSurah(paginated, surahId));
+      setActiveHall('royal-gold');
+      setQuranPhase('open');
+      setQuranReaderVisible(true);
+    });
+  }, []);
+
+  const quranRightPage = quranPagination ? quranPagination.pages[quranSpreadIndex * 2] ?? null : null;
+  const quranLeftPage = quranPagination ? quranPagination.pages[quranSpreadIndex * 2 + 1] ?? null : null;
+
   useEffect(() => {
     artworkRepository.listArtworks().then((loaded) => {
       setArtworks(loaded);
@@ -262,6 +375,18 @@ export function App() {
         onWalkProgress={setWalkIndicator}
         onJourneyProgress={setJourneyProgress}
         onSelectArtwork={handleSelectArtwork}
+        quranPhase={quranPhase}
+        quranShelfOrigin={quranShelfOrigin}
+        quranRightPage={quranRightPage}
+        quranLeftPage={quranLeftPage}
+        quranTurnToken={quranTurnToken}
+        quranTurnDir={quranTurnDir}
+        onClickQuranShelf={handleClickQuranShelf}
+        onQuranArrivedOpen={handleQuranArrivedOpen}
+        onQuranReturnedToShelf={handleQuranReturnedStep}
+        onQuranReopenReader={() => setQuranReaderVisible(true)}
+        onQuranFlipFrom3D={handleFlipQuranFrom3D}
+        suspendKeyboard={quranReaderVisible || Boolean(studioInspiration)}
       />
 
       <HUD
@@ -329,6 +454,63 @@ export function App() {
             setStudioInspiration(null);
           }}
           onExhibitArtwork={handleExhibitArtwork}
+        />
+      )}
+
+      {quranPhase === 'open' && !quranReaderVisible && (
+        <div
+          style={{
+            position: 'fixed',
+            right: '1.25rem',
+            bottom: '5rem',
+            zIndex: 35,
+            display: 'flex',
+            gap: '0.45rem',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setQuranReaderVisible(true)}
+            style={{
+              backgroundColor: '#0e4c4b',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '9999px',
+              padding: '0.52rem 1rem',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+            }}
+          >
+            Open Mushaf Reader
+          </button>
+          <button
+            type="button"
+            onClick={handleQuranReturnToShelf}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.9)',
+              color: '#1d1d1f',
+              border: '1px solid rgba(0,0,0,0.1)',
+              borderRadius: '9999px',
+              padding: '0.52rem 0.9rem',
+              fontSize: '0.8rem',
+              fontWeight: 500,
+              boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+            }}
+          >
+            Return to Shelf
+          </button>
+        </div>
+      )}
+
+      {quranReaderVisible && quranPagination && (
+        <QuranReaderModal
+          surahs={quranSurahs}
+          pagination={quranPagination}
+          spreadIndex={quranSpreadIndex}
+          onChangeSpread={handleChangeQuranSpread}
+          onMinimizeToStand={() => setQuranReaderVisible(false)}
+          onReturnToShelf={handleQuranReturnToShelf}
         />
       )}
     </main>

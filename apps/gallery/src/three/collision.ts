@@ -1,4 +1,5 @@
 import { ALL_PILLARS, MOSQUE } from '../data/halls';
+import { REHAL_COLLISION_RADIUS, REHAL_POS } from './quranBookAnimation';
 
 /** Distance kept between the visitor's eye and any wall or pillar. */
 export const BODY_RADIUS = 0.65;
@@ -74,6 +75,17 @@ export function resolveMovement(
     else if (m === dRight) x = pool.maxX + BODY_RADIUS;
     else if (m === dTop) z = pool.minZ - BODY_RADIUS;
     else z = pool.maxZ + BODY_RADIUS;
+  }
+
+  // Smooth circle push-out around the carved walnut Rehal Quran stand
+  const rehalMinDist = REHAL_COLLISION_RADIUS + BODY_RADIUS;
+  const rdx = x - REHAL_POS[0];
+  const rdz = z - REHAL_POS[2];
+  const rDistSq = rdx * rdx + rdz * rdz;
+  if (rDistSq < rehalMinDist * rehalMinDist) {
+    const rDist = Math.sqrt(rDistSq) || 0.0001;
+    x = REHAL_POS[0] + (rdx / rDist) * rehalMinDist;
+    z = REHAL_POS[2] + (rdz / rDist) * rehalMinDist;
   }
 
   return { x, z };

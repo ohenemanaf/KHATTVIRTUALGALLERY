@@ -569,6 +569,9 @@ export function HUD({
                 <strong style={{ color: 'var(--apple-ink)' }}>Look Around:</strong> Click and drag anywhere on the scene.
               </li>
               <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Quran Stand &amp; Mushaf:</strong> Click any of the 3 Qibla bookshelves (or the carved walnut Rehal stand) to bring the Mushaf forward, then drag or click pages from Al-Fatiha to An-Nas.
+              </li>
+              <li>
                 <strong style={{ color: 'var(--apple-ink)' }}>Inspect &amp; Download:</strong> Click any framed wall artwork.
               </li>
             </ul>

@@ -46,6 +46,7 @@ interface GrandMosqueProps {
   preset: LightingPreset;
   onFloorClick?: (point: { x: number; z: number }) => void;
   walkIndicator?: { x: number; z: number } | null;
+  onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
 }
 
 const WHITE_STONE = '#ffffff';
@@ -64,6 +65,7 @@ export function GrandMosque({
   preset,
   onFloorClick,
   walkIndicator,
+  onClickQuranShelf,
 }: GrandMosqueProps) {
   const { camera } = useThree();
   const hoverFootprintRef = useRef<THREE.Mesh>(null);
@@ -461,6 +463,7 @@ export function GrandMosque({
         bookshelfTexture={textures.bookshelf}
         mihrabIntensity={preset.mihrabIntensity}
         isNight={isNight}
+        onClickQuranShelf={onClickQuranShelf}
       />
 
       {/* Courtyard Facade Title */}
@@ -1617,12 +1620,15 @@ function QiblaTripartiteSanctuary({
   bookshelfTexture,
   mihrabIntensity,
   isNight,
+  onClickQuranShelf,
 }: {
   plasterBump: THREE.Texture;
   bookshelfTexture: THREE.Texture;
   mihrabIntensity: number;
   isNight: boolean;
+  onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
 }) {
+  const [hoveredAlcove, setHoveredAlcove] = useState<number | null>(null);
   const friezeTex = useMemo(() => createQiblaFriezeTexture(), []);
   const crestWords = useMemo(() => ['المؤمن', 'السلام', 'القدوس'], []);
   const crestTextures = useMemo(
@@ -1716,29 +1722,81 @@ function QiblaTripartiteSanctuary({
             <meshStandardMaterial map={crestTextures[idx]} transparent roughness={0.45} metalness={0.14} />
           </mesh>
 
-          {/* 3D Recessed Walnut-Wood Quran Bookshelf */}
-          <group position={[0, 2.42, 0.065]}>
+          {/* 3D Recessed Walnut-Wood Quran Bookshelf (hover & click to summon Mushaf to Rehal) */}
+          <group
+            position={[0, 2.42, 0.065]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHoveredAlcove(idx);
+              document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              setHoveredAlcove((cur) => (cur === idx ? null : cur));
+              document.body.style.cursor = 'auto';
+            }}
+            onClick={(e) => {
+              if (e.delta > 6) return;
+              e.stopPropagation();
+              onClickQuranShelf?.([ax, 2.55, MOSQUE.northZ + 0.65], idx);
+            }}
+          >
             {/* Bookshelf Back with 3 Tiers of Illuminated Volumes */}
             <mesh receiveShadow position={[0, 0, 0]}>
               <planeGeometry args={[1.82, 3.36]} />
-              <meshStandardMaterial map={bookshelfTexture} roughness={0.78} />
+              <meshStandardMaterial
+                map={bookshelfTexture}
+                roughness={0.78}
+                emissive={hoveredAlcove === idx ? '#2a6f6b' : '#000000'}
+                emissiveIntensity={hoveredAlcove === idx ? 0.24 : 0}
+              />
+            </mesh>
+            {/* Highlighted Emerald-Gold Quran Spine Gently Protruding on Hover */}
+            <mesh position={[0.08, 0.02, hoveredAlcove === idx ? 0.14 : 0.07]}>
+              <boxGeometry args={[0.1, 0.44, 0.22]} />
+              <meshStandardMaterial
+                color="#0e4c4b"
+                emissive="#c99e44"
+                emissiveIntensity={hoveredAlcove === idx ? 0.45 : 0.05}
+                roughness={0.45}
+                metalness={0.22}
+              />
             </mesh>
             {/* Outer Walnut Frame (Top, Bottom, Left, Right) */}
             <mesh castShadow receiveShadow position={[0, 1.72, 0.1]}>
               <boxGeometry args={[1.98, 0.1, 0.22]} />
-              <meshStandardMaterial color="#6e4624" roughness={0.62} />
+              <meshStandardMaterial
+                color="#6e4624"
+                roughness={0.62}
+                emissive="#c99e44"
+                emissiveIntensity={hoveredAlcove === idx ? 0.32 : 0}
+              />
             </mesh>
             <mesh castShadow receiveShadow position={[0, -1.72, 0.1]}>
               <boxGeometry args={[1.98, 0.1, 0.22]} />
-              <meshStandardMaterial color="#6e4624" roughness={0.62} />
+              <meshStandardMaterial
+                color="#6e4624"
+                roughness={0.62}
+                emissive="#c99e44"
+                emissiveIntensity={hoveredAlcove === idx ? 0.32 : 0}
+              />
             </mesh>
             <mesh castShadow receiveShadow position={[-0.94, 0, 0.1]}>
               <boxGeometry args={[0.1, 3.54, 0.22]} />
-              <meshStandardMaterial color="#6e4624" roughness={0.62} />
+              <meshStandardMaterial
+                color="#6e4624"
+                roughness={0.62}
+                emissive="#c99e44"
+                emissiveIntensity={hoveredAlcove === idx ? 0.32 : 0}
+              />
             </mesh>
             <mesh castShadow receiveShadow position={[0.94, 0, 0.1]}>
               <boxGeometry args={[0.1, 3.54, 0.22]} />
-              <meshStandardMaterial color="#6e4624" roughness={0.62} />
+              <meshStandardMaterial
+                color="#6e4624"
+                roughness={0.62}
+                emissive="#c99e44"
+                emissiveIntensity={hoveredAlcove === idx ? 0.32 : 0}
+              />
             </mesh>
             {/* 2 Projecting Horizontal Interior Walnut Shelves */}
             <mesh castShadow receiveShadow position={[0, 0.56, 0.09]}>
