@@ -6,18 +6,33 @@ export type QuranBookPhase =
   | 'closing'
   | 'returning';
 
-/** Carved walnut Rehal stand centered on the turquoise carpet before the tripartite Qibla shelves. */
+/** Carved walnut Islamic Mosque Kursi (stand) centered before the tripartite Qibla shelves. */
 export const REHAL_POS: [number, number, number] = [0, 0, -21.5];
 
-/** Resting world position of the Mushaf spine on the Rehal cradle. */
-export const REHAL_BOOK_REST_POS: [number, number, number] = [0, 1.12, -21.48];
+/** Local height of the V-cradle reading surface hinge on the Mosque Kursi. */
+export const REHAL_CRADLE_LOCAL_Y = 0.96;
 
-/** Smooth walk-around collision radius around the Rehal stand base. */
-export const REHAL_COLLISION_RADIUS = 0.55;
+/**
+ * Negative X rotation tilts local +Z (open page normal) UP (+Y) and SOUTH (+Z)
+ * toward a standing visitor at z > -21.5!
+ * n = (0, -sin(-1.05), cos(-1.05)) ≈ (0, +0.867, +0.498).
+ */
+export const REHAL_CRADLE_TILT_X = -1.05;
 
-export const FLY_DURATION = 1.25;
-export const OPEN_DURATION = 0.85;
-export const RETURN_DURATION = 1.05;
+/** Open V-dihedral angle (~16°) matching both the Kursi wooden wings and the open Mushaf wings. */
+export const REHAL_WING_DIHEDRAL = 0.28;
+
+/** Resting world position of the Mushaf spine directly inside the Kursi V-trough. */
+export const REHAL_BOOK_REST_POS: [number, number, number] = [0, 0.99, -21.48];
+
+/** Smooth walk-around collision radius around the carved Mosque Kursi base. */
+export const REHAL_COLLISION_RADIUS = 0.62;
+
+export const FLY_DURATION = 1.35;
+export const OPEN_DURATION = 0.9;
+export const SETTLE_DELAY = 0.4;
+export const CLOSE_DURATION = 0.65;
+export const RETURN_DURATION = 1.1;
 
 export function easeInOutCubic(t: number): number {
   const x = Math.max(0, Math.min(1, t));
@@ -31,9 +46,11 @@ export interface FlightTransform {
 }
 
 /**
- * Evaluates a graceful parabolic arc from a bookshelf alcove (`origin`)
- * to the angled Rehal book cradle (`target`), rotating smoothly from a
- * vertical shelf-spine orientation into the forward-tilted reader cradle.
+ * Smooth 3-stage trajectory of the closed Mushaf leaving a Qibla shelf (`origin`)
+ * and settling cleanly into the tilted Mosque Kursi V-cradle (`target`):
+ * 1) Gentle forward slide out of the recessed walnut alcove (+Z clearance).
+ * 2) Cubic-eased parabolic lift arc (+0.55 m) down into the cradle.
+ * 3) Clean pitch-only tilt from vertical [0, 0, 0] to [REHAL_CRADLE_TILT_X, 0, 0] with zero Z-twist glitches.
  */
 export function evaluateFlightTransform(
   origin: [number, number, number],
@@ -43,20 +60,20 @@ export function evaluateFlightTransform(
   const clamped = Math.max(0, Math.min(1, t));
   const e = easeInOutCubic(clamped);
 
-  // Subtle initial pop outward (+Z) from the recessed shelf before arcing down to the stand
-  const popOutZ = Math.sin(clamped * Math.PI) * 0.72;
-  const arcLiftY = Math.sin(clamped * Math.PI) * 0.65;
+  // Pull smoothly forward (+Z) out of the shelf niche first before arcing down
+  const popOutZ = Math.sin(clamped * Math.PI) * 0.68;
+  const arcLiftY = Math.sin(clamped * Math.PI) * 0.55;
 
   const px = origin[0] + (target[0] - origin[0]) * e;
   const py = origin[1] + (target[1] - origin[1]) * e + arcLiftY;
   const pz = origin[2] + (target[2] - origin[2]) * e + popOutZ;
 
-  // Shelf spine rotation [0, 0, Math.PI/2] -> Rehal cradle reading angle [0.52, 0, 0]
-  const rx = 0.52 * e;
-  const ry = Math.sin(clamped * Math.PI) * 0.14;
-  const rz = (Math.PI / 2) * (1 - e);
+  // Vertical shelf book [0,0,0] -> tilted cradle posture [REHAL_CRADLE_TILT_X, 0, 0]
+  const rx = REHAL_CRADLE_TILT_X * e || 0;
+  const ry = Math.sin(clamped * Math.PI) * 0.08 * Math.sign(origin[0] || 0) || 0;
+  const rz = 0;
 
-  const scale = 0.62 + (1 - 0.62) * e;
+  const scale = 0.68 + (1 - 0.68) * e;
 
   return {
     position: [px, py, pz],
@@ -65,30 +82,42 @@ export function evaluateFlightTransform(
   };
 }
 
-/**
- * Authentic RTL Arabic hardcover opening rotation angle (hinged on the right spine edge).
- * 0 = closed flat over right page block, 1 = opened cleanly onto the Rehal wing.
- */
-export function evaluateCoverAngle(openAmount: number): number {
-  const e = easeInOutCubic(openAmount);
-  return e * Math.PI * 0.88;
+export interface BookWingAngles {
+  leftWingY: number;
+  rightWingY: number;
 }
 
 /**
- * Animated 3D turning leaf pivot angle across the central book spine.
- * For Arabic RTL:
- * - 'next' (forward toward An-Nas) lifts the left leaf (-Math.PI -> 0, or 0 -> Math.PI across spine).
- * - 'prev' (backward toward Al-Fatiha) sweeps from right back to left.
+ * Physically accurate two-wing spine hinge angles (radians around local Y axis):
+ * - openAmount = 0 (closed Mushaf): both wings fold symmetrically inward to ±(π/2 - 0.02)
+ *   so the leather covers enclose the pages cleanly with zero self-intersection.
+ * - openAmount = 1 (open on Kursi): both wings unfold to ±REHAL_WING_DIHEDRAL (±16°),
+ *   sitting flush and coplanar on the Kursi's angled walnut V-cradle wings.
+ */
+export function evaluateBookWingAngles(openAmount: number): BookWingAngles {
+  const e = easeInOutCubic(openAmount);
+  const closedAngle = Math.PI / 2 - 0.02;
+  const angle = closedAngle + (REHAL_WING_DIHEDRAL - closedAngle) * e;
+  return {
+    leftWingY: angle,
+    rightWingY: -angle,
+  };
+}
+
+/**
+ * Smooth 3D turning leaf pivot angle across the central spine (Arabic RTL):
+ * - 'next' (forward toward An-Nas): sweeps left leaf over spine to right wing.
+ * - 'prev' (backward toward Al-Fatiha): sweeps right leaf back to left wing.
  */
 export function evaluatePageTurnAngle(
   turnProgress: number,
   direction: 'next' | 'prev',
 ): number {
   const e = easeInOutCubic(turnProgress);
+  const start = REHAL_WING_DIHEDRAL;
+  const end = Math.PI - REHAL_WING_DIHEDRAL;
   if (direction === 'next') {
-    // Starts resting on left side (-0.12) and sweeps over to right side (Math.PI - 0.12)
-    return -0.12 + e * (Math.PI - 0.24);
+    return start + e * (end - start);
   }
-  // Starts on right side and sweeps back to left side
-  return Math.PI - 0.12 - e * (Math.PI - 0.24);
+  return end - e * (end - start);
 }

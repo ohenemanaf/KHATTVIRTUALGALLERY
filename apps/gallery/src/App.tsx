@@ -283,11 +283,13 @@ export function App() {
     [quranPagination],
   );
 
-  // Support deep-linking straight to any Surah (e.g. ?quran=1 or ?quran=114)
+  // Support deep-linking straight to any Surah (e.g. ?quran=1, ?quran=114, or ?quran=1&view=stand)
   useEffect(() => {
-    const requestedQuran = new URLSearchParams(window.location.search).get('quran');
+    const params = new URLSearchParams(window.location.search);
+    const requestedQuran = params.get('quran');
     if (!requestedQuran) return;
-    const surahId = Number(requestedQuran);
+    const standOnly = requestedQuran === 'stand' || params.get('view') === 'stand';
+    const surahId = requestedQuran === 'stand' ? 1 : Number(requestedQuran);
     if (!Number.isFinite(surahId) || surahId < 1 || surahId > 114) return;
     void loadFullQuran().then((loaded) => {
       const paginated = paginateQuran(loaded);
@@ -296,7 +298,13 @@ export function App() {
       setQuranSpreadIndex(getSpreadIndexForSurah(paginated, surahId));
       setActiveHall('royal-gold');
       setQuranPhase('open');
-      setQuranReaderVisible(true);
+      setQuranReaderVisible(!standOnly);
+      if (standOnly) {
+        setWalkGoal((prev) => ({
+          waypoints: [{ x: 0, z: -20.1, lookAt: REHAL_BOOK_REST_POS }],
+          seq: (prev?.seq ?? 0) + 1,
+        }));
+      }
     });
   }, []);
 
@@ -472,7 +480,7 @@ export function App() {
             type="button"
             onClick={() => setQuranReaderVisible(true)}
             style={{
-              backgroundColor: '#0e4c4b',
+              backgroundColor: '#8b1520',
               color: '#ffffff',
               border: 'none',
               borderRadius: '9999px',

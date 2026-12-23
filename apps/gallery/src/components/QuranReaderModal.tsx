@@ -29,30 +29,175 @@ interface QuranReaderModalProps {
 }
 
 const QUICK_SURAHS: { id: number; label: string }[] = [
-  { id: 1, label: 'Al-Fatiha · 1' },
-  { id: 18, label: 'Al-Kahf · 18' },
-  { id: 36, label: 'Ya-Sin · 36' },
-  { id: 55, label: 'Ar-Rahman · 55' },
-  { id: 67, label: 'Al-Mulk · 67' },
-  { id: 112, label: 'Al-Ikhlas · 112' },
-  { id: 114, label: 'An-Nas · 114' },
+  { id: 1, label: 'الفاتحة · 1' },
+  { id: 18, label: 'الكهف · 18' },
+  { id: 36, label: 'يس · 36' },
+  { id: 55, label: 'الرحمن · 55' },
+  { id: 67, label: 'الملك · 67' },
+  { id: 112, label: 'الإخلاص · 112' },
+  { id: 114, label: 'الناس · 114' },
 ];
+
+/** Crisp repeating geometric brown-gold lattice border matching the user's Mushaf reference photo. */
+const LATTICE_BORDER_SVG = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'>
+    <rect width='22' height='22' fill='#6a451f'/>
+    <polygon points='11,1 21,11 11,21 1,11' fill='#c69856' stroke='#3f250d' stroke-width='1.3'/>
+    <polygon points='11,5 17,11 11,17 5,11' fill='#8a5d2a'/>
+    <circle cx='11' cy='11' r='2' fill='#f2d59b'/>
+  </svg>`,
+)}")`;
 
 interface FlipAnim {
   direction: 'next' | 'prev';
   progress: number; // 0..1
   targetSpread: number;
+  isSpringBack?: boolean;
+}
+
+/** Authentic pale-mint & brown-gold 8-point octagonal star ayah medallion matching the reference photo. */
+function AyahStarRosette({ num }: { num: number }) {
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+        width: '1.52em',
+        height: '1.52em',
+        margin: '0 0.22em',
+        verticalAlign: 'middle',
+        lineHeight: 1,
+      }}
+    >
+      <svg
+        viewBox="0 0 40 40"
+        width="100%"
+        height="100%"
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0 }}
+      >
+        <rect
+          x="6"
+          y="6"
+          width="28"
+          height="28"
+          fill="#c4e7dc"
+          stroke="#6b4420"
+          strokeWidth="2.4"
+        />
+        <rect
+          x="6"
+          y="6"
+          width="28"
+          height="28"
+          transform="rotate(45 20 20)"
+          fill="#c4e7dc"
+          stroke="#6b4420"
+          strokeWidth="2.4"
+        />
+        <circle cx="20" cy="20" r="12.5" fill="#d4efe6" stroke="#8a6234" strokeWidth="1.2" />
+      </svg>
+      <span
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          fontFamily: 'var(--font-arabic)',
+          fontSize: '0.62em',
+          color: '#1b1a14',
+          fontWeight: 700,
+          lineHeight: 1,
+          transform: 'translateY(1px)',
+        }}
+      >
+        {toArabicDigits(num)}
+      </span>
+    </span>
+  );
+}
+
+/** Iconic emerald-green & gold Surah title header banner with twin green circular ornaments. */
+function SurahHeaderBanner({ name }: { name: string }) {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr auto auto auto 1fr',
+        alignItems: 'center',
+        border: '1.5px solid #2b4a26',
+        backgroundColor: '#1f942c',
+        borderRadius: '3px',
+        padding: '0.18rem 0.28rem',
+        marginBottom: '0.55rem',
+        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.22)',
+      }}
+    >
+      <div
+        style={{
+          height: '28px',
+          background:
+            'repeating-radial-gradient(circle at 8px 14px, #126d1e 0, #126d1e 3px, #25a836 3px, #25a836 6px)',
+          borderRadius: '2px',
+          marginRight: '4px',
+        }}
+      />
+      <div
+        style={{
+          width: '26px',
+          height: '26px',
+          borderRadius: '9999px',
+          backgroundColor: '#137c23',
+          border: '1.5px solid #c9a148',
+          boxShadow: 'inset 0 0 0 2px rgba(255,255,255,0.35)',
+        }}
+      />
+      <div
+        style={{
+          backgroundColor: '#fffee9',
+          border: '1.5px solid #2b4a26',
+          borderRadius: '4px',
+          padding: '0.1rem 1.25rem',
+          margin: '0 6px',
+          fontFamily: 'var(--font-quran)',
+          fontSize: '1.35rem',
+          lineHeight: 1.5,
+          color: '#171612',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        سُورَةُ {name}
+      </div>
+      <div
+        style={{
+          width: '26px',
+          height: '26px',
+          borderRadius: '9999px',
+          backgroundColor: '#137c23',
+          border: '1.5px solid #c9a148',
+          boxShadow: 'inset 0 0 0 2px rgba(255,255,255,0.35)',
+        }}
+      />
+      <div
+        style={{
+          height: '28px',
+          background:
+            'repeating-radial-gradient(circle at 8px 14px, #126d1e 0, #126d1e 3px, #25a836 3px, #25a836 6px)',
+          borderRadius: '2px',
+          marginLeft: '4px',
+        }}
+      />
+    </div>
+  );
 }
 
 function MushafPageView({
   page,
   side,
-  showTranslation,
   arabicSize,
 }: {
   page: MushafPage | null;
   side: 'right' | 'left';
-  showTranslation: boolean;
   arabicSize: number;
 }) {
   if (!page) {
@@ -60,28 +205,45 @@ function MushafPageView({
       <div
         style={{
           height: '100%',
+          padding: '10px',
+          backgroundColor: '#fffee9',
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.6rem',
-          padding: '2rem',
-          color: '#7c6b4e',
-          textAlign: 'center',
         }}
       >
         <div
           style={{
-            fontFamily: 'var(--font-arabic)',
-            fontSize: '2.1rem',
-            color: '#0e4c4b',
-            fontWeight: 700,
+            flex: 1,
+            padding: '14px',
+            backgroundImage: LATTICE_BORDER_SVG,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '20px 20px',
+            border: '1.5px solid #3f250d',
+            display: 'flex',
           }}
         >
-          صَدَقَ ٱللَّهُ ٱلْعَظِيمُ
-        </div>
-        <div style={{ fontSize: '0.82rem', color: '#8b7a5a' }}>
-          Completion of the Noble Quran · Al-Fatiha to An-Nas
+          <div
+            style={{
+              flex: 1,
+              backgroundColor: '#fffee9',
+              border: '1.5px solid #593818',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '2rem',
+              textAlign: 'center',
+            }}
+          >
+            <div
+              style={{
+                fontFamily: 'var(--font-quran)',
+                fontSize: '2.5rem',
+                color: '#155d20',
+                lineHeight: 1.8,
+              }}
+            >
+              صَدَقَ ٱللَّهُ ٱلۡعَظِيمُ
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -89,212 +251,119 @@ function MushafPageView({
 
   return (
     <div
-      className="apple-scroll-panel"
       style={{
         height: '100%',
-        overflowY: 'auto',
-        padding: '1.15rem 1.35rem 1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        padding: '10px',
         background:
           side === 'right'
-            ? 'linear-gradient(90deg, rgba(160,128,74,0.14) 0%, rgba(252,246,232,0) 7%, rgba(252,246,232,0) 100%)'
-            : 'linear-gradient(270deg, rgba(160,128,74,0.14) 0%, rgba(252,246,232,0) 7%, rgba(252,246,232,0) 100%)',
+            ? 'linear-gradient(90deg, rgba(96,62,24,0.16) 0%, #fffee9 7%, #fffee9 100%)'
+            : 'linear-gradient(270deg, rgba(96,62,24,0.16) 0%, #fffee9 7%, #fffee9 100%)',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
+      {/* Continuous Repeating Geometric Brown-Gold Lattice Frame (matches reference photo on all 4 sides) */}
       <div
         style={{
-          border: '2px solid rgba(59, 140, 145, 0.5)',
-          borderRadius: '8px',
-          padding: '0.28rem',
           flex: 1,
+          minHeight: 0,
+          padding: '14px',
+          backgroundImage: LATTICE_BORDER_SVG,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '20px 20px',
+          border: '1.5px solid #3f250d',
           display: 'flex',
-          flexDirection: 'column',
+          overflow: 'hidden',
         }}
       >
         <div
           style={{
-            border: '1px solid rgba(201, 161, 72, 0.72)',
-            borderRadius: '5px',
-            padding: '0.9rem 1rem 0.75rem',
+            flex: 1,
+            minHeight: 0,
+            backgroundColor: '#fffee9',
+            border: '1.5px solid #593818',
+            padding: '0.6rem 0.95rem 0.4rem',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            overflow: 'hidden',
+          }}
+        >
+        {/* Pure Arabic Mushaf Content (KFGQPC Uthmanic ONLY) */}
+        <div
+          dir="rtl"
+          style={{
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.75rem',
+            justifyContent: page.blocks.length === 1 && page.primarySurahId === 1 ? 'center' : 'flex-start',
+            gap: '0.45rem',
+            overflow: 'hidden',
           }}
         >
-          {/* Running Page Top Header */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontSize: '0.7rem',
-              color: '#8b7340',
-              borderBottom: '1px solid rgba(201,161,72,0.28)',
-              paddingBottom: '0.32rem',
-            }}
-          >
-            <span>{page.primarySurahTransliteration}</span>
-            <span style={{ fontFamily: 'var(--font-arabic)', fontSize: '0.92rem', color: '#0e4c4b', fontWeight: 700 }}>
-              سورة {page.primarySurahName}
-            </span>
-          </div>
+          {page.blocks.map((block, bIdx) => (
+            <section
+              key={`${block.surahId}-${bIdx}`}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.2rem',
+              }}
+            >
+              {block.isSurahStart && <SurahHeaderBanner name={block.surahName} />}
 
-          {/* Blocks of Surahs / Verses */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem', flex: 1 }}>
-            {page.blocks.map((block, bIdx) => (
-              <section key={`${block.surahId}-${bIdx}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                {block.isSurahStart && (
-                  <div
-                    style={{
-                      background: 'linear-gradient(90deg, rgba(14,76,75,0.08), rgba(201,161,72,0.16), rgba(14,76,75,0.08))',
-                      border: '1.5px solid rgba(185, 147, 60, 0.65)',
-                      borderRadius: '8px',
-                      padding: '0.45rem 0.75rem',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontFamily: 'var(--font-arabic)',
-                        fontSize: '1.35rem',
-                        fontWeight: 700,
-                        color: '#0e4c4b',
-                        lineHeight: 1.35,
-                      }}
-                    >
-                      سُورَةُ {block.surahName}
-                    </div>
-                    <div style={{ fontSize: '0.67rem', color: '#7a6745', letterSpacing: '0.03em' }}>
-                      {block.surahId}. {block.surahTransliteration} · {block.surahTranslation} · {block.surahType} ({block.totalVerses} ayahs)
-                    </div>
-                  </div>
-                )}
+              {block.showBismillah && (
+                <div
+                  style={{
+                    fontFamily: 'var(--font-quran)',
+                    fontSize: `${Math.max(1.18, arabicSize * 0.92)}rem`,
+                    color: '#171512',
+                    textAlign: 'center',
+                    lineHeight: 1.95,
+                    marginBottom: '0.15rem',
+                  }}
+                >
+                  بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
+                </div>
+              )}
 
-                {block.showBismillah && (
-                  <div
-                    dir="rtl"
-                    style={{
-                      fontFamily: 'var(--font-arabic)',
-                      fontSize: `${Math.max(1.1, arabicSize * 0.92)}rem`,
-                      color: '#2d2419',
-                      textAlign: 'center',
-                      padding: '0.12rem 0',
-                      lineHeight: 1.7,
-                    }}
-                  >
-                    بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
-                  </div>
-                )}
+              <p
+                style={{
+                  fontFamily: 'var(--font-quran)',
+                  fontSize: `${page.primarySurahId === 1 ? arabicSize * 1.12 : arabicSize}rem`,
+                  lineHeight: page.primarySurahId === 1 ? 2.55 : 2.32,
+                  color: '#171512',
+                  textAlign: 'justify',
+                  textAlignLast: 'center',
+                  wordSpacing: '0.08em',
+                  margin: 0,
+                }}
+              >
+                {block.verses.map((v) => (
+                  <span key={v.id}>
+                    {v.text}
+                    <AyahStarRosette num={v.id} />{' '}
+                  </span>
+                ))}
+              </p>
+            </section>
+          ))}
+        </div>
 
-                {showTranslation ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.58rem' }}>
-                    {block.verses.map((v) => (
-                      <div
-                        key={v.id}
-                        style={{
-                          borderBottom: '1px solid rgba(185, 147, 60, 0.16)',
-                          paddingBottom: '0.45rem',
-                        }}
-                      >
-                        <div
-                          dir="rtl"
-                          style={{
-                            fontFamily: 'var(--font-arabic)',
-                            fontSize: `${arabicSize}rem`,
-                            lineHeight: 2.05,
-                            color: '#1b1610',
-                            textAlign: 'right',
-                          }}
-                        >
-                          {v.text}{' '}
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              minWidth: '1.5em',
-                              height: '1.5em',
-                              padding: '0 0.2em',
-                              borderRadius: '9999px',
-                              border: '1px solid rgba(185, 147, 60, 0.72)',
-                              backgroundColor: 'rgba(201,161,72,0.1)',
-                              color: '#0e4c4b',
-                              fontSize: '0.62em',
-                              fontWeight: 700,
-                              verticalAlign: 'middle',
-                              margin: '0 0.18em',
-                            }}
-                          >
-                            {toArabicDigits(v.id)}
-                          </span>
-                        </div>
-                        {v.translation && (
-                          <div
-                            style={{
-                              fontSize: '0.78rem',
-                              lineHeight: 1.5,
-                              color: '#5a4e3b',
-                              marginTop: '0.18rem',
-                              direction: 'ltr',
-                              textAlign: 'left',
-                            }}
-                          >
-                            <span style={{ color: '#8b7340', fontWeight: 600 }}>{v.id}.</span> {v.translation}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p
-                    dir="rtl"
-                    style={{
-                      fontFamily: 'var(--font-arabic)',
-                      fontSize: `${arabicSize}rem`,
-                      lineHeight: 2.15,
-                      color: '#1b1610',
-                      textAlign: 'justify',
-                      textAlignLast: 'center',
-                      wordSpacing: '0.06em',
-                    }}
-                  >
-                    {block.verses.map((v) => (
-                      <span key={v.id}>
-                        {v.text}{' '}
-                        <span
-                          style={{
-                            color: '#0e4c4b',
-                            fontSize: '0.82em',
-                            fontWeight: 700,
-                            padding: '0 0.12em',
-                          }}
-                        >
-                          ﴿{toArabicDigits(v.id)}﴾
-                        </span>{' '}
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </section>
-            ))}
-          </div>
-
-          {/* Ornamental Page Footer */}
-          <div
-            style={{
-              textAlign: 'center',
-              fontFamily: 'var(--font-arabic)',
-              fontSize: '0.92rem',
-              color: '#8b7340',
-              paddingTop: '0.35rem',
-              borderTop: '1px solid rgba(201,161,72,0.25)',
-            }}
-          >
-            — {toArabicDigits(page.pageNumber)} —
-          </div>
+        {/* Minimal Arabic Page Number */}
+        <div
+          style={{
+            textAlign: 'center',
+            fontFamily: 'var(--font-arabic)',
+            fontSize: '0.92rem',
+            fontWeight: 700,
+            color: '#6b4420',
+            lineHeight: 1.2,
+            paddingTop: '0.2rem',
+          }}
+        >
+          {toArabicDigits(page.pageNumber)}
+        </div>
         </div>
       </div>
     </div>
@@ -302,10 +371,11 @@ function MushafPageView({
 }
 
 /**
- * Interactive RTL two-page illuminated Mushaf flipbook:
- * - Authentic Arabic page layout: Right page first (Al-Fatiha -> ... -> An-Nas).
- * - Mouse drag or touch swipe flips a real 3D perspective leaf across the spine.
- * - Click left/right page edge or use ArrowLeft (next) / ArrowRight (prev).
+ * Reference-exact Madinah Uthmani RTL Mushaf Flipbook (`KFGQPC Uthmanic` ONLY):
+ * - Crimson-maroon outer leather binding with gold fillet.
+ * - Geometric tan/brown-gold interlocking lattice border & ivory-cream pages.
+ * - Emerald-green Surah banners & pale-mint octagonal star ayah medallions.
+ * - Silky 1:1 mouse-drag & click 3D page-turning with dynamic fold shading & spring-back.
  */
 export function QuranReaderModal({
   surahs,
@@ -315,11 +385,11 @@ export function QuranReaderModal({
   onMinimizeToStand,
   onReturnToShelf,
 }: QuranReaderModalProps) {
-  const [showTranslation, setShowTranslation] = useState(true);
-  const [arabicSize, setArabicSize] = useState(1.26);
+  const [arabicSize, setArabicSize] = useState(1.38);
   const [showSurahIndex, setShowSurahIndex] = useState(false);
   const [surahQuery, setSurahQuery] = useState('');
   const [flip, setFlip] = useState<FlipAnim | null>(null);
+  const [isGrabbing, setIsGrabbing] = useState(false);
 
   const bookRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
@@ -349,11 +419,11 @@ export function QuranReaderModal({
     (direction: 'next' | 'prev', targetSpread: number, startProgress = 0) => {
       if (animRafRef.current !== null) cancelAnimationFrame(animRafRef.current);
       const startTime = performance.now();
-      const duration = Math.max(180, (1 - startProgress) * 420);
+      const duration = Math.max(190, (1 - startProgress) * 440);
 
       const tick = (now: number) => {
         const raw = Math.min(1, (now - startTime) / duration);
-        const eased = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+        const eased = 1 - Math.pow(1 - raw, 3);
         const progress = startProgress + (1 - startProgress) * eased;
         setFlip({ direction, progress, targetSpread });
         if (raw < 1) {
@@ -369,6 +439,27 @@ export function QuranReaderModal({
     },
     [onChangeSpread],
   );
+
+  const animateSpringBack = useCallback((direction: 'next' | 'prev', targetSpread: number, startProgress: number) => {
+    if (animRafRef.current !== null) cancelAnimationFrame(animRafRef.current);
+    const startTime = performance.now();
+    const duration = Math.max(120, startProgress * 280);
+
+    const tick = (now: number) => {
+      const raw = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - raw, 2);
+      const progress = startProgress * (1 - eased);
+      setFlip({ direction, progress, targetSpread, isSpringBack: true });
+      if (raw < 1) {
+        animRafRef.current = requestAnimationFrame(tick);
+      } else {
+        animRafRef.current = null;
+        setFlip(null);
+      }
+    };
+
+    animRafRef.current = requestAnimationFrame(tick);
+  }, []);
 
   const triggerStep = useCallback(
     (direction: 'next' | 'prev') => {
@@ -400,11 +491,9 @@ export function QuranReaderModal({
         if (showSurahIndex) setShowSurahIndex(false);
         else onMinimizeToStand();
       } else if (e.key === 'ArrowLeft') {
-        // Authentic Arabic RTL: Left arrow turns forward toward Surah 114 An-Nas
         e.preventDefault();
         triggerStep('next');
       } else if (e.key === 'ArrowRight') {
-        // Right arrow turns backward toward Surah 1 Al-Fatiha
         e.preventDefault();
         triggerStep('prev');
       }
@@ -415,7 +504,6 @@ export function QuranReaderModal({
 
   const handleBookPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (flip || e.button !== 0) return;
-    // Allow inner text scrolling / buttons without grabbing drag unless near side or dragging horizontally
     const rect = bookRef.current?.getBoundingClientRect();
     if (!rect) return;
     const relX = (e.clientX - rect.left) / rect.width;
@@ -423,6 +511,8 @@ export function QuranReaderModal({
     if (direction === 'next' && !canGoNext) return;
     if (direction === 'prev' && !canGoPrev) return;
 
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsGrabbing(true);
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -436,12 +526,9 @@ export function QuranReaderModal({
     const d = dragRef.current;
     if (!d || d.pointerId !== e.pointerId) return;
     const dx = e.clientX - d.startX;
-    if (Math.abs(dx) > 10) {
-      d.moved = true;
-    }
+    if (Math.abs(dx) > 8) d.moved = true;
     if (!d.moved) return;
 
-    // RTL drag: drag left->right flips 'next' leaf over spine; right->left flips 'prev' leaf
     const raw = d.direction === 'next' ? dx / d.width : -dx / d.width;
     const progress = Math.max(0, Math.min(0.98, raw));
     const targetSpread = d.direction === 'next' ? spreadIndex + 1 : spreadIndex - 1;
@@ -452,16 +539,21 @@ export function QuranReaderModal({
     const d = dragRef.current;
     if (!d || d.pointerId !== e.pointerId) return;
     dragRef.current = null;
+    setIsGrabbing(false);
 
     if (!d.moved) {
-      setFlip(null);
+      // Crisp single click anywhere on the left or right page turns that leaf!
+      triggerStep(d.direction);
       return;
     }
 
     const dx = e.clientX - d.startX;
     const raw = d.direction === 'next' ? dx / d.width : -dx / d.width;
-    if (raw > 0.22) {
-      animateFlipTo(d.direction, d.direction === 'next' ? spreadIndex + 1 : spreadIndex - 1, Math.min(0.98, raw));
+    const targetSpread = d.direction === 'next' ? spreadIndex + 1 : spreadIndex - 1;
+    if (raw > 0.2) {
+      animateFlipTo(d.direction, targetSpread, Math.min(0.98, raw));
+    } else if (raw > 0.01) {
+      animateSpringBack(d.direction, targetSpread, raw);
     } else {
       setFlip(null);
     }
@@ -479,7 +571,6 @@ export function QuranReaderModal({
     );
   }, [surahs, surahQuery]);
 
-  // Active turning leaf content for realistic 3D flip animation
   const nextRight = flip?.direction === 'next' ? pagination.pages[flip.targetSpread * 2] ?? null : null;
   const nextLeft = flip?.direction === 'next' ? pagination.pages[flip.targetSpread * 2 + 1] ?? null : null;
   const prevRight = flip?.direction === 'prev' ? pagination.pages[flip.targetSpread * 2] ?? null : null;
@@ -490,7 +581,6 @@ export function QuranReaderModal({
 
   const activeSurahId = rightPage?.primarySurahId ?? leftPage?.primarySurahId ?? 1;
   const activeSurahName = rightPage?.primarySurahName ?? leftPage?.primarySurahName ?? 'الفاتحة';
-  const activeSurahTranslit = rightPage?.primarySurahTransliteration ?? leftPage?.primarySurahTransliteration ?? 'Al-Fatihah';
 
   return (
     <div
@@ -501,29 +591,29 @@ export function QuranReaderModal({
         position: 'fixed',
         inset: 0,
         zIndex: 60,
-        backgroundColor: 'rgba(12, 16, 18, 0.42)',
+        backgroundColor: 'rgba(18, 12, 10, 0.48)',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0.85rem 1rem 0.9rem',
-        gap: '0.65rem',
+        padding: '0.8rem 1rem 0.85rem',
+        gap: '0.6rem',
       }}
     >
-      {/* Top Apple Frosted Toolbar */}
+      {/* Clean Minimal Apple Frosted Top Bar */}
       <div
         className="apple-sheet-enter"
         style={{
-          width: 'min(1100px, 100%)',
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
+          width: 'min(1080px, 100%)',
+          backgroundColor: 'rgba(255, 255, 255, 0.92)',
           backdropFilter: 'blur(24px) saturate(180%)',
           WebkitBackdropFilter: 'blur(24px) saturate(180%)',
           border: '1px solid rgba(0, 0, 0, 0.08)',
           boxShadow: '0 10px 30px rgba(0, 0, 0, 0.16)',
           borderRadius: '9999px',
-          padding: '0.42rem 0.65rem 0.42rem 1rem',
+          padding: '0.38rem 0.65rem 0.38rem 1rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -532,17 +622,20 @@ export function QuranReaderModal({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <BookOpen size={17} color="#0e4c4b" />
-          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-            <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1d1d1f' }}>
-              {toArabicDigits(activeSurahId)} · {activeSurahTranslit}{' '}
-              <span style={{ fontFamily: 'var(--font-arabic)', color: '#0e4c4b', fontSize: '0.96rem' }}>
-                (سورة {activeSurahName})
-              </span>
+          <BookOpen size={17} color="#8b1520" />
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+            <span
+              style={{
+                fontFamily: 'var(--font-quran)',
+                fontSize: '1.15rem',
+                color: '#171512',
+              }}
+            >
+              سُورَةُ {activeSurahName}
             </span>
-            <span style={{ fontSize: '0.67rem', color: '#6e6e73' }}>
-              Page {rightPage?.pageNumber ?? '—'}
-              {leftPage ? `–${leftPage.pageNumber}` : ''} of {pagination.pages.length} · Drag or click pages to flip
+            <span style={{ fontFamily: 'var(--font-arabic)', fontSize: '0.82rem', fontWeight: 700, color: '#6e6e73', fontVariantNumeric: 'tabular-nums' }}>
+              {rightPage?.pageNumber ?? 1}
+              {leftPage ? `–${leftPage.pageNumber}` : ''} / {pagination.pages.length}
             </span>
           </div>
         </div>
@@ -553,39 +646,33 @@ export function QuranReaderModal({
             onClick={() => setShowSurahIndex((v) => !v)}
             style={toolbarBtnStyle(showSurahIndex)}
           >
-            <List size={13} /> Surahs (114)
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowTranslation((v) => !v)}
-            style={toolbarBtnStyle(showTranslation)}
-          >
-            {showTranslation ? 'AR + EN' : 'Arabic Only'}
+            <List size={13} /> السور (114)
           </button>
 
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              backgroundColor: 'rgba(0,0,0,0.05)',
+              backgroundColor: 'rgba(0,0,0,0.055)',
               borderRadius: '9999px',
               padding: '0.12rem',
             }}
           >
             <button
               type="button"
-              aria-label="Decrease Arabic font size"
-              onClick={() => setArabicSize((s) => Math.max(0.95, Number((s - 0.1).toFixed(2))))}
+              aria-label="Decrease Quran font size"
+              onClick={() => setArabicSize((s) => Math.max(1.0, Number((s - 0.1).toFixed(2))))}
               style={iconChipStyle}
             >
               <Minus size={12} />
             </button>
-            <span style={{ fontSize: '0.68rem', padding: '0 0.3rem', color: '#1d1d1f', fontWeight: 600 }}>A</span>
+            <span style={{ fontFamily: 'var(--font-quran)', fontSize: '0.9rem', padding: '0 0.25rem', color: '#1d1d1f' }}>
+              أ
+            </span>
             <button
               type="button"
-              aria-label="Increase Arabic font size"
-              onClick={() => setArabicSize((s) => Math.min(1.9, Number((s + 0.1).toFixed(2))))}
+              aria-label="Increase Quran font size"
+              onClick={() => setArabicSize((s) => Math.min(2.0, Number((s + 0.1).toFixed(2))))}
               style={iconChipStyle}
             >
               <Plus size={12} />
@@ -596,7 +683,6 @@ export function QuranReaderModal({
             type="button"
             onClick={onMinimizeToStand}
             style={toolbarBtnStyle(false)}
-            title="View the open 3D Quran resting on the Rehal stand"
           >
             <Eye size={13} /> 3D Stand
           </button>
@@ -606,7 +692,7 @@ export function QuranReaderModal({
             onClick={onReturnToShelf}
             style={{
               ...toolbarBtnStyle(true),
-              backgroundColor: '#0e4c4b',
+              backgroundColor: '#8b1520',
               color: '#ffffff',
             }}
           >
@@ -615,35 +701,31 @@ export function QuranReaderModal({
         </div>
       </div>
 
-      {/* Main Illuminated Two-Page 3D Flipbook Spread */}
+      {/* Main Crimson-Maroon Bound Open Mushaf */}
       <div
         style={{
           position: 'relative',
           flex: 1,
-          width: 'min(1100px, 100%)',
+          width: 'min(1080px, 100%)',
           minHeight: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '0.55rem',
+          gap: '0.5rem',
         }}
       >
-        {/* Left Navigation Arrow = NEXT Page (Authentic RTL forward: Al-Fatiha -> An-Nas) */}
         <button
           type="button"
           onClick={() => triggerStep('next')}
           disabled={!canGoNext}
           aria-label="Next page toward An-Nas"
           title="Next page (←)"
-          style={{
-            ...navArrowBtnStyle,
-            opacity: canGoNext ? 1 : 0.35,
-          }}
+          style={{ ...navArrowBtnStyle, opacity: canGoNext ? 1 : 0.35 }}
         >
           <ChevronLeft size={20} />
         </button>
 
-        {/* Emerald Leather Book Binding */}
+        {/* Crimson-Maroon Leather Binding */}
         <div
           ref={bookRef}
           onPointerDown={handleBookPointerDown}
@@ -654,19 +736,19 @@ export function QuranReaderModal({
             position: 'relative',
             flex: 1,
             height: '100%',
-            maxHeight: '690px',
-            background: 'linear-gradient(135deg, #135c5a 0%, #0d4443 50%, #082f2e 100%)',
-            borderRadius: '14px',
+            maxHeight: '695px',
+            background: 'linear-gradient(135deg, #9f1b28 0%, #7d111b 52%, #550911 100%)',
+            borderRadius: '12px',
             padding: '10px 12px',
             border: '2px solid #c9a148',
-            boxShadow: '0 28px 65px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255,228,150,0.28)',
-            perspective: '2200px',
+            boxShadow: '0 28px 65px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255,220,145,0.28)',
+            perspective: '2400px',
             userSelect: 'none',
-            touchAction: 'pan-y',
-            cursor: dragRef.current ? 'grabbing' : 'grab',
+            touchAction: 'none',
+            cursor: isGrabbing ? 'grabbing' : 'grab',
           }}
         >
-          {/* Open Two-Page Spread Container */}
+          {/* Two-Page Spread */}
           <div
             style={{
               position: 'relative',
@@ -674,75 +756,23 @@ export function QuranReaderModal({
               height: '100%',
               display: 'grid',
               gridTemplateColumns: '1fr 1fr',
-              backgroundColor: '#fcf6e8',
-              borderRadius: '8px',
+              backgroundColor: '#fffee9',
+              borderRadius: '6px',
               overflow: 'hidden',
-              boxShadow: 'inset 0 0 28px rgba(120, 92, 42, 0.14)',
+              boxShadow: 'inset 0 0 24px rgba(102, 68, 28, 0.14)',
             }}
           >
-            {/* LEFT PAGE (Page N+1 in RTL reading order) */}
-            <div style={{ position: 'relative', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-              <MushafPageView
-                page={baseLeft}
-                side="left"
-                showTranslation={showTranslation}
-                arabicSize={arabicSize}
-              />
-              {/* Clickable Outer Edge Strip for Next Page */}
-              {canGoNext && (
-                <button
-                  type="button"
-                  aria-label="Turn to next page"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    triggerStep('next');
-                  }}
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: '44px',
-                    border: 'none',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                  }}
-                />
-              )}
+            {/* LEFT PAGE (Next page in Arabic RTL) */}
+            <div style={{ height: '100%', minHeight: 0, overflow: 'hidden' }}>
+              <MushafPageView page={baseLeft} side="left" arabicSize={arabicSize} />
             </div>
 
-            {/* RIGHT PAGE (Page N in RTL reading order — Al-Fatiha starts here!) */}
-            <div style={{ position: 'relative', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-              <MushafPageView
-                page={baseRight}
-                side="right"
-                showTranslation={showTranslation}
-                arabicSize={arabicSize}
-              />
-              {/* Clickable Outer Edge Strip for Previous Page */}
-              {canGoPrev && (
-                <button
-                  type="button"
-                  aria-label="Turn to previous page"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    triggerStep('prev');
-                  }}
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: '44px',
-                    border: 'none',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                  }}
-                />
-              )}
+            {/* RIGHT PAGE (Current page in Arabic RTL — Al-Fatiha starts here) */}
+            <div style={{ height: '100%', minHeight: 0, overflow: 'hidden' }}>
+              <MushafPageView page={baseRight} side="right" arabicSize={arabicSize} />
             </div>
 
-            {/* Central Book Spine Crease Shadow */}
+            {/* Realistic Central Spine Crease */}
             <div
               aria-hidden="true"
               style={{
@@ -751,15 +781,15 @@ export function QuranReaderModal({
                 bottom: 0,
                 left: '50%',
                 transform: 'translateX(-50%)',
-                width: '28px',
+                width: '30px',
                 background:
-                  'linear-gradient(90deg, rgba(70,48,22,0) 0%, rgba(70,48,22,0.18) 46%, rgba(45,30,12,0.34) 50%, rgba(70,48,22,0.18) 54%, rgba(70,48,22,0) 100%)',
+                  'linear-gradient(90deg, rgba(66,40,14,0) 0%, rgba(66,40,14,0.2) 45%, rgba(36,20,6,0.42) 50%, rgba(66,40,14,0.2) 55%, rgba(66,40,14,0) 100%)',
                 pointerEvents: 'none',
                 zIndex: 5,
               }}
             />
 
-            {/* Animated 3D Turning Page Leaf */}
+            {/* Animated 3D Turning Page Leaf with Dynamic Fold Shading */}
             {flip && (
               <div
                 aria-hidden="true"
@@ -777,15 +807,14 @@ export function QuranReaderModal({
                       : `rotateY(${-flip.progress * 180}deg)`,
                   zIndex: 12,
                   pointerEvents: 'none',
-                  boxShadow: `0 0 ${Math.sin(flip.progress * Math.PI) * 32}px rgba(0, 0, 0, 0.28)`,
+                  boxShadow: `0 0 ${Math.sin(flip.progress * Math.PI) * 38}px rgba(0, 0, 0, 0.34)`,
                 }}
               >
-                {/* Front Face of Turning Leaf */}
                 <div
                   style={{
                     position: 'absolute',
                     inset: 0,
-                    backgroundColor: '#fcf6e8',
+                    backgroundColor: '#fffee9',
                     backfaceVisibility: 'hidden',
                     overflow: 'hidden',
                   }}
@@ -793,16 +822,22 @@ export function QuranReaderModal({
                   <MushafPageView
                     page={flip.direction === 'next' ? leftPage : rightPage}
                     side={flip.direction === 'next' ? 'left' : 'right'}
-                    showTranslation={showTranslation}
                     arabicSize={arabicSize}
                   />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: `rgba(42, 24, 8, ${Math.sin(flip.progress * Math.PI) * 0.16})`,
+                      pointerEvents: 'none',
+                    }}
+                  />
                 </div>
-                {/* Back Face of Turning Leaf */}
                 <div
                   style={{
                     position: 'absolute',
                     inset: 0,
-                    backgroundColor: '#fcf6e8',
+                    backgroundColor: '#fffee9',
                     backfaceVisibility: 'hidden',
                     transform: 'rotateY(180deg)',
                     overflow: 'hidden',
@@ -811,8 +846,15 @@ export function QuranReaderModal({
                   <MushafPageView
                     page={flip.direction === 'next' ? nextRight : prevLeft}
                     side={flip.direction === 'next' ? 'right' : 'left'}
-                    showTranslation={showTranslation}
                     arabicSize={arabicSize}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: `rgba(42, 24, 8, ${Math.sin(flip.progress * Math.PI) * 0.16})`,
+                      pointerEvents: 'none',
+                    }}
                   />
                 </div>
               </div>
@@ -820,17 +862,13 @@ export function QuranReaderModal({
           </div>
         </div>
 
-        {/* Right Navigation Arrow = PREV Page (Authentic RTL backward: An-Nas -> Al-Fatiha) */}
         <button
           type="button"
           onClick={() => triggerStep('prev')}
           disabled={!canGoPrev}
           aria-label="Previous page toward Al-Fatiha"
           title="Previous page (→)"
-          style={{
-            ...navArrowBtnStyle,
-            opacity: canGoPrev ? 1 : 0.35,
-          }}
+          style={{ ...navArrowBtnStyle, opacity: canGoPrev ? 1 : 0.35 }}
         >
           <ChevronRight size={20} />
         </button>
@@ -843,7 +881,7 @@ export function QuranReaderModal({
               position: 'absolute',
               top: '0.25rem',
               right: '3.4rem',
-              width: 'min(360px, calc(100vw - 4rem))',
+              width: 'min(340px, calc(100vw - 4rem))',
               maxHeight: '72vh',
               backgroundColor: 'rgba(255, 255, 255, 0.96)',
               backdropFilter: 'blur(24px)',
@@ -855,13 +893,13 @@ export function QuranReaderModal({
               zIndex: 25,
               display: 'flex',
               flexDirection: 'column',
-              gap: '0.65rem',
+              gap: '0.6rem',
               overflow: 'hidden',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#1d1d1f' }}>
-                Surah Index (1 – 114)
+              <span style={{ fontFamily: 'var(--font-quran)', fontSize: '1.1rem', color: '#1d1d1f' }}>
+                فهرس السور ({toArabicDigits(114)})
               </span>
               <button
                 type="button"
@@ -887,7 +925,7 @@ export function QuranReaderModal({
                 type="text"
                 value={surahQuery}
                 onChange={(e) => setSurahQuery(e.target.value)}
-                placeholder="Search Fatiha, Yasin, 114..."
+                placeholder="Fatiha, Yasin, الناس, 114..."
                 style={{
                   border: 'none',
                   outline: 'none',
@@ -904,7 +942,7 @@ export function QuranReaderModal({
                 overflowY: 'auto',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.2rem',
+                gap: '0.18rem',
                 maxHeight: '54vh',
                 paddingRight: '0.2rem',
               }}
@@ -920,42 +958,30 @@ export function QuranReaderModal({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '0.45rem 0.6rem',
+                      padding: '0.4rem 0.65rem',
                       borderRadius: '10px',
                       border: 'none',
-                      backgroundColor: isActive ? '#0e4c4b' : 'transparent',
+                      backgroundColor: isActive ? '#8b1520' : 'transparent',
                       color: isActive ? '#ffffff' : '#1d1d1f',
-                      textAlign: 'left',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <span
-                        style={{
-                          minWidth: '24px',
-                          fontSize: '0.7rem',
-                          fontWeight: 600,
-                          opacity: isActive ? 0.9 : 0.55,
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        {s.id}
-                      </span>
-                      <div>
-                        <div style={{ fontSize: '0.79rem', fontWeight: 600 }}>{s.transliteration}</div>
-                        <div style={{ fontSize: '0.66rem', opacity: isActive ? 0.85 : 0.6 }}>
-                          {s.translation} · {s.total_verses} ayahs
-                        </div>
-                      </div>
-                    </div>
                     <span
                       style={{
-                        fontFamily: 'var(--font-arabic)',
-                        fontSize: '1.05rem',
-                        color: isActive ? '#f2d98a' : '#0e4c4b',
-                        fontWeight: 700,
+                        fontFamily: 'var(--font-quran)',
+                        fontSize: '1.12rem',
+                        color: isActive ? '#f5dea0' : '#171512',
                       }}
                     >
                       {s.name}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-quran)',
+                        fontSize: '0.9rem',
+                        opacity: isActive ? 0.92 : 0.6,
+                      }}
+                    >
+                      {toArabicDigits(s.id)}
                     </span>
                   </button>
                 );
@@ -965,25 +991,25 @@ export function QuranReaderModal({
         )}
       </div>
 
-      {/* Bottom Scrubber & Quick Iconic Surah Jumps (Al-Fatiha -> An-Nas) */}
+      {/* Bottom RTL Scrubber & Iconic Quick-Jump Pills */}
       <div
         className="apple-sheet-enter"
         style={{
-          width: 'min(1100px, 100%)',
-          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+          width: 'min(1080px, 100%)',
+          backgroundColor: 'rgba(255, 255, 255, 0.9)',
           backdropFilter: 'blur(24px)',
           WebkitBackdropFilter: 'blur(24px)',
           border: '1px solid rgba(0, 0, 0, 0.08)',
           borderRadius: '18px',
-          padding: '0.45rem 0.9rem',
+          padding: '0.42rem 0.9rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.35rem',
+          gap: '0.32rem',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <span style={{ fontSize: '0.66rem', fontWeight: 600, color: '#0e4c4b', whiteSpace: 'nowrap' }}>
-            114 · An-Nas
+          <span style={{ fontFamily: 'var(--font-arabic)', fontSize: '0.82rem', fontWeight: 700, color: '#8b1520', whiteSpace: 'nowrap' }}>
+            الناس · 114
           </span>
           <input
             type="range"
@@ -997,19 +1023,21 @@ export function QuranReaderModal({
             }}
             style={{
               flex: 1,
-              accentColor: '#0e4c4b',
+              accentColor: '#8b1520',
               direction: 'rtl',
               cursor: 'pointer',
             }}
           />
-          <span style={{ fontSize: '0.66rem', fontWeight: 600, color: '#0e4c4b', whiteSpace: 'nowrap' }}>
-            Al-Fatiha · 1
+          <span style={{ fontFamily: 'var(--font-arabic)', fontSize: '0.82rem', fontWeight: 700, color: '#8b1520', whiteSpace: 'nowrap' }}>
+            1 · الفاتحة
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.3rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.32rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           {QUICK_SURAHS.map((item) => {
-            const active = activeSurahId === item.id;
+            const active =
+              activeSurahId === item.id ||
+              (leftPage?.primarySurahId === item.id);
             return (
               <button
                 key={item.id}
@@ -1018,11 +1046,12 @@ export function QuranReaderModal({
                 style={{
                   border: 'none',
                   borderRadius: '9999px',
-                  padding: '0.2rem 0.62rem',
-                  fontSize: '0.68rem',
-                  fontWeight: active ? 600 : 500,
-                  backgroundColor: active ? '#0e4c4b' : 'rgba(14,76,75,0.08)',
-                  color: active ? '#ffffff' : '#0e4c4b',
+                  padding: '0.18rem 0.68rem',
+                  fontFamily: 'var(--font-arabic)',
+                  fontWeight: 700,
+                  fontSize: '0.8rem',
+                  backgroundColor: active ? '#8b1520' : 'rgba(139,21,32,0.08)',
+                  color: active ? '#ffffff' : '#6c161f',
                 }}
               >
                 {item.label}
@@ -1066,9 +1095,9 @@ const navArrowBtnStyle: React.CSSProperties = {
   height: '40px',
   flexShrink: 0,
   borderRadius: '9999px',
-  border: '1px solid rgba(255,255,255,0.3)',
-  backgroundColor: 'rgba(255,255,255,0.9)',
-  color: '#0e4c4b',
+  border: '1px solid rgba(255,255,255,0.35)',
+  backgroundColor: 'rgba(255,255,255,0.92)',
+  color: '#8b1520',
   boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
   display: 'flex',
   alignItems: 'center',

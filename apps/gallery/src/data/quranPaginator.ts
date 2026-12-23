@@ -58,7 +58,7 @@ export function toArabicDigits(n: number): string {
  * - Surah 2 Al-Baqarah begins cleanly at the top of Page 2 (left page of Spread 0).
  * - Bismillah banner is shown at the start of every Surah except 1 (included as Verse 1) and 9 (At-Tawbah).
  */
-export function paginateQuran(surahs: QuranSurah[], maxCharsPerPage = 620): MushafPagination {
+export function paginateQuran(surahs: QuranSurah[], maxCharsPerPage = 440): MushafPagination {
   const pages: MushafPage[] = [];
   const surahStartPage: Record<number, number> = {};
 

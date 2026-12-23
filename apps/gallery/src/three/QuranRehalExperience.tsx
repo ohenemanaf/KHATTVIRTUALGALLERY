@@ -4,12 +4,17 @@ import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
 import { toArabicDigits, type MushafPage } from '../data/quranPaginator';
 import {
+  CLOSE_DURATION,
   FLY_DURATION,
   OPEN_DURATION,
   REHAL_BOOK_REST_POS,
+  REHAL_CRADLE_LOCAL_Y,
+  REHAL_CRADLE_TILT_X,
   REHAL_POS,
+  REHAL_WING_DIHEDRAL,
   RETURN_DURATION,
-  evaluateCoverAngle,
+  SETTLE_DELAY,
+  evaluateBookWingAngles,
   evaluateFlightTransform,
   evaluatePageTurnAngle,
   type QuranBookPhase,
@@ -29,91 +34,73 @@ interface QuranRehalExperienceProps {
   onFlipFrom3D: (direction: 'next' | 'prev') => void;
 }
 
-const WALNUT_DARK = '#4d2e16';
-const WALNUT_MID = '#6b4222';
+const WALNUT_DARK = '#422612';
+const WALNUT_MID = '#5e381c';
+const WALNUT_LIGHT = '#754825';
 const BRASS_GOLD = '#c9a148';
-const EMERALD_COVER = '#0e4c4b';
+const CRIMSON_LEATHER = '#8b1520';
+const QURAN_FONT_STACK = '"KFGQPC Uthmanic", Amiri, serif';
 
+/** Deep crimson-maroon & gold-embossed Mushaf cover texture matching the user's reference binding. */
 function createQuranCoverTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 700;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    // Rich deep emerald-teal leather ground
     const grad = ctx.createLinearGradient(0, 0, 512, 700);
-    grad.addColorStop(0, '#125a58');
-    grad.addColorStop(0.5, EMERALD_COVER);
-    grad.addColorStop(1, '#093736');
+    grad.addColorStop(0, '#9d1b28');
+    grad.addColorStop(0.5, CRIMSON_LEATHER);
+    grad.addColorStop(1, '#610d15');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 700);
 
-    // Subtle leather grain speckles
-    for (let i = 0; i < 900; i += 1) {
-      const gx = (i * 73) % 512;
-      const gy = (i * 197) % 700;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.045)';
+    // Subtle leather grain
+    for (let i = 0; i < 800; i += 1) {
+      const gx = (i * 89) % 512;
+      const gy = (i * 193) % 700;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,235,200,0.03)' : 'rgba(0,0,0,0.05)';
       ctx.fillRect(gx, gy, 2, 2);
     }
 
-    // Double embossed antique-gold border frame
-    ctx.strokeStyle = '#d4af52';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(28, 28, 456, 644);
-    ctx.strokeStyle = 'rgba(212, 175, 82, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(42, 42, 428, 616);
+    // Geometric brown-gold lattice outer frame
+    ctx.strokeStyle = '#c9a148';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(24, 24, 464, 652);
+    ctx.strokeStyle = '#996f32';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(38, 38, 436, 624);
 
-    // Four ornamental corner diamond accents
-    const corners: [number, number][] = [
-      [56, 56],
-      [456, 56],
-      [56, 644],
-      [456, 644],
-    ];
-    ctx.fillStyle = '#d4af52';
-    for (const [cx, cy] of corners) {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 16);
-      ctx.lineTo(cx + 16, cy);
-      ctx.lineTo(cx, cy + 16);
-      ctx.lineTo(cx - 16, cy);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Central gold Ottoman medallion (Shamsa)
+    // Central gold Ottoman Shamsa medallion
     ctx.save();
     ctx.translate(256, 350);
-    ctx.fillStyle = '#0a3a39';
+    ctx.fillStyle = '#5a0c14';
     ctx.strokeStyle = '#dfbe64';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 128, 168, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 128, 170, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(223, 190, 100, 0.55)';
+    ctx.strokeStyle = 'rgba(223,190,100,0.55)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 114, 152, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 114, 154, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Top & bottom lotus finials on medallion
-    ctx.fillStyle = '#d4af52';
+    ctx.fillStyle = '#d8b255';
     for (const fy of [-184, 184]) {
       ctx.beginPath();
       ctx.arc(0, fy, 12, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Inscribed golden title
-    ctx.fillStyle = '#f2d98a';
+    ctx.fillStyle = '#f5dea0';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 54px Amiri, serif';
+    ctx.font = `400 54px ${QURAN_FONT_STACK}`;
     ctx.fillText('القرآن', 0, -28);
-    ctx.font = '700 58px Amiri, serif';
+    ctx.font = `400 56px ${QURAN_FONT_STACK}`;
     ctx.fillText('الكريم', 0, 38);
     ctx.restore();
   }
@@ -124,62 +111,110 @@ function createQuranCoverTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** Reference-exact Madinah cream-parchment page texture with lattice border, emerald Surah header & mint ayah rosettes. */
 function createSpreadPageTexture(page: MushafPage | null, fallbackLabel: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 700;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    // Warm cream parchment base
-    ctx.fillStyle = '#fcf5e4';
+    // Pale ivory-cream parchment ground matching reference photo
+    ctx.fillStyle = '#fffee9';
     ctx.fillRect(0, 0, 512, 700);
 
-    // Subtle paper warmth vignette
-    const vg = ctx.createRadialGradient(256, 350, 90, 256, 350, 420);
-    vg.addColorStop(0, 'rgba(255,255,255,0.2)');
-    vg.addColorStop(1, 'rgba(182,148,92,0.16)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, 512, 700);
+    // Outer crimson binding lip
+    ctx.strokeStyle = CRIMSON_LEATHER;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 504, 692);
 
-    // Turquoise & gold illuminated inner border
-    ctx.strokeStyle = '#3b8c91';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(24, 24, 464, 652);
-    ctx.strokeStyle = '#c9a148';
+    // Repeating geometric brown-gold lattice border band
+    ctx.strokeStyle = '#6c4922';
     ctx.lineWidth = 2;
-    ctx.strokeRect(32, 32, 448, 636);
+    ctx.strokeRect(18, 18, 476, 664);
+    ctx.fillStyle = '#b98f52';
+    const step = 20;
+    for (let x = 18; x < 494; x += step) {
+      for (const y of [18, 662]) {
+        ctx.beginPath();
+        ctx.moveTo(x + step / 2, y);
+        ctx.lineTo(x + step, y + step / 2);
+        ctx.lineTo(x + step / 2, y + step);
+        ctx.lineTo(x, y + step / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#4a2e14';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    for (let y = 38; y < 662; y += step) {
+      for (const x of [18, 474]) {
+        ctx.beginPath();
+        ctx.moveTo(x + step / 2, y);
+        ctx.lineTo(x + step, y + step / 2);
+        ctx.lineTo(x + step / 2, y + step);
+        ctx.lineTo(x, y + step / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#4a2e14';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    // Inner cream cutout clearing inner text box cleanly
+    ctx.fillStyle = '#fffee9';
+    ctx.fillRect(40, 40, 432, 620);
+    ctx.strokeStyle = '#6c4922';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(40, 40, 432, 620);
 
     if (page && page.blocks.length > 0) {
-      let y = 68;
+      let y = 78;
       for (const block of page.blocks.slice(0, 2)) {
         if (block.isSurahStart && y < 560) {
-          // Ornamental Surah header cartouche
-          ctx.fillStyle = '#e4f0ef';
-          ctx.strokeStyle = '#b9933c';
-          ctx.lineWidth = 2;
-          ctx.fillRect(48, y - 16, 416, 48);
-          ctx.strokeRect(48, y - 16, 416, 48);
+          // Iconic emerald-green Surah header banner with twin green circular ornaments
+          ctx.fillStyle = '#1b8a2f';
+          ctx.fillRect(58, y - 16, 396, 46);
+          ctx.strokeStyle = '#314424';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(58, y - 16, 396, 46);
 
-          ctx.fillStyle = '#0e4c4b';
-          ctx.font = '700 28px Amiri, serif';
+          // Center ivory calligraphy panel
+          ctx.fillStyle = '#fffee9';
+          ctx.fillRect(148, y - 14, 216, 42);
+
+          // Flanking green circular medallions
+          for (const cx of [136, 376]) {
+            ctx.fillStyle = '#0f6f24';
+            ctx.beginPath();
+            ctx.arc(cx, y + 7, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#c9a148';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#181814';
+          ctx.font = `400 28px ${QURAN_FONT_STACK}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`سورة ${block.surahName}`, 256, y + 8);
-          y += 52;
+          ctx.fillText(`سورة ${block.surahName}`, 256, y + 7);
+          y += 58;
 
           if (block.showBismillah && y < 580) {
-            ctx.fillStyle = '#2c251c';
-            ctx.font = '600 22px Amiri, serif';
-            ctx.fillText('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', 256, y + 6);
-            y += 38;
+            ctx.fillStyle = '#181814';
+            ctx.font = `400 24px ${QURAN_FONT_STACK}`;
+            ctx.fillText('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', 256, y + 4);
+            y += 42;
           }
         }
 
-        // Render compact readable lines of Arabic verses onto the 3D leaf
-        ctx.fillStyle = '#1f1b16';
-        ctx.font = '600 22px Amiri, serif';
+        // Authentic Uthmani verse text on the 3D leaf
+        ctx.fillStyle = '#161410';
+        ctx.font = `400 24px ${QURAN_FONT_STACK}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.direction = 'rtl';
         const combined = block.verses
           .map((v) => `${v.text} ﴿${toArabicDigits(v.id)}﴾`)
           .join(' ');
@@ -187,32 +222,31 @@ function createSpreadPageTexture(page: MushafPage | null, fallbackLabel: string)
         let line = '';
         for (const w of words) {
           const test = line ? `${line} ${w}` : w;
-          if (test.length > 36 && line) {
+          if (test.length > 34 && line) {
             ctx.fillText(line, 256, y);
-            y += 34;
+            y += 42;
             line = w;
-            if (y > 610) break;
+            if (y > 605) break;
           } else {
             line = test;
           }
         }
-        if (line && y <= 610) {
+        if (line && y <= 605) {
           ctx.fillText(line, 256, y);
-          y += 40;
+          y += 44;
         }
       }
 
-      // Page number footer
-      ctx.fillStyle = '#8b6f38';
-      ctx.font = '600 18px Amiri, serif';
+      ctx.fillStyle = '#6c4922';
+      ctx.font = `400 18px ${QURAN_FONT_STACK}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`— ${toArabicDigits(page.pageNumber)} —`, 256, 646);
+      ctx.fillText(toArabicDigits(page.pageNumber), 256, 636);
     } else {
-      ctx.fillStyle = '#0e4c4b';
-      ctx.font = '700 40px Amiri, serif';
+      ctx.fillStyle = '#1b5e20';
+      ctx.font = `400 38px ${QURAN_FONT_STACK}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(fallbackLabel, 256, 340);
+      ctx.fillText(fallbackLabel, 256, 350);
     }
   }
 
@@ -222,9 +256,36 @@ function createSpreadPageTexture(page: MushafPage | null, fallbackLabel: string)
   return tex;
 }
 
+/** Pointed Islamic arch apron shape for the carved walnut Mosque Kursi base frame. */
+function createKursiArchApronGeometry(width: number, height: number, depth: number): THREE.ExtrudeGeometry {
+  const hw = width / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, 0);
+  s.lineTo(-hw + 0.08, 0);
+  s.lineTo(-hw + 0.08, height * 0.36);
+  s.quadraticCurveTo(-hw + 0.08, height * 0.72, 0, height * 0.8);
+  s.quadraticCurveTo(hw - 0.08, height * 0.72, hw - 0.08, height * 0.36);
+  s.lineTo(hw - 0.08, 0);
+  s.lineTo(hw, 0);
+  s.lineTo(hw, height);
+  s.lineTo(-hw, height);
+  s.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.006,
+    bevelSize: 0.005,
+    bevelSegments: 2,
+    curveSegments: 18,
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
 /**
- * Sculpted walnut & antique-brass Rehal (Quran stand) + articulated 3D illuminated Mushaf
- * with parabolic shelf-to-stand flight, RTL cover opening, and interactive 3D page flipping.
+ * Museum-grade carved walnut 4-legged Islamic Mosque Kursi (Rehal stand) +
+ * physically accurate spine-hinged two-wing crimson-gold 3D Mushaf.
  */
 export function QuranRehalExperience({
   phase,
@@ -240,17 +301,30 @@ export function QuranRehalExperience({
   onFlipFrom3D,
 }: QuranRehalExperienceProps) {
   const [hoveredStand, setHoveredStand] = useState(false);
+  const [fontsTick, setFontsTick] = useState(0);
+
   const bookGroupRef = useRef<THREE.Group>(null);
-  const frontCoverPivotRef = useRef<THREE.Group>(null);
+  const leftWingPivotRef = useRef<THREE.Group>(null);
+  const rightWingPivotRef = useRef<THREE.Group>(null);
   const turningLeafPivotRef = useRef<THREE.Group>(null);
 
   const phaseTimerRef = useRef(0);
   const prevPhaseRef = useRef<QuranBookPhase>(phase);
-  const turnTimerRef = useRef(1); // >=1 means no active turn
+  const turnTimerRef = useRef(1);
   const lastTurnTokenRef = useRef(turnToken);
   const dragStartXRef = useRef<number | null>(null);
 
-  // Sync timers cleanly when external phase changes
+  // Redraw 3D Mushaf canvas textures once KFGQPC Uthmanic font finishes loading
+  useEffect(() => {
+    let active = true;
+    document.fonts?.ready?.then(() => {
+      if (active) setFontsTick((t) => t + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (prevPhaseRef.current !== phase) {
       prevPhaseRef.current = phase;
@@ -258,7 +332,6 @@ export function QuranRehalExperience({
     }
   }, [phase]);
 
-  // Kick off 3D leaf flip pulse whenever spread changes
   useEffect(() => {
     if (turnToken !== lastTurnTokenRef.current) {
       lastTurnTokenRef.current = turnToken;
@@ -266,27 +339,43 @@ export function QuranRehalExperience({
     }
   }, [turnToken]);
 
-  const coverTexture = useMemo(() => createQuranCoverTexture(), []);
+  const frontApronGeo = useMemo(() => createKursiArchApronGeometry(0.66, 0.56, 0.036), []);
+  const sideApronGeo = useMemo(() => createKursiArchApronGeometry(0.4, 0.56, 0.036), []);
+  useEffect(
+    () => () => {
+      frontApronGeo.dispose();
+      sideApronGeo.dispose();
+    },
+    [frontApronGeo, sideApronGeo],
+  );
+
+  const coverTexture = useMemo(() => createQuranCoverTexture(), [fontsTick]);
   useEffect(() => () => coverTexture.dispose(), [coverTexture]);
 
   const rightTex = useMemo(
     () => createSpreadPageTexture(rightPage, 'سورة الفاتحة'),
-    [rightPage],
+    [rightPage, fontsTick],
   );
   const leftTex = useMemo(
     () => createSpreadPageTexture(leftPage, 'سورة الناس'),
-    [leftPage],
+    [leftPage, fontsTick],
   );
-
   useEffect(() => () => rightTex.dispose(), [rightTex]);
   useEffect(() => () => leftTex.dispose(), [leftTex]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const book = bookGroupRef.current;
-    const coverPivot = frontCoverPivotRef.current;
+    const leftWing = leftWingPivotRef.current;
+    const rightWing = rightWingPivotRef.current;
     const leafPivot = turningLeafPivotRef.current;
     if (!book || phase === 'idle') return;
+
+    const applyWings = (openAmount: number) => {
+      const { leftWingY, rightWingY } = evaluateBookWingAngles(openAmount);
+      if (leftWing) leftWing.rotation.y = leftWingY;
+      if (rightWing) rightWing.rotation.y = rightWingY;
+    };
 
     if (phase === 'flying-to-stand') {
       phaseTimerRef.current += dt;
@@ -295,23 +384,21 @@ export function QuranRehalExperience({
       book.position.set(tf.position[0], tf.position[1], tf.position[2]);
       book.rotation.set(tf.rotation[0], tf.rotation[1], tf.rotation[2]);
       book.scale.setScalar(tf.scale);
-      if (coverPivot) coverPivot.rotation.y = 0;
+      applyWings(0);
       if (leafPivot) leafPivot.visible = false;
-      if (t >= 1) {
-        onArrivedOpen();
-      }
+      if (t >= 1) onArrivedOpen();
       return;
     }
 
     if (phase === 'opening') {
       phaseTimerRef.current += dt;
-      const t = Math.min(1, phaseTimerRef.current / OPEN_DURATION);
+      const openT = Math.min(1, phaseTimerRef.current / OPEN_DURATION);
       book.position.set(REHAL_BOOK_REST_POS[0], REHAL_BOOK_REST_POS[1], REHAL_BOOK_REST_POS[2]);
-      book.rotation.set(0.52, 0, 0);
+      book.rotation.set(REHAL_CRADLE_TILT_X, 0, 0);
       book.scale.setScalar(1);
-      if (coverPivot) coverPivot.rotation.y = evaluateCoverAngle(t);
+      applyWings(openT);
       if (leafPivot) leafPivot.visible = false;
-      if (t >= 1) {
+      if (phaseTimerRef.current >= OPEN_DURATION + SETTLE_DELAY) {
         onArrivedOpen();
       }
       return;
@@ -319,12 +406,12 @@ export function QuranRehalExperience({
 
     if (phase === 'open') {
       book.position.set(REHAL_BOOK_REST_POS[0], REHAL_BOOK_REST_POS[1], REHAL_BOOK_REST_POS[2]);
-      book.rotation.set(0.52, 0, 0);
+      book.rotation.set(REHAL_CRADLE_TILT_X, 0, 0);
       book.scale.setScalar(1);
-      if (coverPivot) coverPivot.rotation.y = evaluateCoverAngle(1);
+      applyWings(1);
       if (leafPivot) {
         if (turnTimerRef.current < 1) {
-          turnTimerRef.current = Math.min(1, turnTimerRef.current + dt / 0.48);
+          turnTimerRef.current = Math.min(1, turnTimerRef.current + dt / 0.45);
           leafPivot.visible = true;
           leafPivot.rotation.y = evaluatePageTurnAngle(turnTimerRef.current, turnDir);
         } else {
@@ -336,15 +423,13 @@ export function QuranRehalExperience({
 
     if (phase === 'closing') {
       phaseTimerRef.current += dt;
-      const t = Math.min(1, phaseTimerRef.current / 0.55);
+      const t = Math.min(1, phaseTimerRef.current / CLOSE_DURATION);
       book.position.set(REHAL_BOOK_REST_POS[0], REHAL_BOOK_REST_POS[1], REHAL_BOOK_REST_POS[2]);
-      book.rotation.set(0.52, 0, 0);
+      book.rotation.set(REHAL_CRADLE_TILT_X, 0, 0);
       book.scale.setScalar(1);
-      if (coverPivot) coverPivot.rotation.y = evaluateCoverAngle(1 - t);
+      applyWings(1 - t);
       if (leafPivot) leafPivot.visible = false;
-      if (t >= 1) {
-        onReturnedToShelf();
-      }
+      if (t >= 1) onReturnedToShelf();
       return;
     }
 
@@ -355,22 +440,26 @@ export function QuranRehalExperience({
       book.position.set(tf.position[0], tf.position[1], tf.position[2]);
       book.rotation.set(tf.rotation[0], tf.rotation[1], tf.rotation[2]);
       book.scale.setScalar(tf.scale);
-      if (coverPivot) coverPivot.rotation.y = 0;
+      applyWings(0);
       if (leafPivot) leafPivot.visible = false;
-      if (t >= 1) {
-        onReturnedToShelf();
-      }
+      if (t >= 1) onReturnedToShelf();
     }
   });
 
-  // Page & cover dimensions (in metres — stately mosque Mushaf scale)
+  // Balanced stately Mosque Mushaf dimensions (metres)
   const pageW = 0.36;
-  const pageH = 0.49;
-  const blockT = 0.036;
+  const pageH = 0.50;
+  const blockT = 0.024;
+  const legCorners: [number, number][] = [
+    [-0.33, -0.2],
+    [0.33, -0.2],
+    [-0.33, 0.2],
+    [0.33, 0.2],
+  ];
 
   return (
     <group>
-      {/* Carved Walnut & Antique-Brass Rehal Stand */}
+      {/* 4-Legged Carved Walnut Islamic Mosque Kursi Stand */}
       <group
         position={REHAL_POS}
         onPointerOver={(e) => {
@@ -392,90 +481,148 @@ export function QuranRehalExperience({
           }
         }}
       >
-        {/* Octagonal Dark Walnut Base Plinth */}
-        <mesh castShadow receiveShadow position={[0, 0.055, 0]}>
-          <cylinderGeometry args={[0.38, 0.44, 0.11, 8]} />
-          <meshStandardMaterial color={WALNUT_DARK} roughness={0.56} />
+        {/* Grounded Mitered Walnut Base Plinth */}
+        <mesh castShadow receiveShadow position={[0, 0.03, 0]}>
+          <boxGeometry args={[0.84, 0.06, 0.56]} />
+          <meshStandardMaterial color={WALNUT_DARK} roughness={0.58} />
         </mesh>
-        {/* Antique-Gold Brass Base Ring */}
-        <mesh position={[0, 0.115, 0]}>
-          <cylinderGeometry args={[0.34, 0.36, 0.025, 8]} />
+        {/* Antique-Brass Base Plinth Fillet */}
+        <mesh position={[0, 0.062, 0]}>
+          <boxGeometry args={[0.8, 0.012, 0.52]} />
           <meshStandardMaterial
             color={BRASS_GOLD}
             metalness={0.78}
             roughness={0.26}
             emissive={hoveredStand ? '#c9a148' : '#000000'}
-            emissiveIntensity={hoveredStand ? 0.35 : 0}
+            emissiveIntensity={hoveredStand ? 0.32 : 0}
           />
         </mesh>
 
-        {/* Turned Pedestal Shaft */}
-        <mesh castShadow receiveShadow position={[0, 0.49, 0]}>
-          <cylinderGeometry args={[0.072, 0.115, 0.76, 12]} />
-          <meshStandardMaterial color={WALNUT_MID} roughness={0.54} />
+        {/* 4 Tapered Corner Walnut Legs with Brass Base & Top Collars */}
+        {legCorners.map(([lx, lz], i) => (
+          <group key={i} position={[lx, 0, lz]}>
+            <mesh castShadow receiveShadow position={[0, 0.46, 0]}>
+              <cylinderGeometry args={[0.036, 0.044, 0.8, 8]} />
+              <meshStandardMaterial color={WALNUT_MID} roughness={0.52} />
+            </mesh>
+            <mesh position={[0, 0.095, 0]}>
+              <cylinderGeometry args={[0.048, 0.052, 0.05, 8]} />
+              <meshStandardMaterial color={BRASS_GOLD} metalness={0.78} roughness={0.26} />
+            </mesh>
+            <mesh position={[0, 0.835, 0]}>
+              <cylinderGeometry args={[0.046, 0.042, 0.045, 8]} />
+              <meshStandardMaterial color={BRASS_GOLD} metalness={0.78} roughness={0.26} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Lower Carved Walnut Shelf */}
+        <mesh castShadow receiveShadow position={[0, 0.3, 0]}>
+          <boxGeometry args={[0.68, 0.032, 0.42]} />
+          <meshStandardMaterial color={WALNUT_MID} roughness={0.55} />
         </mesh>
-        {/* Mid Brass Collar Ring */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.46, 0]}>
-          <torusGeometry args={[0.105, 0.018, 8, 20]} />
-          <meshStandardMaterial color={BRASS_GOLD} metalness={0.8} roughness={0.24} />
-        </mesh>
-        {/* Upper Brass Collar Ring */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.85, 0]}>
-          <torusGeometry args={[0.095, 0.018, 8, 20]} />
-          <meshStandardMaterial color={BRASS_GOLD} metalness={0.8} roughness={0.24} />
+        <mesh position={[0, 0.318, 0]}>
+          <boxGeometry args={[0.64, 0.008, 0.38]} />
+          <meshStandardMaterial color={BRASS_GOLD} metalness={0.76} roughness={0.28} />
         </mesh>
 
-        {/* Interlocking Carved X-Frame Rehal Cradle Wings (tilted toward visitors +Z) */}
-        <group position={[0, 1.0, 0]} rotation={[0.52, 0, 0]}>
-          {/* Support Cross Block */}
-          <mesh castShadow receiveShadow position={[0, -0.06, -0.02]}>
-            <boxGeometry args={[0.24, 0.14, 0.22]} />
-            <meshStandardMaterial color={WALNUT_DARK} roughness={0.55} />
+        {/* 4 Sculpted Pointed-Arch Side Aprons */}
+        <mesh castShadow receiveShadow geometry={frontApronGeo} position={[0, 0.31, 0.2]}>
+          <meshStandardMaterial color={WALNUT_MID} roughness={0.54} />
+        </mesh>
+        <mesh castShadow receiveShadow geometry={frontApronGeo} position={[0, 0.31, -0.2]}>
+          <meshStandardMaterial color={WALNUT_MID} roughness={0.54} />
+        </mesh>
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={sideApronGeo}
+          position={[-0.33, 0.31, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+        >
+          <meshStandardMaterial color={WALNUT_MID} roughness={0.54} />
+        </mesh>
+        <mesh
+          castShadow
+          receiveShadow
+          geometry={sideApronGeo}
+          position={[0.33, 0.31, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+        >
+          <meshStandardMaterial color={WALNUT_MID} roughness={0.54} />
+        </mesh>
+
+        {/* Upper Kursi Support Deck */}
+        <mesh castShadow receiveShadow position={[0, 0.87, 0]}>
+          <boxGeometry args={[0.76, 0.045, 0.5]} />
+          <meshStandardMaterial color={WALNUT_DARK} roughness={0.54} />
+        </mesh>
+
+        {/* Angled V-Cradle Reading Top (exact match to REHAL_CRADLE_TILT_X & ±REHAL_WING_DIHEDRAL) */}
+        <group position={[0, REHAL_CRADLE_LOCAL_Y, 0]} rotation={[REHAL_CRADLE_TILT_X, 0, 0]}>
+          {/* Central Spine Support Beam */}
+          <mesh castShadow receiveShadow position={[0, 0, -0.04]}>
+            <boxGeometry args={[0.09, 0.52, 0.045]} />
+            <meshStandardMaterial color={WALNUT_DARK} roughness={0.54} />
           </mesh>
-          {/* Left Cradle Wing */}
-          <mesh castShadow receiveShadow position={[-0.22, 0.06, 0]} rotation={[0, 0, -0.34]}>
-            <boxGeometry args={[0.48, 0.032, 0.54]} />
-            <meshStandardMaterial
-              color={WALNUT_MID}
-              roughness={0.52}
-              emissive={hoveredStand ? '#c9a148' : '#000000'}
-              emissiveIntensity={hoveredStand ? 0.18 : 0}
-            />
+
+          {/* Left Beveled Walnut Cradle Wing */}
+          <group position={[-0.02, 0, -0.025]} rotation={[0, REHAL_WING_DIHEDRAL, 0]}>
+            <mesh castShadow receiveShadow position={[-0.22, 0, 0]}>
+              <boxGeometry args={[0.44, 0.56, 0.028]} />
+              <meshStandardMaterial
+                color={WALNUT_LIGHT}
+                roughness={0.5}
+                emissive={hoveredStand ? '#c9a148' : '#000000'}
+                emissiveIntensity={hoveredStand ? 0.16 : 0}
+              />
+            </mesh>
+            <mesh position={[-0.22, 0, 0.015]}>
+              <boxGeometry args={[0.38, 0.012, 0.006]} />
+              <meshStandardMaterial color={BRASS_GOLD} metalness={0.78} roughness={0.25} />
+            </mesh>
+          </group>
+
+          {/* Right Beveled Walnut Cradle Wing */}
+          <group position={[0.02, 0, -0.025]} rotation={[0, -REHAL_WING_DIHEDRAL, 0]}>
+            <mesh castShadow receiveShadow position={[0.22, 0, 0]}>
+              <boxGeometry args={[0.44, 0.56, 0.028]} />
+              <meshStandardMaterial
+                color={WALNUT_LIGHT}
+                roughness={0.5}
+                emissive={hoveredStand ? '#c9a148' : '#000000'}
+                emissiveIntensity={hoveredStand ? 0.16 : 0}
+              />
+            </mesh>
+            <mesh position={[0.22, 0, 0.015]}>
+              <boxGeometry args={[0.38, 0.012, 0.006]} />
+              <meshStandardMaterial color={BRASS_GOLD} metalness={0.78} roughness={0.25} />
+            </mesh>
+          </group>
+
+          {/* Lower Brass & Walnut Page-Stop Rail */}
+          <mesh castShadow position={[0, -0.275, 0.032]}>
+            <boxGeometry args={[0.84, 0.032, 0.038]} />
+            <meshStandardMaterial color={WALNUT_DARK} roughness={0.52} />
           </mesh>
-          {/* Right Cradle Wing */}
-          <mesh castShadow receiveShadow position={[0.22, 0.06, 0]} rotation={[0, 0, 0.34]}>
-            <boxGeometry args={[0.48, 0.032, 0.54]} />
-            <meshStandardMaterial
-              color={WALNUT_MID}
-              roughness={0.52}
-              emissive={hoveredStand ? '#c9a148' : '#000000'}
-              emissiveIntensity={hoveredStand ? 0.18 : 0}
-            />
-          </mesh>
-          {/* Lower Brass Page-Stop Lip */}
-          <mesh castShadow position={[0, -0.02, 0.27]}>
-            <boxGeometry args={[0.78, 0.045, 0.028]} />
-            <meshStandardMaterial color={BRASS_GOLD} metalness={0.76} roughness={0.28} />
+          <mesh position={[0, -0.275, 0.053]}>
+            <boxGeometry args={[0.78, 0.014, 0.008]} />
+            <meshStandardMaterial color={BRASS_GOLD} metalness={0.8} roughness={0.24} />
           </mesh>
         </group>
 
-        {/* Soft Pool of Light Gently Highlighting the Rehal Stand */}
+        {/* Warm Reading Spotlight Over the Kursi Stand */}
         {phase !== 'idle' && (
-          <pointLight
-            position={[0, 2.2, 0.9]}
-            intensity={8}
-            distance={6}
-            color="#fff2d2"
-          />
+          <pointLight position={[0, 2.0, 0.9]} intensity={7.5} distance={5.5} color="#fff2d2" />
         )}
       </group>
 
-      {/* Articulated 3D Illuminated Quran Mushaf (visible during flight, opening, reading & return) */}
+      {/* Physically Accurate Spine-Hinged Two-Wing 3D Crimson-Gold Mushaf */}
       {phase !== 'idle' && (
         <group
           ref={bookGroupRef}
           position={shelfOrigin}
-          scale={0.62}
+          scale={0.68}
           onPointerDown={(e) => {
             if (phase !== 'open') return;
             e.stopPropagation();
@@ -487,11 +634,9 @@ export function QuranRehalExperience({
             const startX = dragStartXRef.current;
             dragStartXRef.current = null;
             if (startX !== null && Math.abs(e.clientX - startX) > 22) {
-              // Drag left->right flips RTL forward (toward An-Nas); right->left flips backward
               onFlipFrom3D(e.clientX > startX ? 'next' : 'prev');
               return;
             }
-            // Click left half -> next page (RTL); right half -> prev page
             if (e.point.x < REHAL_POS[0]) {
               onFlipFrom3D('next');
             } else {
@@ -499,51 +644,49 @@ export function QuranRehalExperience({
             }
           }}
         >
-          {/* Spine Core */}
-          <mesh castShadow>
-            <boxGeometry args={[0.048, pageH + 0.02, blockT * 2 + 0.015]} />
-            <meshStandardMaterial color={EMERALD_COVER} roughness={0.45} />
+          {/* Rounded Crimson Spine Core */}
+          <mesh castShadow position={[0, 0, -0.012]}>
+            <boxGeometry args={[0.044, pageH + 0.025, 0.028]} />
+            <meshStandardMaterial color={CRIMSON_LEATHER} roughness={0.44} metalness={0.12} />
           </mesh>
 
-          {/* Left Hardcover Back Board (stays resting on left cradle wing) */}
-          <mesh castShadow receiveShadow position={[-(pageW / 2 + 0.01), 0, -blockT - 0.008]} rotation={[0, 0.04, 0]}>
-            <boxGeometry args={[pageW + 0.025, pageH + 0.025, 0.016]} />
-            <meshStandardMaterial map={coverTexture} roughness={0.42} metalness={0.18} />
-          </mesh>
+          {/* Left Hinged Wing (Cover + Cream Page Block + Illuminated Left Page) */}
+          <group ref={leftWingPivotRef} position={[-0.02, 0, 0]}>
+            <mesh castShadow receiveShadow position={[-(pageW / 2 + 0.008), 0, -0.014]}>
+              <boxGeometry args={[pageW + 0.02, pageH + 0.024, 0.012]} />
+              <meshStandardMaterial map={coverTexture} roughness={0.44} metalness={0.15} />
+            </mesh>
+            <mesh receiveShadow position={[-(pageW / 2), 0, 0.004]}>
+              <boxGeometry args={[pageW, pageH, blockT]} />
+              <meshStandardMaterial color="#f5eed6" roughness={0.86} />
+            </mesh>
+            <mesh position={[-(pageW / 2), 0, 0.018]}>
+              <planeGeometry args={[pageW - 0.008, pageH - 0.008]} />
+              <meshStandardMaterial map={leftTex} roughness={0.84} />
+            </mesh>
+          </group>
 
-          {/* Left Page Block (Page 2 / Al-Baqarah side in RTL spread) */}
-          <mesh receiveShadow position={[-(pageW / 2), 0, -blockT / 2]}>
-            <boxGeometry args={[pageW, pageH, blockT]} />
-            <meshStandardMaterial color="#f5ebd4" roughness={0.86} />
-          </mesh>
-          <mesh position={[-(pageW / 2), 0, 0.002]}>
-            <planeGeometry args={[pageW - 0.01, pageH - 0.01]} />
-            <meshStandardMaterial map={leftTex} roughness={0.82} />
-          </mesh>
-
-          {/* Right Page Block (Page 1 / Al-Fatiha side in RTL spread) */}
-          <mesh receiveShadow position={[pageW / 2, 0, -blockT / 2]}>
-            <boxGeometry args={[pageW, pageH, blockT]} />
-            <meshStandardMaterial color="#f5ebd4" roughness={0.86} />
-          </mesh>
-          <mesh position={[pageW / 2, 0, 0.002]}>
-            <planeGeometry args={[pageW - 0.01, pageH - 0.01]} />
-            <meshStandardMaterial map={rightTex} roughness={0.82} />
-          </mesh>
-
-          {/* Articulated Front Hardcover (hinged on right spine edge for authentic Arabic RTL opening) */}
-          <group ref={frontCoverPivotRef} position={[0, 0, 0.012]}>
-            <mesh castShadow receiveShadow position={[pageW / 2, 0, 0.01]}>
-              <boxGeometry args={[pageW + 0.025, pageH + 0.025, 0.016]} />
-              <meshStandardMaterial map={coverTexture} roughness={0.42} metalness={0.18} />
+          {/* Right Hinged Wing (Cover + Cream Page Block + Illuminated Right Page) */}
+          <group ref={rightWingPivotRef} position={[0.02, 0, 0]}>
+            <mesh castShadow receiveShadow position={[pageW / 2 + 0.008, 0, -0.014]}>
+              <boxGeometry args={[pageW + 0.02, pageH + 0.024, 0.012]} />
+              <meshStandardMaterial map={coverTexture} roughness={0.44} metalness={0.15} />
+            </mesh>
+            <mesh receiveShadow position={[pageW / 2, 0, 0.004]}>
+              <boxGeometry args={[pageW, pageH, blockT]} />
+              <meshStandardMaterial color="#f5eed6" roughness={0.86} />
+            </mesh>
+            <mesh position={[pageW / 2, 0, 0.018]}>
+              <planeGeometry args={[pageW - 0.008, pageH - 0.008]} />
+              <meshStandardMaterial map={rightTex} roughness={0.84} />
             </mesh>
           </group>
 
           {/* Animated 3D Turning Page Leaf */}
-          <group ref={turningLeafPivotRef} position={[0, 0, 0.018]} visible={false}>
+          <group ref={turningLeafPivotRef} position={[0, 0, 0.024]} visible={false}>
             <mesh position={[-(pageW / 2), 0, 0]}>
-              <planeGeometry args={[pageW - 0.012, pageH - 0.012]} />
-              <meshStandardMaterial color="#fcf5e4" side={THREE.DoubleSide} roughness={0.82} />
+              <planeGeometry args={[pageW - 0.01, pageH - 0.01]} />
+              <meshStandardMaterial color="#fffee9" side={THREE.DoubleSide} roughness={0.82} />
             </mesh>
           </group>
         </group>
