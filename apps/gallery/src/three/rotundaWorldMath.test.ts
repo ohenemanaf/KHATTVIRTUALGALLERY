@@ -10,7 +10,10 @@ import {
   ROTUNDA_SOUTH_DOOR_Z,
   ROTUNDA_WORLD_ARC,
   ROTUNDA_WORLD_R,
+  ROTUNDA_ROPE_SAFE_LATERAL,
+  advanceAlongRotunda,
   getEmbeddedRotundaArtworkPlacements,
+  projectToRotundaPath,
   isInRotundaDoorwayZ,
   projectToEmbeddedRotunda,
   sampleEmbeddedRotunda,
@@ -52,6 +55,31 @@ describe('rotundaWorldMath', () => {
     // Pair 0 sits near s = 7.5, directly East and slightly North of the SE doorway (26, 14.8)
     expect(items[0].pos[0]).toBeGreaterThan(ROTUNDA_CENTER_X + 4);
     expect(items[1].pos[0]).toBeGreaterThan(ROTUNDA_CENTER_X + 6);
+  });
+
+  it('scrolling follows the carpet centreline and never drifts toward walls or ropes', () => {
+    // Start well off-centre near the outer rope line at the apex
+    let x = ROTUNDA_CENTER_X + ROTUNDA_WORLD_R + 3.5;
+    let z = ROTUNDA_CENTER_Z;
+    for (let i = 0; i < 60; i++) {
+      const step = advanceAlongRotunda(x, z, 0.12, 1 / 60);
+      x = step.x;
+      z = step.z;
+      const { lateral } = projectToRotundaPath(x, z);
+      expect(Math.abs(lateral)).toBeLessThanOrEqual(ROTUNDA_ROPE_SAFE_LATERAL + 1e-6);
+    }
+    expect(Math.abs(projectToRotundaPath(x, z).lateral)).toBeLessThan(1.5);
+  });
+
+  it('scrolling backwards out of the SE end continues straight West into the Mosque', () => {
+    const out = advanceAlongRotunda(ROTUNDA_CENTER_X + 0.3, ROTUNDA_SOUTH_DOOR_Z, -2.0, 1 / 60);
+    expect(out.x).toBeCloseTo(ROTUNDA_CENTER_X - 1.7, 3);
+    expect(out.z).toBeCloseTo(ROTUNDA_SOUTH_DOOR_Z, 2);
+
+    const past = advanceAlongRotunda(ROTUNDA_CENTER_X + 0.3, ROTUNDA_NORTH_DOOR_Z, 0, 1 / 60);
+    const exitNE = advanceAlongRotunda(past.x, past.z, ROTUNDA_WORLD_ARC - past.s + 2.0, 1 / 60);
+    expect(exitNE.x).toBeCloseTo(ROTUNDA_CENTER_X - 2.0, 2);
+    expect(exitNE.tangentYaw).toBeCloseTo(Math.PI / 2, 4);
   });
 
   it('detects doorway Z ranges and projects world points onto the curved arc', () => {

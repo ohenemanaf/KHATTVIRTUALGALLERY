@@ -116,6 +116,70 @@ export function projectToEmbeddedRotunda(x: number, z: number): EmbeddedRotundaP
   };
 }
 
+/** Max sideways offset from the carpet centreline, staying clear of walls AND velvet-rope stanchions. */
+export const ROTUNDA_ROPE_SAFE_LATERAL = 2.3;
+
+export function getRotundaMaxLateral(s: number, bodyRadius = 0.65): number {
+  const hw = getEmbeddedRotundaHalfWidth(Math.max(0, Math.min(ROTUNDA_WORLD_ARC, s)));
+  return Math.max(0, Math.min(hw - bodyRadius, ROTUNDA_ROPE_SAFE_LATERAL));
+}
+
+/**
+ * Continuous walking path: s < 0 extends straight West out of the SE doorway into
+ * the Mosque, s > ARC extends straight West out of the NE doorway. `lateral` is
+ * metres to the right of the direction of increasing s.
+ */
+export function rotundaPathPoint(s: number, lateral = 0): { x: number; z: number; tangentYaw: number } {
+  if (s < 0) {
+    return { x: ROTUNDA_CENTER_X + s, z: ROTUNDA_SOUTH_DOOR_Z + lateral, tangentYaw: -Math.PI / 2 };
+  }
+  if (s > ROTUNDA_WORLD_ARC) {
+    return {
+      x: ROTUNDA_CENTER_X - (s - ROTUNDA_WORLD_ARC),
+      z: ROTUNDA_NORTH_DOOR_Z - lateral,
+      tangentYaw: Math.PI / 2,
+    };
+  }
+  const theta = s / ROTUNDA_WORLD_R;
+  const r = ROTUNDA_WORLD_R + lateral;
+  return {
+    x: ROTUNDA_CENTER_X + r * Math.sin(theta),
+    z: ROTUNDA_CENTER_Z + r * Math.cos(theta),
+    tangentYaw: theta - Math.PI / 2,
+  };
+}
+
+/** Inverse of `rotundaPathPoint` for any point inside the Rotunda or its two doorway approaches. */
+export function projectToRotundaPath(x: number, z: number): { s: number; lateral: number } {
+  if (x < ROTUNDA_CENTER_X) {
+    if (z > ROTUNDA_CENTER_Z) return { s: x - ROTUNDA_CENTER_X, lateral: z - ROTUNDA_SOUTH_DOOR_Z };
+    return { s: ROTUNDA_WORLD_ARC + (ROTUNDA_CENTER_X - x), lateral: ROTUNDA_NORTH_DOOR_Z - z };
+  }
+  const proj = projectToEmbeddedRotunda(x, z);
+  return { s: proj.s, lateral: proj.r - ROTUNDA_WORLD_R };
+}
+
+/**
+ * Advances a visitor along the curving carpet by signed distance `ds`, gently
+ * pulling them back toward the centreline so scrolling never drifts into walls
+ * or rope barriers.
+ */
+export function advanceAlongRotunda(
+  x: number,
+  z: number,
+  ds: number,
+  dt: number,
+  centerPull = 2.6,
+): { x: number; z: number; s: number; tangentYaw: number } {
+  const { s, lateral } = projectToRotundaPath(x, z);
+  const nextS = s + ds;
+  const pulled = lateral * Math.exp(-centerPull * dt);
+  const maxLat = nextS < 0 || nextS > ROTUNDA_WORLD_ARC ? ROTUNDA_DOOR_HALF_W - 0.65 : getRotundaMaxLateral(nextS);
+  const lat = Math.max(-maxLat, Math.min(maxLat, pulled));
+  const p = rotundaPathPoint(nextS, lat);
+  return { x: p.x, z: p.z, s: nextS, tangentYaw: p.tangentYaw };
+}
+
 export interface EmbeddedArtworkPlacement {
   index: number;
   pairIndex: number;

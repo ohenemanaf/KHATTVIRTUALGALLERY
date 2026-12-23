@@ -4,6 +4,7 @@ import {
   ROTUNDA_CENTER_X,
   ROTUNDA_CENTER_Z,
   ROTUNDA_WORLD_R,
+  getRotundaMaxLateral,
   isInRotundaDoorwayZ,
   projectToEmbeddedRotunda,
 } from './rotundaWorldMath';
@@ -54,8 +55,10 @@ export function resolveMovement(
     let rz = to.z;
     if (rx >= MOSQUE.halfW) {
       const proj = projectToEmbeddedRotunda(rx, rz);
-      const minR = ROTUNDA_WORLD_R - proj.hw + BODY_RADIUS;
-      const maxR = ROTUNDA_WORLD_R + proj.hw - BODY_RADIUS;
+      // Stay between the velvet-rope stanchions on both curved walls (never into ropes or walls)
+      const maxLat = getRotundaMaxLateral(proj.s, BODY_RADIUS);
+      const minR = ROTUNDA_WORLD_R - maxLat;
+      const maxR = ROTUNDA_WORLD_R + maxLat;
       const clampedR = Math.max(minR, Math.min(maxR, proj.r));
       rx = ROTUNDA_CENTER_X + clampedR * Math.sin(proj.theta);
       rz = ROTUNDA_CENTER_Z + clampedR * Math.cos(proj.theta);

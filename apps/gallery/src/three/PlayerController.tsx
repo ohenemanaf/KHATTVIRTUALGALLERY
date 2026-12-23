@@ -19,7 +19,7 @@ import {
   findArtworkInLine,
   normalizeWheelDelta,
 } from './scrollPhysics';
-import { projectToEmbeddedRotunda } from './rotundaWorldMath';
+import { advanceAlongRotunda, isInRotundaDoorwayZ, rotundaPathPoint, projectToRotundaPath } from './rotundaWorldMath';
 
 export interface MobileMoveInput {
   forward: number;
@@ -260,7 +260,42 @@ export function PlayerController({
     forward += mobileInput.forward;
     strafe += mobileInput.strafe;
 
-    if (forward !== 0 || strafe !== 0) {
+    // Rotunda path mode: inside the curving gallery (or right at its doorway), forward motion
+    // glides along the carpet centreline instead of straight ahead into walls or ropes.
+    const px = camera.position.x;
+    const pz = camera.position.z;
+    const insideRotunda = px >= MOSQUE.halfW;
+    const nearDoorway = px > MOSQUE.halfW - 2.5 && isInRotundaDoorwayZ(pz, 0);
+    let pathSign = 0;
+    if (insideRotunda || nearDoorway) {
+      const { s } = projectToRotundaPath(px, pz);
+      const t = rotundaPathPoint(s, 0).tangentYaw;
+      const dot = Math.sin(yaw.current) * Math.sin(t) + Math.cos(yaw.current) * Math.cos(t);
+      if (insideRotunda || Math.abs(dot) > 0.5) pathSign = dot >= 0 ? 1 : -1;
+    }
+    const pathSpeed =
+      strafe === 0 && forward !== 0
+        ? forward * MANUAL_SPEED
+        : forward === 0 && strafe === 0 && Math.abs(scrollForwardVel.current) > 0.02
+          ? scrollForwardVel.current
+          : 0;
+
+    if (pathSign !== 0 && pathSpeed !== 0 && walkQueue.current.length === 0 && !isGuidedTour) {
+      wasMovingManually.current = true;
+      const step = advanceAlongRotunda(px, pz, pathSign * pathSpeed * dt, dt);
+      camera.position.x = step.x;
+      camera.position.z = step.z;
+      if (!isDragging.current) {
+        const faceYaw = pathSign > 0 ? step.tangentYaw : step.tangentYaw + Math.PI;
+        yaw.current = lerpAngle(yaw.current, faceYaw, Math.min(1, dt * 5));
+        pitch.current += (0 - pitch.current) * Math.min(1, dt * 2);
+      }
+      if (forward === 0) {
+        scrollForwardVel.current = dampValue(scrollForwardVel.current, 0, 5.2, dt);
+      } else {
+        scrollForwardVel.current = 0;
+      }
+    } else if (forward !== 0 || strafe !== 0) {
       scrollForwardVel.current = 0;
       wasMovingManually.current = true;
       const dir = new THREE.Vector3(strafe, 0, -forward).normalize();
@@ -445,23 +480,7 @@ export function PlayerController({
       }
     }
 
-    // Smoothly steer camera along the curving Circular Rotunda tangent when scrolling or walking inside
     const inRotunda = camera.position.x > MOSQUE.halfW - 0.2;
-    if (
-      inRotunda &&
-      !isDragging.current &&
-      (Math.abs(scrollForwardVel.current) > 0.05 || forward !== 0)
-    ) {
-      const proj = projectToEmbeddedRotunda(camera.position.x, camera.position.z);
-      const fwdX = -Math.sin(yaw.current);
-      const fwdZ = -Math.cos(yaw.current);
-      const tanX = Math.cos(proj.theta);
-      const tanZ = -Math.sin(proj.theta);
-      const dot = fwdX * tanX + fwdZ * tanZ;
-      const targetYaw = dot >= 0 ? proj.tangentYaw : proj.tangentYaw + Math.PI;
-      yaw.current = lerpAngle(yaw.current, targetYaw, Math.min(1, dt * 3.6));
-    }
-
     if (onInRotundaChange && inRotunda !== lastReportedInRotunda.current) {
       lastReportedInRotunda.current = inRotunda;
       onInRotundaChange(inRotunda);
