@@ -461,12 +461,12 @@ export function CreationStudioModal({
           borderRadius: '26px',
           maxWidth: '1040px',
           width: '100%',
-          maxHeight: '94vh',
+          maxHeight: '95vh',
           overflowY: 'auto',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '1.75rem',
-          padding: '1.75rem',
+          gap: '1.35rem',
+          padding: '1.2rem 1.4rem',
           position: 'relative',
           color: 'var(--apple-ink)',
         }}
@@ -529,6 +529,8 @@ export function CreationStudioModal({
                 boxShadow: '0 10px 28px rgba(0, 0, 0, 0.09)',
                 aspectRatio: '1 / 1',
                 width: '100%',
+                maxWidth: '390px',
+                margin: '0 auto',
               }}
               dangerouslySetInnerHTML={{
                 __html: displayedSvg.replace('<svg ', '<svg style="width:100%;height:100%" '),
@@ -792,6 +794,8 @@ export function CreationStudioModal({
                   style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: '#86868b' }}
                 />
                 <input
+                  id="studio-library-search"
+                  name="studioLibrarySearch"
                   type="text"
                   placeholder={`Search ${LIBRARY_TABS.find((t) => t.id === libraryTab)?.label}…`}
                   value={searchQuery}

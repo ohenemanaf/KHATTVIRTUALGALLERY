@@ -685,7 +685,7 @@ export function App() {
         rotundaStatus={rotundaStatus}
         onScrubRotunda={(s) => setRotundaJumpS((prev) => ({ s, seq: (prev?.seq ?? 0) + 1 }))}
         hoverHint={hoverHint}
-        hideDock={Boolean(showDirectory || studioInspiration || asmaModalTab || quranReaderVisible)}
+        hideDock={Boolean(selectedArtwork || showDirectory || studioInspiration || asmaModalTab || quranReaderVisible)}
         onMobileInputChange={setMobileInput}
       />
 
