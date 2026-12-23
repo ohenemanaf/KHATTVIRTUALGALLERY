@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS, MOSQUE } from './data/halls';
 import {
@@ -17,13 +17,26 @@ import { REHAL_BOOK_REST_POS, type QuranBookPhase } from './three/quranBookAnima
 import { computeJourneyProgress } from './three/scrollPhysics';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
-import { FloorplanPopover } from './components/FloorplanPopover';
-import { ArtworkInspector } from './components/ArtworkInspector';
-import { HallDirectoryModal } from './components/HallDirectoryModal';
-import { CreationStudioModal } from './components/CreationStudioModal';
-import { QuranReaderModal } from './components/QuranReaderModal';
-import { WebGLFallback } from './components/WebGLFallback';
 import type { MobileMoveInput, WalkGoal } from './three/PlayerController';
+
+const FloorplanPopover = lazy(() =>
+  import('./components/FloorplanPopover').then((m) => ({ default: m.FloorplanPopover })),
+);
+const ArtworkInspector = lazy(() =>
+  import('./components/ArtworkInspector').then((m) => ({ default: m.ArtworkInspector })),
+);
+const HallDirectoryModal = lazy(() =>
+  import('./components/HallDirectoryModal').then((m) => ({ default: m.HallDirectoryModal })),
+);
+const CreationStudioModal = lazy(() =>
+  import('./components/CreationStudioModal').then((m) => ({ default: m.CreationStudioModal })),
+);
+const QuranReaderModal = lazy(() =>
+  import('./components/QuranReaderModal').then((m) => ({ default: m.QuranReaderModal })),
+);
+const WebGLFallback = lazy(() =>
+  import('./components/WebGLFallback').then((m) => ({ default: m.WebGLFallback })),
+);
 
 function checkWebGLSupport(): boolean {
   try {
@@ -338,7 +351,13 @@ export function App() {
 
   if (!webglSupported) {
     return (
-      <>
+      <Suspense
+        fallback={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#6e6e73', fontSize: '0.9rem' }}>
+            Loading KhattVirtualGallery…
+          </div>
+        }
+      >
         <WebGLFallback
           artworks={artworks}
           onSelectArtwork={setSelectedArtwork}
@@ -364,7 +383,7 @@ export function App() {
             onExhibitArtwork={handleExhibitArtwork}
           />
         )}
-      </>
+      </Suspense>
     );
   }
 
@@ -414,56 +433,58 @@ export function App() {
         onMobileInputChange={setMobileInput}
       />
 
-      {showFloorplan && (
-        <FloorplanPopover
-          artworks={artworks}
-          slotMap={slotMap}
-          selectedArtworkId={selectedArtwork?.id ?? null}
-          onFloorSelect={handleFloorClick}
-          onSelectArtwork={(art) => handleSelectArtwork(art)}
-          onClose={() => setShowFloorplan(false)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showFloorplan && (
+          <FloorplanPopover
+            artworks={artworks}
+            slotMap={slotMap}
+            selectedArtworkId={selectedArtwork?.id ?? null}
+            onFloorSelect={handleFloorClick}
+            onSelectArtwork={(art) => handleSelectArtwork(art)}
+            onClose={() => setShowFloorplan(false)}
+          />
+        )}
 
-      {showDirectory && (
-        <HallDirectoryModal
-          activeHall={activeHall}
-          artworks={artworks}
-          onClose={() => setShowDirectory(false)}
-          onSelectHall={handleSelectHall}
-          onInspectArtwork={(art) => handleSelectArtwork(art)}
-        />
-      )}
+        {showDirectory && (
+          <HallDirectoryModal
+            activeHall={activeHall}
+            artworks={artworks}
+            onClose={() => setShowDirectory(false)}
+            onSelectHall={handleSelectHall}
+            onInspectArtwork={(art) => handleSelectArtwork(art)}
+          />
+        )}
 
-      {selectedArtwork && (
-        <ArtworkInspector
-          artwork={selectedArtwork}
-          timeOfDay={timeOfDay}
-          currentIndex={selectedIndex}
-          totalCount={artworks.length}
-          onNavigate={handleNavigateArtwork}
-          onClose={() => setSelectedArtwork(null)}
-          onEditArtwork={handleEditArtwork}
-          onDeleteArtwork={handleDeleteArtwork}
-          onCreateSimilar={(inspiration) => {
-            setSelectedArtwork(null);
-            setEditingArtwork(null);
-            setStudioInspiration(inspiration);
-          }}
-        />
-      )}
+        {selectedArtwork && (
+          <ArtworkInspector
+            artwork={selectedArtwork}
+            timeOfDay={timeOfDay}
+            currentIndex={selectedIndex}
+            totalCount={artworks.length}
+            onNavigate={handleNavigateArtwork}
+            onClose={() => setSelectedArtwork(null)}
+            onEditArtwork={handleEditArtwork}
+            onDeleteArtwork={handleDeleteArtwork}
+            onCreateSimilar={(inspiration) => {
+              setSelectedArtwork(null);
+              setEditingArtwork(null);
+              setStudioInspiration(inspiration);
+            }}
+          />
+        )}
 
-      {studioInspiration && (
-        <CreationStudioModal
-          inspiration={studioInspiration}
-          editingArtwork={editingArtwork}
-          onClose={() => {
-            setEditingArtwork(null);
-            setStudioInspiration(null);
-          }}
-          onExhibitArtwork={handleExhibitArtwork}
-        />
-      )}
+        {studioInspiration && (
+          <CreationStudioModal
+            inspiration={studioInspiration}
+            editingArtwork={editingArtwork}
+            onClose={() => {
+              setEditingArtwork(null);
+              setStudioInspiration(null);
+            }}
+            onExhibitArtwork={handleExhibitArtwork}
+          />
+        )}
+      </Suspense>
 
       {quranPhase === 'open' && !quranReaderVisible && (
         <div
@@ -512,14 +533,16 @@ export function App() {
       )}
 
       {quranReaderVisible && quranPagination && (
-        <QuranReaderModal
-          surahs={quranSurahs}
-          pagination={quranPagination}
-          spreadIndex={quranSpreadIndex}
-          onChangeSpread={handleChangeQuranSpread}
-          onMinimizeToStand={() => setQuranReaderVisible(false)}
-          onReturnToShelf={handleQuranReturnToShelf}
-        />
+        <Suspense fallback={null}>
+          <QuranReaderModal
+            surahs={quranSurahs}
+            pagination={quranPagination}
+            spreadIndex={quranSpreadIndex}
+            onChangeSpread={handleChangeQuranSpread}
+            onMinimizeToStand={() => setQuranReaderVisible(false)}
+            onReturnToShelf={handleQuranReturnToShelf}
+          />
+        </Suspense>
       )}
     </main>
   );

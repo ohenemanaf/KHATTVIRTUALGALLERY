@@ -13,6 +13,7 @@ class SpatialAmbientAudio {
   private courtyardGain: GainNode | null = null;
   private sanctuaryGain: GainNode | null = null;
   private enabled = false;
+  private ducked = false;
   private lastZone: 'outside' | 'inside' = 'outside';
 
   private ensureContext(): boolean {
@@ -114,8 +115,15 @@ class SpatialAmbientAudio {
         return;
       }
     }
-    this.masterGain.gain.setTargetAtTime(0.32, this.ctx.currentTime, 0.35);
+    this.masterGain.gain.setTargetAtTime(this.ducked ? 0.05 : 0.32, this.ctx.currentTime, 0.35);
     this.applyZone(this.lastZone);
+  }
+
+  /** Softly lowers ambient mosque audio during Quran recitation without toggling user preference. */
+  setDucked(ducked: boolean): void {
+    this.ducked = ducked;
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    this.masterGain.gain.setTargetAtTime(ducked ? 0.05 : 0.32, this.ctx.currentTime, 0.28);
   }
 
   updateListenerZ(z: number): void {

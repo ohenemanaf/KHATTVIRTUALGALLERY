@@ -6,11 +6,23 @@ import {
   CornerUpLeft,
   Eye,
   List,
+  Loader2,
   Minus,
+  Pause,
+  Play,
   Plus,
   Search,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
+import { spatialAudio } from '../audio/ambientSound';
+import {
+  RECITERS,
+  getSurahAudioUrls,
+  playPageFlipSound,
+  type ReciterId,
+} from '../audio/quranAudio';
 import {
   getSpreadIndexForSurah,
   toArabicDigits,
@@ -466,6 +478,18 @@ export function QuranReaderModal({
   const [flip, setFlip] = useState<FlipAnim | null>(null);
   const [isGrabbing, setIsGrabbing] = useState(false);
 
+  // Recitation streaming & tactile parchment page-flip sound state
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [reciterId, setReciterId] = useState<ReciterId>('alafasy');
+  const [flipSoundEnabled, setFlipSoundEnabled] = useState(true);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioAttemptRef = useRef(0);
+  const activeSurahIdRef = useRef(1);
+  const isPlayingRef = useRef(false);
+  const reciterIdRef = useRef<ReciterId>('alafasy');
+
   const bookRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
     pointerId: number;
@@ -495,6 +519,7 @@ export function QuranReaderModal({
   const animateFlipTo = useCallback(
     (direction: 'next' | 'prev', targetSpread: number, startProgress = 0) => {
       if (animRafRef.current !== null) cancelAnimationFrame(animRafRef.current);
+      playPageFlipSound(flipSoundEnabled);
       const startTime = performance.now();
       const duration = Math.max(190, (1 - startProgress) * 440);
 
@@ -514,7 +539,7 @@ export function QuranReaderModal({
 
       animRafRef.current = requestAnimationFrame(tick);
     },
-    [onChangeSpread],
+    [flipSoundEnabled, onChangeSpread],
   );
 
   const animateSpringBack = useCallback((direction: 'next' | 'prev', targetSpread: number, startProgress: number) => {
@@ -690,6 +715,114 @@ export function QuranReaderModal({
   const activeSurahTranslit =
     rightPage?.primarySurahTransliteration ?? leftPage?.primarySurahTransliteration ?? 'Al-Fatihah';
 
+  activeSurahIdRef.current = activeSurahId;
+  isPlayingRef.current = isPlaying;
+  reciterIdRef.current = reciterId;
+
+  const stopRecitation = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    setIsPlaying(false);
+    setAudioLoading(false);
+    spatialAudio.setDucked(false);
+  }, []);
+
+  const startRecitation = useCallback(
+    (surahId: number, reciter: ReciterId, attempt = 0) => {
+      let audio = audioRef.current;
+      if (!audio) {
+        audio = new Audio();
+        audio.preload = 'none';
+        audioRef.current = audio;
+
+        audio.onwaiting = () => setAudioLoading(true);
+        audio.oncanplay = () => setAudioLoading(false);
+        audio.onplaying = () => {
+          setAudioLoading(false);
+          setAudioError(null);
+          setIsPlaying(true);
+          spatialAudio.setDucked(true);
+        };
+        audio.onended = () => {
+          setIsPlaying(false);
+          setAudioLoading(false);
+          spatialAudio.setDucked(false);
+        };
+        audio.onerror = () => {
+          if (!isPlayingRef.current) {
+            setAudioLoading(false);
+            return;
+          }
+          const urls = getSurahAudioUrls(reciterIdRef.current, activeSurahIdRef.current);
+          if (audioAttemptRef.current < urls.length - 1) {
+            audioAttemptRef.current += 1;
+            audio!.src = urls[audioAttemptRef.current];
+            void audio!.play().catch(() => {
+              setAudioLoading(false);
+              setIsPlaying(false);
+              setAudioError('Audio unavailable offline');
+              spatialAudio.setDucked(false);
+            });
+          } else {
+            setAudioLoading(false);
+            setIsPlaying(false);
+            setAudioError('Audio unavailable offline');
+            spatialAudio.setDucked(false);
+          }
+        };
+      }
+
+      const urls = getSurahAudioUrls(reciter, surahId);
+      audioAttemptRef.current = attempt;
+      setAudioError(null);
+      setAudioLoading(true);
+      setIsPlaying(true);
+      spatialAudio.setDucked(true);
+      audio.src = urls[attempt];
+      void audio.play().catch(() => {
+        setAudioLoading(false);
+        setIsPlaying(false);
+        setAudioError('Tap Recite again to start audio');
+        spatialAudio.setDucked(false);
+      });
+    },
+    [],
+  );
+
+  const handleToggleRecite = useCallback(() => {
+    if (isPlaying) {
+      stopRecitation();
+    } else {
+      startRecitation(activeSurahId, reciterId, 0);
+    }
+  }, [activeSurahId, isPlaying, reciterId, startRecitation, stopRecitation]);
+
+  // Seamlessly follow Surah or reciter changes while actively reciting
+  useEffect(() => {
+    if (isPlayingRef.current) {
+      startRecitation(activeSurahId, reciterId, 0);
+    }
+  }, [activeSurahId, reciterId, startRecitation]);
+
+  // Clean up streaming audio and restore ambient mosque sound on unmount
+  useEffect(
+    () => () => {
+      const audio = audioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        audioRef.current = null;
+      }
+      spatialAudio.setDucked(false);
+    },
+    [],
+  );
+
   return (
     <div
       role="dialog"
@@ -751,7 +884,64 @@ export function QuranReaderModal({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.32rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleToggleRecite}
+            title={audioError ?? (isPlaying ? 'Pause Surah recitation' : `Stream Surah ${activeSurahTranslit} recitation`)}
+            style={{
+              ...toolbarBtnStyle(isPlaying),
+              backgroundColor: isPlaying ? '#8b1520' : 'rgba(139,21,32,0.09)',
+              color: isPlaying ? '#ffffff' : '#6c161f',
+            }}
+          >
+            {audioLoading ? (
+              <Loader2 size={13} style={{ animation: 'spin 0.9s linear infinite' }} />
+            ) : isPlaying ? (
+              <Pause size={13} />
+            ) : (
+              <Play size={13} />
+            )}
+            {isPlaying ? 'Pause' : 'Recite'}
+          </button>
+
+          <select
+            aria-label="Select Quran reciter"
+            value={reciterId}
+            onChange={(e) => setReciterId(e.target.value as ReciterId)}
+            style={{
+              border: '1px solid rgba(0,0,0,0.08)',
+              borderRadius: '9999px',
+              padding: '0.31rem 0.55rem',
+              fontSize: '0.7rem',
+              fontWeight: 500,
+              backgroundColor: 'rgba(0,0,0,0.045)',
+              color: '#1d1d1f',
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          >
+            {RECITERS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            aria-label={flipSoundEnabled ? 'Mute page-flip sound' : 'Enable page-flip sound'}
+            aria-pressed={flipSoundEnabled}
+            title={flipSoundEnabled ? 'Page-flip sound on' : 'Page-flip sound muted'}
+            onClick={() => setFlipSoundEnabled((v) => !v)}
+            style={{
+              ...toolbarBtnStyle(false),
+              padding: '0.36rem 0.52rem',
+            }}
+          >
+            {flipSoundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
+          </button>
+
           <button
             type="button"
             onClick={() => setShowSurahIndex((v) => !v)}

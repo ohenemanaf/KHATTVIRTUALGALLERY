@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
+import { playBookSettleSound, playPageFlipSound } from '../audio/quranAudio';
 import { toArabicDigits, type MushafPage } from '../data/quranPaginator';
 import {
   CLOSE_DURATION,
@@ -386,7 +387,10 @@ export function QuranRehalExperience({
       book.scale.setScalar(tf.scale);
       applyWings(0);
       if (leafPivot) leafPivot.visible = false;
-      if (t >= 1) onArrivedOpen();
+      if (t >= 1) {
+        playBookSettleSound(true);
+        onArrivedOpen();
+      }
       return;
     }
 
@@ -634,9 +638,11 @@ export function QuranRehalExperience({
             const startX = dragStartXRef.current;
             dragStartXRef.current = null;
             if (startX !== null && Math.abs(e.clientX - startX) > 22) {
+              playPageFlipSound(true);
               onFlipFrom3D(e.clientX > startX ? 'next' : 'prev');
               return;
             }
+            playPageFlipSound(true);
             if (e.point.x < REHAL_POS[0]) {
               onFlipFrom3D('next');
             } else {
