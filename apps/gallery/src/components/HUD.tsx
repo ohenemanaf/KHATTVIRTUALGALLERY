@@ -5,6 +5,7 @@ import {
   HelpCircle,
   Home,
   Layers,
+  Map as MapIcon,
   Moon,
   Pause,
   Sparkles,
@@ -35,6 +36,8 @@ interface HUDProps {
   onSelectHall: (hallId: HallId) => void;
   onOpenDirectory: () => void;
   onOpenStudio: () => void;
+  showFloorplan?: boolean;
+  onToggleFloorplan?: () => void;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
 
@@ -66,6 +69,8 @@ export function HUD({
   onSelectHall,
   onOpenDirectory,
   onOpenStudio,
+  showFloorplan = false,
+  onToggleFloorplan,
   onMobileInputChange,
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
@@ -220,6 +225,27 @@ export function HUD({
           >
             <Layers size={14} /> Directory
           </button>
+
+          {onToggleFloorplan && (
+            <button
+              onClick={onToggleFloorplan}
+              aria-label="Toggle floorplan map"
+              aria-pressed={showFloorplan}
+              style={{
+                ...glassPillStyle,
+                backgroundColor: showFloorplan ? '#1d1d1f' : 'var(--apple-glass)',
+                color: showFloorplan ? '#ffffff' : 'var(--apple-ink)',
+                padding: '0.5rem 0.85rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.82rem',
+                fontWeight: 500,
+              }}
+            >
+              <MapIcon size={14} /> Map
+            </button>
+          )}
 
           {activeHall !== 'entrance' && (
             <button

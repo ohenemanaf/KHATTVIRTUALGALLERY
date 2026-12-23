@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Pencil,
   Sparkles,
@@ -21,6 +23,9 @@ import { exportWallpaper } from '../utils/wallpaperExport';
 
 interface ArtworkInspectorProps {
   artwork: ArtworkV1;
+  currentIndex?: number;
+  totalCount?: number;
+  onNavigate?: (delta: -1 | 1) => void;
   onClose: () => void;
   onCreateSimilar: (inspiration: StudioInspiration) => void;
   onEditArtwork?: (artwork: ArtworkV1) => void;
@@ -37,6 +42,9 @@ const FORMAT_OPTIONS: ExportFormat[] = ['png', 'jpg', 'webp', 'svg'];
  */
 export function ArtworkInspector({
   artwork,
+  currentIndex,
+  totalCount,
+  onNavigate,
   onClose,
   onCreateSimilar,
   onEditArtwork,
@@ -54,11 +62,28 @@ export function ArtworkInspector({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (onNavigate && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        onNavigate(-1);
+      } else if (onNavigate && e.key === 'ArrowRight') {
+        e.preventDefault();
+        onNavigate(1);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, onNavigate]);
 
   const handleDownloadWallpaper = async () => {
     setIsExporting(true);
@@ -127,6 +152,65 @@ export function ArtworkInspector({
       >
         <X size={16} />
       </button>
+
+      {/* Smooth Gallery Tour Prev / Next Bar */}
+      {onNavigate && typeof currentIndex === 'number' && typeof totalCount === 'number' && totalCount > 1 && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: 'var(--apple-subtle)',
+            borderRadius: '9999px',
+            padding: '0.2rem 0.3rem',
+            marginRight: '2.4rem',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => onNavigate(-1)}
+            aria-label="Previous artwork"
+            style={{
+              backgroundColor: 'transparent',
+              border: 'none',
+              color: 'var(--apple-ink)',
+              borderRadius: '9999px',
+              padding: '0.24rem 0.55rem',
+              fontSize: '0.72rem',
+              fontWeight: 500,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.15rem',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronLeft size={13} /> Prev
+          </button>
+          <span style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--apple-secondary)' }}>
+            {currentIndex + 1} / {totalCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => onNavigate(1)}
+            aria-label="Next artwork"
+            style={{
+              backgroundColor: 'transparent',
+              border: 'none',
+              color: 'var(--apple-ink)',
+              borderRadius: '9999px',
+              padding: '0.24rem 0.55rem',
+              fontSize: '0.72rem',
+              fontWeight: 500,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.15rem',
+              cursor: 'pointer',
+            }}
+          >
+            Next <ChevronRight size={13} />
+          </button>
+        </div>
+      )}
 
       {/* Compact Zoomable Artwork Preview */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>

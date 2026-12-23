@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
-import { HALLS, MOSQUE } from '../data/halls';
+import { HALLS } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
+import { assignArtworkSlots } from './artworkSlots';
 import { LIGHTING_PRESETS, type TimeOfDay } from './lightingPresets';
 import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
@@ -22,20 +23,6 @@ interface MuseumSceneProps {
   onWalkProgress: (pos: { x: number; z: number } | null) => void;
   onSelectArtwork: (artwork: ArtworkV1, worldPos: [number, number, number], rotationY: number) => void;
 }
-
-/** Curated wall positions around the continuous Grand Mosque interior & courtyard Riwaq walls. */
-export const WALL_SLOTS: { pos: [number, number, number]; rotY: number }[] = [
-  { pos: [-14, 3.2, MOSQUE.northZ + 0.55], rotY: 0 },
-  { pos: [14, 3.2, MOSQUE.northZ + 0.55], rotY: 0 },
-  { pos: [-MOSQUE.halfW + 0.55, 3.2, -14], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.55, 3.2, -2], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.55, 3.2, 10], rotY: Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.55, 3.2, -14], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.55, 3.2, -2], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.55, 3.2, 10], rotY: -Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.55, 3.0, 29], rotY: Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.55, 3.0, 29], rotY: -Math.PI / 2 },
-];
 
 /** Keeps exposure synced and freezes static shadows after mount / Time-of-Day changes (0 ms/frame). */
 function ScenePerformanceSync({ exposure, timeOfDay }: { exposure: number; timeOfDay: TimeOfDay }) {
@@ -76,6 +63,7 @@ export function MuseumScene({
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
   const preset = LIGHTING_PRESETS[timeOfDay];
+  const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
 
   return (
     <Canvas
@@ -166,17 +154,9 @@ export function MuseumScene({
           walkIndicator={walkIndicator}
         />
 
-        {artworks.map((art, idx) => {
-          const slot =
-            WALL_SLOTS[idx] ?? {
-              pos: [
-                idx % 2 === 0 ? -MOSQUE.halfW + 0.55 : MOSQUE.halfW - 0.55,
-                3.2,
-                26 + Math.floor((idx - WALL_SLOTS.length) / 2) * 6,
-              ] as [number, number, number],
-              rotY: idx % 2 === 0 ? Math.PI / 2 : -Math.PI / 2,
-            };
-
+        {artworks.map((art) => {
+          const slot = slotMap.get(art.id);
+          if (!slot) return null;
           return (
             <ArtworkFrame
               key={art.id}

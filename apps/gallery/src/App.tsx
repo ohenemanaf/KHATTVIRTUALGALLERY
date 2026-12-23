@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
 import { artworkRepository } from './repositories/artworkRepository';
 import { spatialAudio } from './audio/ambientSound';
+import { assignArtworkSlots } from './three/artworkSlots';
 import { resolveMovement } from './three/collision';
 import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
+import { FloorplanPopover } from './components/FloorplanPopover';
 import { ArtworkInspector } from './components/ArtworkInspector';
 import { HallDirectoryModal } from './components/HallDirectoryModal';
 import { CreationStudioModal } from './components/CreationStudioModal';
@@ -40,6 +42,7 @@ export function App() {
   const [artworks, setArtworks] = useState<ArtworkV1[]>([]);
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
   const [showDirectory, setShowDirectory] = useState(false);
+  const [showFloorplan, setShowFloorplan] = useState(false);
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -49,6 +52,8 @@ export function App() {
     lookDeltaX: 0,
     lookDeltaY: 0,
   });
+
+  const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
 
   // Smoothly walk to a selected landmark waypoint (no abrupt black-screen teleport)
   const handleSelectHall = useCallback((hallId: HallId) => {
@@ -80,20 +85,37 @@ export function App() {
   const handleSelectArtwork = useCallback(
     (artwork: ArtworkV1, worldPos?: [number, number, number], rotationY?: number) => {
       setSelectedArtwork(artwork);
-      if (worldPos && rotationY !== undefined) {
+      const slot = slotMap.get(artwork.id);
+      const resolvedPos = worldPos ?? slot?.pos;
+      const resolvedRot = rotationY ?? slot?.rotY;
+      if (resolvedPos && resolvedRot !== undefined) {
         const viewDist = 4.2;
-        const targetX = worldPos[0] + Math.sin(rotationY) * viewDist;
-        const targetZ = worldPos[2] + Math.cos(rotationY) * viewDist;
+        const targetX = resolvedPos[0] + Math.sin(resolvedRot) * viewDist;
+        const targetZ = resolvedPos[2] + Math.cos(resolvedRot) * viewDist;
         const clamped = resolveMovement({ x: targetX, z: targetZ }, { x: targetX, z: targetZ });
         setIsGuidedTour(false);
         setWalkIndicator({ x: clamped.x, z: clamped.z });
         setWalkGoal((prev) => ({
-          waypoints: [{ x: clamped.x, z: clamped.z, lookAt: worldPos }],
+          waypoints: [{ x: clamped.x, z: clamped.z, lookAt: resolvedPos }],
           seq: (prev?.seq ?? 0) + 1,
         }));
       }
     },
-    [],
+    [slotMap],
+  );
+
+  const selectedIndex = useMemo(
+    () => (selectedArtwork ? artworks.findIndex((a) => a.id === selectedArtwork.id) : -1),
+    [selectedArtwork, artworks],
+  );
+
+  const handleNavigateArtwork = useCallback(
+    (delta: -1 | 1) => {
+      if (artworks.length === 0 || selectedIndex < 0) return;
+      const nextIdx = (selectedIndex + delta + artworks.length) % artworks.length;
+      handleSelectArtwork(artworks[nextIdx]);
+    },
+    [artworks, selectedIndex, handleSelectArtwork],
   );
 
   const handleToggleSound = useCallback(() => {
@@ -138,14 +160,29 @@ export function App() {
     setArtworks(updated);
     setEditingArtwork(null);
     setStudioInspiration(null);
-    // Smoothly walk visitor to the chosen wing where the artwork is hung
-    const target = HALLS[newArtwork.hallId];
-    setIsGuidedTour(false);
     setActiveHall(newArtwork.hallId);
-    setWalkGoal((prev) => ({
-      waypoints: [{ x: target.spawn[0], z: target.spawn[2], yaw: target.spawnYaw }],
-      seq: (prev?.seq ?? 0) + 1,
-    }));
+    setIsGuidedTour(false);
+
+    // Glide smoothly directly in front of the newly hung artwork in its chosen wing
+    const updatedSlots = assignArtworkSlots(updated);
+    const newSlot = updatedSlots.get(newArtwork.id);
+    if (newSlot) {
+      const viewDist = 4.2;
+      const targetX = newSlot.pos[0] + Math.sin(newSlot.rotY) * viewDist;
+      const targetZ = newSlot.pos[2] + Math.cos(newSlot.rotY) * viewDist;
+      const clamped = resolveMovement({ x: targetX, z: targetZ }, { x: targetX, z: targetZ });
+      setWalkIndicator({ x: clamped.x, z: clamped.z });
+      setWalkGoal((prev) => ({
+        waypoints: [{ x: clamped.x, z: clamped.z, lookAt: newSlot.pos }],
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    } else {
+      const target = HALLS[newArtwork.hallId];
+      setWalkGoal((prev) => ({
+        waypoints: [{ x: target.spawn[0], z: target.spawn[2], yaw: target.spawnYaw }],
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    }
   }, []);
 
   useEffect(() => {
@@ -155,10 +192,17 @@ export function App() {
   if (!webglSupported) {
     return (
       <>
-        <WebGLFallback onSelectArtwork={setSelectedArtwork} />
+        <WebGLFallback
+          artworks={artworks}
+          onSelectArtwork={setSelectedArtwork}
+          onOpenStudio={handleOpenStudio}
+        />
         {selectedArtwork && (
           <ArtworkInspector
             artwork={selectedArtwork}
+            currentIndex={selectedIndex}
+            totalCount={artworks.length}
+            onNavigate={handleNavigateArtwork}
             onClose={() => setSelectedArtwork(null)}
             onCreateSimilar={(inspiration) => {
               setSelectedArtwork(null);
@@ -204,8 +248,21 @@ export function App() {
         onSelectHall={handleSelectHall}
         onOpenDirectory={() => setShowDirectory(true)}
         onOpenStudio={handleOpenStudio}
+        showFloorplan={showFloorplan}
+        onToggleFloorplan={() => setShowFloorplan((v) => !v)}
         onMobileInputChange={setMobileInput}
       />
+
+      {showFloorplan && (
+        <FloorplanPopover
+          artworks={artworks}
+          slotMap={slotMap}
+          selectedArtworkId={selectedArtwork?.id ?? null}
+          onFloorSelect={handleFloorClick}
+          onSelectArtwork={(art) => handleSelectArtwork(art)}
+          onClose={() => setShowFloorplan(false)}
+        />
+      )}
 
       {showDirectory && (
         <HallDirectoryModal
@@ -213,13 +270,16 @@ export function App() {
           artworks={artworks}
           onClose={() => setShowDirectory(false)}
           onSelectHall={handleSelectHall}
-          onInspectArtwork={(art) => setSelectedArtwork(art)}
+          onInspectArtwork={(art) => handleSelectArtwork(art)}
         />
       )}
 
       {selectedArtwork && (
         <ArtworkInspector
           artwork={selectedArtwork}
+          currentIndex={selectedIndex}
+          totalCount={artworks.length}
+          onNavigate={handleNavigateArtwork}
           onClose={() => setSelectedArtwork(null)}
           onEditArtwork={handleEditArtwork}
           onDeleteArtwork={handleDeleteArtwork}
