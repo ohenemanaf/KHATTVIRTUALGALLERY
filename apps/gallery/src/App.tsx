@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS } from './data/halls';
 import { artworkRepository } from './repositories/artworkRepository';
+import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
 import { ArtworkInspector } from './components/ArtworkInspector';
@@ -25,6 +26,11 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get('hall') as HallId | null;
     return requested && requested in HALLS ? requested : 'entrance';
+  });
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('time');
+    return isTimeOfDay(requested) ? requested : 'midday';
   });
   const [walkGoal, setWalkGoal] = useState<WalkGoal | null>(null);
   const [walkIndicator, setWalkIndicator] = useState<{ x: number; z: number } | null>(null);
@@ -123,6 +129,7 @@ export function App() {
       <MuseumScene
         artworks={artworks}
         activeHall={activeHall}
+        timeOfDay={timeOfDay}
         walkGoal={walkGoal}
         walkIndicator={walkIndicator}
         isGuidedTour={isGuidedTour}
@@ -135,6 +142,8 @@ export function App() {
 
       <HUD
         activeHall={activeHall}
+        timeOfDay={timeOfDay}
+        onChangeTimeOfDay={setTimeOfDay}
         isGuidedTour={isGuidedTour}
         onToggleGuidedTour={handleToggleGuidedTour}
         onSelectHall={handleSelectHall}

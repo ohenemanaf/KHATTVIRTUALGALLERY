@@ -5,8 +5,12 @@ import {
   HelpCircle,
   Home,
   Layers,
+  Moon,
   Pause,
   Sparkles,
+  Sun,
+  Sunrise,
+  Sunset,
   X,
   ArrowUp,
   ArrowDown,
@@ -15,10 +19,13 @@ import {
 } from 'lucide-react';
 import { HALLS, HALL_LIST } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
+import { TIME_OF_DAY_LIST, type TimeOfDay } from '../three/lightingPresets';
 import type { MobileMoveInput } from '../three/PlayerController';
 
 interface HUDProps {
   activeHall: HallId;
+  timeOfDay: TimeOfDay;
+  onChangeTimeOfDay: (time: TimeOfDay) => void;
   isGuidedTour: boolean;
   onToggleGuidedTour: () => void;
   onSelectHall: (hallId: HallId) => void;
@@ -26,6 +33,13 @@ interface HUDProps {
   onOpenStudio: () => void;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
+
+const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
+  dawn: Sunrise,
+  midday: Sun,
+  golden: Sunset,
+  night: Moon,
+};
 
 const glassPillStyle: React.CSSProperties = {
   backgroundColor: 'var(--apple-glass)',
@@ -39,6 +53,8 @@ const glassPillStyle: React.CSSProperties = {
 
 export function HUD({
   activeHall,
+  timeOfDay,
+  onChangeTimeOfDay,
   isGuidedTour,
   onToggleGuidedTour,
   onSelectHall,
@@ -65,44 +81,87 @@ export function HUD({
           zIndex: 20,
           display: 'flex',
           flexWrap: 'wrap',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           justifyContent: 'space-between',
           gap: '0.6rem',
           pointerEvents: 'none',
         }}
       >
-        <div
-          style={{
-            ...glassPillStyle,
-            pointerEvents: 'auto',
-            borderRadius: '18px',
-            padding: '0.5rem 1rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.05rem',
-          }}
-        >
-          <span
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', pointerEvents: 'auto' }}>
+          <div
             style={{
-              fontSize: '0.65rem',
-              fontWeight: 600,
-              letterSpacing: '0.08em',
-              color: 'var(--apple-tertiary)',
-              textTransform: 'uppercase',
+              ...glassPillStyle,
+              borderRadius: '18px',
+              padding: '0.5rem 1rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.05rem',
             }}
           >
-            KhattVirtualGallery
-          </span>
-          <span
+            <span
+              style={{
+                fontSize: '0.65rem',
+                fontWeight: 600,
+                letterSpacing: '0.08em',
+                color: 'var(--apple-tertiary)',
+                textTransform: 'uppercase',
+              }}
+            >
+              KhattVirtualGallery
+            </span>
+            <span
+              style={{
+                fontSize: '0.98rem',
+                fontWeight: 600,
+                letterSpacing: '-0.01em',
+                color: 'var(--apple-ink)',
+              }}
+            >
+              {hall.name}
+            </span>
+          </div>
+
+          {/* Apple-style Time-of-Day Segmented Control */}
+          <div
+            role="group"
+            aria-label="Time of day lighting"
             style={{
-              fontSize: '0.98rem',
-              fontWeight: 600,
-              letterSpacing: '-0.01em',
-              color: 'var(--apple-ink)',
+              ...glassPillStyle,
+              padding: '0.24rem',
+              display: 'flex',
+              gap: '0.15rem',
+              alignItems: 'center',
             }}
           >
-            {hall.name}
-          </span>
+            {TIME_OF_DAY_LIST.map((preset) => {
+              const Icon = TIME_ICONS[preset.id];
+              const isActive = preset.id === timeOfDay;
+              return (
+                <button
+                  key={preset.id}
+                  onClick={() => onChangeTimeOfDay(preset.id)}
+                  aria-pressed={isActive}
+                  title={`${preset.label} (${preset.arabicLabel})`}
+                  style={{
+                    backgroundColor: isActive ? '#1d1d1f' : 'transparent',
+                    color: isActive ? '#ffffff' : 'var(--apple-secondary)',
+                    border: 'none',
+                    borderRadius: '9999px',
+                    padding: '0.32rem 0.62rem',
+                    fontSize: '0.73rem',
+                    fontWeight: isActive ? 500 : 400,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Icon size={13} />
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: '0.45rem', pointerEvents: 'auto', flexWrap: 'wrap' }}>

@@ -1,8 +1,10 @@
-import { Suspense, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { HALLS, MOSQUE } from '../data/halls';
 import type { ArtworkV1, HallId } from '../contracts/artwork';
+import { LIGHTING_PRESETS, type TimeOfDay } from './lightingPresets';
 import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
 import { PlayerController, type MobileMoveInput, type WalkGoal } from './PlayerController';
@@ -10,6 +12,7 @@ import { PlayerController, type MobileMoveInput, type WalkGoal } from './PlayerC
 interface MuseumSceneProps {
   artworks: ArtworkV1[];
   activeHall: HallId;
+  timeOfDay: TimeOfDay;
   walkGoal: WalkGoal | null;
   walkIndicator: { x: number; z: number } | null;
   isGuidedTour: boolean;
@@ -38,9 +41,19 @@ export const WALL_SLOTS: { pos: [number, number, number]; rotY: number }[] = [
   { pos: [MOSQUE.halfW - 0.55, 3.0, 29], rotY: -Math.PI / 2 },
 ];
 
+/** Keeps WebGL toneMappingExposure synced smoothly when Time-of-Day changes. */
+function ExposureSync({ exposure }: { exposure: number }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    gl.toneMappingExposure = exposure;
+  }, [gl, exposure]);
+  return null;
+}
+
 export function MuseumScene({
   artworks,
   activeHall,
+  timeOfDay,
   walkGoal,
   walkIndicator,
   isGuidedTour,
@@ -51,6 +64,7 @@ export function MuseumScene({
   onSelectArtwork,
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
+  const preset = LIGHTING_PRESETS[timeOfDay];
 
   const reflectiveFloor = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -59,6 +73,7 @@ export function MuseumScene({
 
   return (
     <Canvas
+      shadows
       style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
       camera={{ fov: 58, near: 0.1, far: 180, position: initialWaypoint.spawn }}
       dpr={[1, 2]}
@@ -66,18 +81,93 @@ export function MuseumScene({
         antialias: true,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 0.96,
+        toneMappingExposure: preset.exposure,
       }}
     >
-      {/* Bright serene sky + subtle sunlit atmospheric depth */}
-      <color attach="background" args={['#e8f0f7']} />
-      <fog attach="fog" args={['#edf2f7', 42, 115]} />
-      <hemisphereLight args={['#ffffff', '#e4e3de', 0.72]} />
-      <directionalLight position={[18, 34, 28]} intensity={0.85} color="#fffcf4" />
-      <directionalLight position={[-14, 20, -16]} intensity={0.35} color="#f5f8fc" />
+      <ExposureSync exposure={preset.exposure} />
+
+      {/* Dynamic Time-of-Day sky, fog, and natural daylight */}
+      <color attach="background" args={[preset.skyColor]} />
+      <fog attach="fog" args={[preset.fogColor, preset.fogNear, preset.fogFar]} />
+      <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
+
+      {/* Primary Sun / Moon directional light casting crisp architectural shadows */}
+      <directionalLight
+        castShadow
+        position={preset.sunPosition}
+        intensity={preset.sunIntensity}
+        color={preset.sunColor}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-36}
+        shadow-camera-right={36}
+        shadow-camera-top={48}
+        shadow-camera-bottom={-32}
+        shadow-camera-near={1}
+        shadow-camera-far={130}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+      />
+
+      {/* Soft opposite sky-bounce fill light */}
+      <directionalLight
+        position={[-preset.sunPosition[0] * 0.5, 18, -preset.sunPosition[2] * 0.5]}
+        intensity={preset.sunIntensity * 0.18}
+        color={preset.hemiSky}
+      />
+
+      {/* 100% Procedural IBL Environment (offline-safe, zero external HDR fetches) */}
+      <Environment key={timeOfDay} resolution={256} frames={1} environmentIntensity={preset.envIntensity}>
+        {/* Overhead sky ring */}
+        <Lightformer
+          form="ring"
+          intensity={1.6}
+          color={preset.envSkyColor}
+          position={[0, 12, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={24}
+        />
+        {/* Sun / Moon disc */}
+        <Lightformer
+          form="circle"
+          intensity={timeOfDay === 'night' ? 1.4 : 3.2}
+          color={preset.sunColor}
+          position={[
+            preset.sunPosition[0] * 0.4,
+            preset.sunPosition[1] * 0.4,
+            preset.sunPosition[2] * 0.4,
+          ]}
+          scale={6}
+        />
+        {/* Horizon bounce band */}
+        <Lightformer
+          form="rect"
+          intensity={0.9}
+          color={preset.envHorizonColor}
+          position={[0, 2, -20]}
+          scale={[60, 8, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.9}
+          color={preset.envHorizonColor}
+          position={[0, 2, 20]}
+          rotation={[0, Math.PI, 0]}
+          scale={[60, 8, 1]}
+        />
+        {/* Subtle white marble ground bounce */}
+        <Lightformer
+          form="rect"
+          intensity={0.55}
+          color={preset.envGroundColor}
+          position={[0, -8, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[50, 50, 1]}
+        />
+      </Environment>
 
       <Suspense fallback={null}>
         <GrandMosque
+          preset={preset}
           reflectiveFloor={reflectiveFloor}
           onFloorClick={onFloorClick}
           walkIndicator={walkIndicator}

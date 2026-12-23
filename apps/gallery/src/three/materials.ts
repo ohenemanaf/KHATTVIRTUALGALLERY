@@ -195,3 +195,278 @@ export function createGeometricMedallionTexture(
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
+
+/**
+ * Grayscale roughness map (512x512) matching the marble ashlar tile layout:
+ * polished stone interiors (#4a4a4a), slightly rougher mineral veins (#888888),
+ * and honed tile joints (#a0a0a0). Linear color space for accurate PBR response.
+ */
+export function createMarbleRoughnessTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#4a4a4a';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = '#888888';
+  for (let i = 0; i < 22; i++) {
+    ctx.globalAlpha = 0.25 + (i % 4) * 0.1;
+    ctx.beginPath();
+    let x = (i * 67) % size;
+    let y = 0;
+    ctx.moveTo(x, y);
+    ctx.lineWidth = 0.9 + (i % 3) * 0.8;
+    while (y < size) {
+      y += 18;
+      x += Math.sin(y * 0.025 + i * 1.3) * 14 + Math.cos(y * 0.01) * 6;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Slightly rougher ashlar tile joints
+  ctx.globalAlpha = 0.85;
+  ctx.strokeStyle = '#a0a0a0';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, size, size);
+  ctx.strokeRect(size / 2, 0, size / 2, size / 2);
+  ctx.strokeRect(0, size / 2, size / 2, size / 2);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(18, 24);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Deterministic fine lime-plaster micro-grain bump map (256x256) so pure-white
+ * walls, arches, and pillars read as honed architectural stone rather than flat shading.
+ */
+export function createPlasterBumpTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+
+  // Deterministic LCG hash for repeatable architectural stone grain
+  let seed = 1337;
+  const nextRand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < size * size; i++) {
+    const px = i % size;
+    const py = Math.floor(i / size);
+    const wave =
+      Math.sin((px / size) * Math.PI * 6) * 4 +
+      Math.cos((py / size) * Math.PI * 6) * 4;
+    const grain = (nextRand() - 0.5) * 32;
+    const val = Math.max(0, Math.min(255, Math.round(128 + wave + grain)));
+    const idx = i * 4;
+    data[idx] = val;
+    data[idx + 1] = val;
+    data[idx + 2] = val;
+    data[idx + 3] = 255;
+  }
+
+  ctx.putImageData(img, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(8, 8);
+  return texture;
+}
+
+/**
+ * Seamless periodic tangent-space normal map (256x256) for soft wind ripples
+ * on the courtyard reflecting pool.
+ */
+export function createWaterNormalTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+
+  const twoPi = Math.PI * 2;
+  const strength = 0.22;
+
+  for (let y = 0; y < size; y++) {
+    const v = (y / size) * twoPi;
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * twoPi;
+      // Analytical partial derivatives of periodic wave field (seamless at edges)
+      const dhdx =
+        Math.cos(u * 2 + v * 1) * 0.45 +
+        Math.cos(u * 4 - v * 3) * 0.25 +
+        Math.cos(u * 7 + v * 5) * 0.12;
+      const dhdy =
+        Math.cos(u * 2 + v * 1) * 0.22 -
+        Math.cos(u * 4 - v * 3) * 0.2 +
+        Math.cos(u * 3 + v * 6) * 0.35;
+
+      const nx = -dhdx * strength;
+      const ny = -dhdy * strength;
+      const nz = 1;
+      const invLen = 1 / Math.hypot(nx, ny, nz);
+
+      const idx = (y * size + x) * 4;
+      data[idx] = Math.round(((nx * invLen) * 0.5 + 0.5) * 255);
+      data[idx + 1] = Math.round(((ny * invLen) * 0.5 + 0.5) * 255);
+      data[idx + 2] = Math.round(((nz * invLen) * 0.5 + 0.5) * 255);
+      data[idx + 3] = 255;
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 2);
+  return texture;
+}
+
+/**
+ * Draws an 8-fold Islamic star-and-polygon lattice geometry centered at (cx, cy).
+ */
+function drawMashrabiyaGeometry(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  strokeStyle: string,
+  lineScale = 1,
+) {
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Outer perimeter & concentric structural rings
+  for (const [rFactor, lw] of [
+    [0.98, 12],
+    [0.86, 6],
+    [0.64, 5],
+    [0.42, 4.5],
+    [0.2, 4],
+  ] as const) {
+    ctx.lineWidth = lw * lineScale;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * rFactor, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Primary 8-pointed overlapping Khatam stars at two scales
+  for (const [sideFactor, lw] of [
+    [0.58, 7],
+    [0.39, 5.5],
+    [0.78, 5],
+  ] as const) {
+    ctx.lineWidth = lw * lineScale;
+    const half = radius * sideFactor;
+    for (let i = 0; i < 2; i++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((Math.PI / 4) * i);
+      ctx.strokeRect(-half, -half, half * 2, half * 2);
+      ctx.restore();
+    }
+  }
+
+  // 16 radial filigree ribs linking the star rings
+  ctx.lineWidth = 4 * lineScale;
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8;
+    const r0 = i % 2 === 0 ? radius * 0.2 : radius * 0.42;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * radius * 0.98, cy + Math.sin(a) * radius * 0.98);
+    ctx.stroke();
+  }
+
+  // Secondary rotated petal diamonds around the mid-ring
+  ctx.lineWidth = 4.5 * lineScale;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const px = cx + Math.cos(a) * radius * 0.64;
+    const py = cy + Math.sin(a) * radius * 0.64;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(a + Math.PI / 4);
+    const s = radius * 0.14;
+    ctx.strokeRect(-s, -s, s * 2, s * 2);
+    ctx.restore();
+  }
+}
+
+/**
+ * Perforated 8-fold Islamic geometric lattice (512x512) for the dome oculus:
+ * white solid ribs (#ffffff) over black open apertures (#000000) for alphaMap / shadow cutout.
+ */
+export function createMashrabiyaLatticeTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, size, size);
+
+  drawMashrabiyaGeometry(ctx, size / 2, size / 2, size * 0.49, '#ffffff', 1.1);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Louvre Abu Dhabi–inspired "Rain of Light" projection texture (512x512):
+ * luminous geometric light apertures with soft radial falloff on a black background,
+ * suitable for AdditiveBlending on the sanctuary floor.
+ */
+export function createRainOfLightTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = size * 0.47;
+
+  // Soft radial light pool base
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, size, size);
+
+  const pool = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius);
+  pool.addColorStop(0, 'rgba(255,255,255,0.95)');
+  pool.addColorStop(0.45, 'rgba(255,255,255,0.68)');
+  pool.addColorStop(0.8, 'rgba(255,255,255,0.22)');
+  pool.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, size, size);
+
+  // Carve soft-edged lattice ribs out of the light pool to create dappled starlight
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.filter = 'blur(2.5px)';
+  drawMashrabiyaGeometry(ctx, cx, cy, radius * 0.96, 'rgba(0,0,0,0.88)', 1.35);
+  ctx.restore();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
