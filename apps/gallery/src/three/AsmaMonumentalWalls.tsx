@@ -237,7 +237,7 @@ export function AsmaMonumentalWalls({ onOpenAsmaModal, onHoverHint }: AsmaMonume
 
   const tabletW = 5.2;
   const tabletH = 5.0;
-  const yCenter = 3.15;
+  const yCenter = 3.45;
   const wallZ = MOSQUE.facadeZ - 0.5;
 
   const panels: {
@@ -246,8 +246,8 @@ export function AsmaMonumentalWalls({ onOpenAsmaModal, onHoverHint }: AsmaMonume
     tex: THREE.CanvasTexture;
     aria: string;
   }[] = [
-    { id: 'names', x: 8.0, tex: namesTex, aria: 'Open 99 Names of Allah' },
-    { id: 'verses', x: -8.0, tex: versesTex, aria: 'Open Key Quranic Verses' },
+    { id: 'names', x: 12.25, tex: namesTex, aria: 'Open 99 Names of Allah' },
+    { id: 'verses', x: -12.25, tex: versesTex, aria: 'Open Key Quranic Verses' },
   ];
 
   return (

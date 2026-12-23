@@ -3,19 +3,19 @@ import { MOSQUE } from '../data/halls';
 /**
  * Physical world-space geometry of the live Circular Exhibition Rotunda attached
  * directly to the Mosque's East wall via two completely open, uncarved doorways:
- * - South-East doorway (entry): x = +26, z ∈ [12.8, 16.8] (center z = +14.8)
- * - North-East doorway (return): x = +26, z ∈ [-22.2, -18.2] (center z = -20.2)
+ * - South-East doorway (entry): x = +42, z ∈ [8.5, 12.5] (center z = +10.5)
+ * - North-East doorway (return): x = +42, z ∈ [-26.5, -22.5] (center z = -24.5)
  *
- * Semi-circular arc sweeps East from (26, +14.8) out to (43.5, -2.7) and curves
- * back to (26, -20.2) inside the SAME Three.js scene as the Grand Mosque.
+ * Semi-circular arc sweeps East from (42, +10.5) out to (59.5, -7.0) and curves
+ * back to (42, -24.5) inside the SAME Three.js scene as the Grand Mosque.
  */
-export const ROTUNDA_CENTER_X = MOSQUE.halfW; // 26.0
-export const ROTUNDA_CENTER_Z = -2.7;
+export const ROTUNDA_CENTER_X = MOSQUE.halfW; // 42.0
+export const ROTUNDA_CENTER_Z = -7.0;
 export const ROTUNDA_WORLD_R = 17.5;
 export const ROTUNDA_WORLD_ARC = Math.PI * ROTUNDA_WORLD_R; // ~54.978m
 
-export const ROTUNDA_SOUTH_DOOR_Z = 14.8;
-export const ROTUNDA_NORTH_DOOR_Z = -20.2;
+export const ROTUNDA_SOUTH_DOOR_Z = 10.5;
+export const ROTUNDA_NORTH_DOOR_Z = -24.5;
 export const ROTUNDA_DOOR_HALF_W = 2.0; // 4.0m wide opening
 export const ROTUNDA_DOOR_HEIGHT = 6.4;
 

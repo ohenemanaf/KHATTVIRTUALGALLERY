@@ -52,24 +52,24 @@ const EYE_HEIGHT = 1.75;
 const MANUAL_SPEED = 6.2;
 const AUTO_WALK_SPEED = 9.5;
 
-/** Continuous guided walkthrough path avoiding the courtyard reflecting pool. */
+/** Continuous guided walkthrough path around the Medina umbrellas and reflecting pool. */
 const GUIDED_TOUR_PATH: { x: number; z: number }[] = [
-  { x: -7, z: 31 },
-  { x: 0, z: 22 },
-  { x: 0, z: 18 },
-  { x: 0, z: 4 },
-  { x: 0, z: -15 },
-  { x: -14, z: -16 },
-  { x: -14, z: -2 },
-  { x: -14, z: 8 },
+  { x: -9.5, z: 47 },
+  { x: 0, z: 26 },
+  { x: 0, z: 17 },
+  { x: 0, z: -10 },
+  { x: 0, z: -28 },
+  { x: -34, z: -26 },
+  { x: -34, z: -10 },
+  { x: -34, z: 8 },
   { x: 0, z: 11 },
-  { x: 14, z: 8 },
-  { x: 14, z: -2 },
-  { x: 14, z: -16 },
-  { x: 0, z: -12 },
-  { x: 0, z: 22 },
-  { x: 7, z: 31 },
-  { x: 0, z: 36 },
+  { x: 34, z: 8 },
+  { x: 34, z: -10 },
+  { x: 34, z: -26 },
+  { x: 0, z: -24 },
+  { x: 0, z: 24 },
+  { x: 9.5, z: 47 },
+  { x: 0, z: 62 },
 ];
 
 function lerpAngle(current: number, target: number, t: number): number {

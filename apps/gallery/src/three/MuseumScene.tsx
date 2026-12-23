@@ -108,7 +108,11 @@ export function MuseumScene({
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
   const preset = LIGHTING_PRESETS[timeOfDay];
-  const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
+  const wallArtworks = useMemo(
+    () => [...artworks, ...heritageArtworks],
+    [artworks, heritageArtworks],
+  );
+  const slotMap = useMemo(() => assignArtworkSlots(wallArtworks), [wallArtworks]);
   const artworkSlotList = useMemo(() => Array.from(slotMap.values()), [slotMap]);
   const barriers = useMemo<BarrierSegment[]>(() => {
     const wallZ = MOSQUE.facadeZ - 0.5;
@@ -119,8 +123,8 @@ export function MuseumScene({
         halfWidth: 1.9,
         depthFromWall: 1.15,
       })),
-      { pos: [8.0, 3.15, wallZ], rotY: Math.PI, halfWidth: 2.7, depthFromWall: 1.15 },
-      { pos: [-8.0, 3.15, wallZ], rotY: Math.PI, halfWidth: 2.7, depthFromWall: 1.15 },
+      { pos: [12.25, 3.45, wallZ], rotY: Math.PI, halfWidth: 2.7, depthFromWall: 1.15 },
+      { pos: [-12.25, 3.45, wallZ], rotY: Math.PI, halfWidth: 2.7, depthFromWall: 1.15 },
     ];
   }, [artworkSlotList]);
   const spawnPosition = initialSpawnOverride?.position ?? initialWaypoint.spawn;
@@ -131,7 +135,7 @@ export function MuseumScene({
       <Canvas
         shadows
         style={{ width: '100%', height: '100%', display: 'block' }}
-        camera={{ fov: 64, near: 0.1, far: 220, position: spawnPosition }}
+        camera={{ fov: 64, near: 0.1, far: 360, position: spawnPosition }}
       dpr={[1, 1.75]}
       gl={{
         antialias: true,
@@ -154,12 +158,12 @@ export function MuseumScene({
         color={preset.sunColor}
         shadow-mapSize={[2048, 2048]}
         shadow-radius={2.5}
-        shadow-camera-left={-36}
-        shadow-camera-right={52}
-        shadow-camera-top={48}
-        shadow-camera-bottom={-32}
+        shadow-camera-left={-54}
+        shadow-camera-right={74}
+        shadow-camera-top={86}
+        shadow-camera-bottom={-54}
         shadow-camera-near={1}
-        shadow-camera-far={130}
+        shadow-camera-far={190}
         shadow-bias={-0.0005}
         shadow-normalBias={0.04}
       />
@@ -253,7 +257,7 @@ export function MuseumScene({
           onHoverHint={onHoverHint}
         />
 
-        {artworks.map((art) => {
+        {wallArtworks.map((art) => {
           const slot = slotMap.get(art.id);
           if (!slot) return null;
           return (

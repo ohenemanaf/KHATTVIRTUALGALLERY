@@ -43,43 +43,49 @@ interface Placement {
 }
 
 const FLOOR_TOWER_ACS: readonly Placement[] = [
-  { pos: [-MOSQUE.halfW + 0.56, 0, -8.0], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.56, 0, 4.0], rotY: Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.56, 0, -8.0], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.56, 0, 4.0], rotY: -Math.PI / 2 },
-  { pos: [-19.5, 0, MOSQUE.northZ + 0.56], rotY: 0 },
-  { pos: [19.5, 0, MOSQUE.northZ + 0.56], rotY: 0 },
+  // Cleanly tucked on corner/pilaster piers strictly clear of all 64 artwork frames
+  { pos: [-MOSQUE.halfW + 0.56, 0, -37.8], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.56, 0, 17.8], rotY: Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.56, 0, -37.8], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.56, 0, 18.2], rotY: -Math.PI / 2 },
+  { pos: [-12.0, 0, MOSQUE.northZ + 0.56], rotY: 0 },
+  { pos: [12.0, 0, MOSQUE.northZ + 0.56], rotY: 0 },
 ];
 
 const HIGH_SPLIT_ACS: readonly Placement[] = [
-  { pos: [-MOSQUE.halfW + 0.52, 5.45, -19.5], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.52, 6.2, 16.4], rotY: Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.52, 7.4, -23.8], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.52, 7.4, 17.2], rotY: -Math.PI / 2 },
-  { pos: [-19.5, 5.45, MOSQUE.facadeZ - 0.58], rotY: Math.PI },
-  { pos: [19.5, 5.45, MOSQUE.facadeZ - 0.58], rotY: Math.PI },
+  { pos: [-MOSQUE.halfW + 0.52, 6.8, -33.0], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.52, 6.8, 14.5], rotY: Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.52, 8.2, -33.0], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.52, 8.2, 16.5], rotY: -Math.PI / 2 },
+  { pos: [-31.5, 6.8, MOSQUE.facadeZ - 0.58], rotY: Math.PI },
+  { pos: [31.5, 6.8, MOSQUE.facadeZ - 0.58], rotY: Math.PI },
 ];
 
 const CEILING_FANS: readonly [number, number][] = [
-  [-18.5, -14],
-  [-18.5, -6],
-  [-18.5, 2],
-  [-18.5, 10],
-  [18.5, -14],
-  [18.5, -6],
-  [18.5, 2],
-  [18.5, 10],
+  [-23, -26],
+  [-23, -10],
+  [-23, 6],
+  [-35, -26],
+  [-35, -10],
+  [-35, 6],
+  [23, -26],
+  [23, -10],
+  [23, 6],
+  [35, -26],
+  [35, -10],
+  [35, 6],
 ];
 
 const WALL_FANS: readonly Placement[] = [
-  { pos: [-MOSQUE.halfW + 0.62, 3.65, -8.0], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.62, 3.65, 4.0], rotY: Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.62, 3.65, -8.0], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.62, 3.65, 4.0], rotY: -Math.PI / 2 },
-  { pos: [-19.5, 3.65, MOSQUE.northZ + 0.62], rotY: 0 },
-  { pos: [19.5, 3.65, MOSQUE.northZ + 0.62], rotY: 0 },
-  { pos: [-19.5, 3.65, MOSQUE.facadeZ - 0.62], rotY: Math.PI },
-  { pos: [19.5, 3.65, MOSQUE.facadeZ - 0.62], rotY: Math.PI },
+  // Mounted at y = 6.2m safely above all artwork niches
+  { pos: [-MOSQUE.halfW + 0.62, 6.2, -18.0], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.62, 6.2, 0.0], rotY: Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.62, 6.2, -18.0], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.62, 6.2, 0.0], rotY: -Math.PI / 2 },
+  { pos: [-12.0, 6.2, MOSQUE.northZ + 0.62], rotY: 0 },
+  { pos: [12.0, 6.2, MOSQUE.northZ + 0.62], rotY: 0 },
+  { pos: [-31.5, 6.2, MOSQUE.facadeZ - 0.62], rotY: Math.PI },
+  { pos: [31.5, 6.2, MOSQUE.facadeZ - 0.62], rotY: Math.PI },
 ];
 
 /**
@@ -227,17 +233,17 @@ export function MosqueClimateFixtures({ isNight, onHoverHint }: MosqueClimateFix
         </group>
       ))}
 
-      {/* 8 Slowly Spinning Contemporary 5-Blade Ceiling Fans */}
+      {/* 12 Slowly Spinning Contemporary 5-Blade Ceiling Fans */}
       {CEILING_FANS.map(([cx, cz], idx) => (
-        <group key={`cfan-${idx}`} position={[cx, 9.35, cz]} {...bindHover}>
+        <group key={`cfan-${idx}`} position={[cx, 11.2, cz]} {...bindHover}>
           {/* Ceiling Mounting Canopy */}
-          <mesh position={[0, 2.55, 0]}>
+          <mesh position={[0, 2.75, 0]}>
             <cylinderGeometry args={[0.14, 0.09, 0.1, 14]} />
             <meshStandardMaterial color={CABINET_WHITE} roughness={0.4} />
           </mesh>
-          {/* Slim Matte-White Downrod (9.35..11.95m, cleanly clear of 10.85m LED rings) */}
-          <mesh position={[0, 1.3, 0]}>
-            <cylinderGeometry args={[0.025, 0.025, 2.55, 10]} />
+          {/* Slim Matte-White Downrod (11.2..13.95m, cleanly clear of LED rings) */}
+          <mesh position={[0, 1.38, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 2.72, 10]} />
             <meshStandardMaterial color={TRIM_SILVER} metalness={0.45} roughness={0.35} />
           </mesh>
           {/* Spinning Hub & 5 Sleek Blades */}

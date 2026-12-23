@@ -120,11 +120,11 @@ export function App() {
     lookDeltaY: 0,
   });
 
-  const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
   const allExhibitionArtworks = useMemo(
     () => [...artworks, ...ISLAMIC_HERITAGE_ARTWORKS],
     [artworks],
   );
+  const slotMap = useMemo(() => assignArtworkSlots(allExhibitionArtworks), [allExhibitionArtworks]);
   const rotundaArtworks = useMemo(() => {
     if (!rotundaDemoCount || allExhibitionArtworks.length === 0) return allExhibitionArtworks;
     return Array.from({ length: rotundaDemoCount }, (_, i) => {
@@ -178,9 +178,9 @@ export function App() {
     setStudioInspiration(null);
     setAsmaModalTab(null);
     setActiveHall('entrance');
-    setWalkIndicator({ x: 12, z: 38.2 });
+    setWalkIndicator({ x: 20, z: 67.5 });
     setWalkGoal((prev) => ({
-      waypoints: [{ x: 12, z: 38.2, lookAt: [12, 1.75, MOSQUE.southZ - 0.5] }],
+      waypoints: [{ x: 20, z: 67.5, lookAt: [20, 1.75, MOSQUE.southZ - 0.5] }],
       seq: (prev?.seq ?? 0) + 1,
     }));
   }, []);
@@ -709,7 +709,7 @@ export function App() {
       <Suspense fallback={null}>
         {showFloorplan && (
           <FloorplanPopover
-            artworks={artworks}
+            artworks={allExhibitionArtworks}
             slotMap={slotMap}
             selectedArtworkId={selectedArtwork?.id ?? null}
             onFloorSelect={handleFloorClick}

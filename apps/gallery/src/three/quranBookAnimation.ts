@@ -1,3 +1,5 @@
+import { MOSQUE } from '../data/halls';
+
 export type QuranBookPhase =
   | 'idle'
   | 'flying-to-stand'
@@ -7,14 +9,14 @@ export type QuranBookPhase =
   | 'returning';
 
 /** Carved walnut Islamic Mosque Kursi (stand) centered before the West Qibla Quran shelves (keeping central Imam Mihrab aisle open). */
-export const REHAL_POS: [number, number, number] = [-6.8, 0, -21.8];
+export const REHAL_POS: [number, number, number] = [-6.8, 0, MOSQUE.northZ + 4.2];
 
 /** Local height of the V-cradle reading surface hinge on the Mosque Kursi. */
 export const REHAL_CRADLE_LOCAL_Y = 0.96;
 
 /**
  * Negative X rotation tilts local +Z (open page normal) UP (+Y) and SOUTH (+Z)
- * toward a standing visitor at z > -21.5!
+ * toward a standing visitor at z > REHAL_POS[2]!
  * n = (0, -sin(-1.05), cos(-1.05)) ≈ (0, +0.867, +0.498).
  */
 export const REHAL_CRADLE_TILT_X = -1.05;
@@ -23,7 +25,7 @@ export const REHAL_CRADLE_TILT_X = -1.05;
 export const REHAL_WING_DIHEDRAL = 0.28;
 
 /** Resting world position of the Mushaf spine directly inside the Kursi V-trough. */
-export const REHAL_BOOK_REST_POS: [number, number, number] = [-6.8, 0.99, -21.78];
+export const REHAL_BOOK_REST_POS: [number, number, number] = [-6.8, 0.99, MOSQUE.northZ + 4.22];
 
 /** Smooth walk-around collision radius around the carved Mosque Kursi base. */
 export const REHAL_COLLISION_RADIUS = 0.62;

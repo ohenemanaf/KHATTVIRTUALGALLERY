@@ -1,7 +1,13 @@
 import { X } from 'lucide-react';
 import type { ArtworkV1 } from '../contracts/artwork';
-import { INTERIOR_PILLARS, MOSQUE } from '../data/halls';
+import { INTERIOR_PILLARS, MOSQUE, UMBRELLA_POSITIONS } from '../data/halls';
 import type { ArtworkWallSlot } from '../three/artworkSlots';
+import {
+  ROTUNDA_CENTER_Z,
+  ROTUNDA_DOOR_HALF_W,
+  ROTUNDA_NORTH_DOOR_Z,
+  ROTUNDA_SOUTH_DOOR_Z,
+} from '../three/rotundaWorldMath';
 
 interface FloorplanPopoverProps {
   artworks: ArtworkV1[];
@@ -195,7 +201,7 @@ export function FloorplanPopover({
         <g
           onClick={(e) => {
             e.stopPropagation();
-            onFloorSelect({ x: 0, z: -28.1 });
+            onFloorSelect({ x: 0, z: -42.1 });
           }}
           style={{ cursor: 'pointer' }}
         >
@@ -223,7 +229,7 @@ export function FloorplanPopover({
           </text>
         </g>
 
-        {/* Live Attached East Circular Exhibition Rotunda Loop (SE z=+14.8 ↔ NE z=-20.2) */}
+        {/* Live Attached East Circular Exhibition Rotunda Loop */}
         <g
           onClick={(e) => {
             e.stopPropagation();
@@ -233,7 +239,7 @@ export function FloorplanPopover({
         >
           <title>Circular Exhibition Rotunda (live open walk-through on East wall)</title>
           <path
-            d={`M ${PAD + INNER_W} ${toSvgY(14.8)} C ${SVG_W - 2} ${toSvgY(14.8)}, ${SVG_W - 2} ${toSvgY(-20.2)}, ${PAD + INNER_W} ${toSvgY(-20.2)}`}
+            d={`M ${PAD + INNER_W} ${toSvgY(ROTUNDA_SOUTH_DOOR_Z)} C ${SVG_W - 2} ${toSvgY(ROTUNDA_SOUTH_DOOR_Z)}, ${SVG_W - 2} ${toSvgY(ROTUNDA_NORTH_DOOR_Z)}, ${PAD + INNER_W} ${toSvgY(ROTUNDA_NORTH_DOOR_Z)}`}
             fill="none"
             stroke="#0e4c4b"
             strokeWidth={6}
@@ -241,7 +247,7 @@ export function FloorplanPopover({
             opacity={0.22}
           />
           <path
-            d={`M ${PAD + INNER_W} ${toSvgY(14.8)} C ${SVG_W - 2} ${toSvgY(14.8)}, ${SVG_W - 2} ${toSvgY(-20.2)}, ${PAD + INNER_W} ${toSvgY(-20.2)}`}
+            d={`M ${PAD + INNER_W} ${toSvgY(ROTUNDA_SOUTH_DOOR_Z)} C ${SVG_W - 2} ${toSvgY(ROTUNDA_SOUTH_DOOR_Z)}, ${SVG_W - 2} ${toSvgY(ROTUNDA_NORTH_DOOR_Z)}, ${PAD + INNER_W} ${toSvgY(ROTUNDA_NORTH_DOOR_Z)}`}
             fill="none"
             stroke="#0e4c4b"
             strokeWidth={2.2}
@@ -250,33 +256,49 @@ export function FloorplanPopover({
           />
           <line
             x1={PAD + INNER_W}
-            y1={toSvgY(12.8)}
+            y1={toSvgY(ROTUNDA_SOUTH_DOOR_Z - ROTUNDA_DOOR_HALF_W)}
             x2={PAD + INNER_W}
-            y2={toSvgY(16.8)}
+            y2={toSvgY(ROTUNDA_SOUTH_DOOR_Z + ROTUNDA_DOOR_HALF_W)}
             stroke="#f7f7f5"
             strokeWidth={3.5}
           />
           <line
             x1={PAD + INNER_W}
-            y1={toSvgY(-22.2)}
+            y1={toSvgY(ROTUNDA_NORTH_DOOR_Z - ROTUNDA_DOOR_HALF_W)}
             x2={PAD + INNER_W}
-            y2={toSvgY(-18.2)}
+            y2={toSvgY(ROTUNDA_NORTH_DOOR_Z + ROTUNDA_DOOR_HALF_W)}
             stroke="#f7f7f5"
             strokeWidth={3.5}
           />
           <text
             x={SVG_W - 6}
-            y={toSvgY(-2.7)}
+            y={toSvgY(ROTUNDA_CENTER_Z)}
             textAnchor="middle"
             fontSize="4.6"
             fontWeight="700"
             fill="#0e4c4b"
             letterSpacing="0.4"
-            transform={`rotate(-90 ${SVG_W - 6} ${toSvgY(-2.7)})`}
+            transform={`rotate(-90 ${SVG_W - 6} ${toSvgY(ROTUNDA_CENTER_Z)})`}
           >
             ROTUNDA
           </text>
         </g>
+
+        {/* 12 Medina-Style Courtyard Shading Umbrellas */}
+        {UMBRELLA_POSITIONS.map(([ux, uz], idx) => (
+          <rect
+            key={`umb-${idx}`}
+            x={toSvgX(ux) - 6}
+            y={toSvgY(uz) - 6}
+            width={12}
+            height={12}
+            rx={1.5}
+            fill="#fdfaf2"
+            stroke="#c9a148"
+            strokeWidth={0.9}
+            opacity={0.92}
+          />
+        ))}
 
         {/* Courtyard Reflecting Pool */}
         <rect
@@ -295,7 +317,7 @@ export function FloorplanPopover({
           onClick={(e) => {
             e.stopPropagation();
             if (onVisitWudu) onVisitWudu();
-            else onFloorSelect({ x: 12, z: 38.6 });
+            else onFloorSelect({ x: 20, z: 67.5 });
           }}
           style={{ cursor: 'pointer' }}
         >
@@ -376,15 +398,15 @@ export function FloorplanPopover({
             >
               <title>{`${art.title.en} (${art.sourceText.ar})`}</title>
               {isSelected && (
-                <circle cx={cx} cy={cy} r={8.5} fill="none" stroke="#1d1d1f" strokeWidth={1.6} opacity={0.85} />
+                <circle cx={cx} cy={cy} r={6.8} fill="none" stroke="#1d1d1f" strokeWidth={1.4} opacity={0.85} />
               )}
               <circle
                 cx={cx}
                 cy={cy}
-                r={isSelected ? 5.2 : 4.2}
+                r={isSelected ? 4.4 : 2.9}
                 fill={art.palette.arabicFill}
                 stroke="#1d1d1f"
-                strokeWidth={0.9}
+                strokeWidth={0.75}
               />
             </g>
           );

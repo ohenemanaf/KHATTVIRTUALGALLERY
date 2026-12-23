@@ -1,4 +1,6 @@
 import type { HallId } from '../contracts/artwork';
+import { MOSQUE } from '../data/halls';
+import { ROTUNDA_SOUTH_DOOR_Z } from './rotundaWorldMath';
 
 export const BASE_FOV = 64;
 export const MIN_FOV = 42;
@@ -6,8 +8,8 @@ export const MAX_FOV = 72;
 export const MAX_MOTION_FOV_BOOST = 3.5;
 export const MAX_SCROLL_SPEED = 14;
 export const MAX_SCROLL_YAW_RATE = 2.6;
-export const JOURNEY_START_Z = 41;
-export const JOURNEY_END_Z = -24;
+export const JOURNEY_START_Z = 70;
+export const JOURNEY_END_Z = -38;
 
 /**
  * Normalizes mouse wheel / trackpad deltas across pixel, line, and page modes,
@@ -64,11 +66,11 @@ export function computeJourneyProgress(z: number): number {
  * complex to its logical exhibition zone. Every HALL_LIST spawn maps to itself.
  */
 export function detectHallFromPosition(x: number, z: number): HallId {
-  if (z >= 18) return 'entrance';
-  if (z <= -11 && Math.abs(x) <= 9) return 'royal-gold';
-  if (z <= -11 && Math.abs(x) > 9) return 'night-exhibition';
-  if (x <= -9.5) return 'turquoise';
-  if (x >= 9.5) return 'ivory-minimalist';
+  if (z >= MOSQUE.facadeZ) return 'entrance';
+  if (z <= -22 && Math.abs(x) <= 13) return 'royal-gold';
+  if (z <= -22 && Math.abs(x) > 13) return 'night-exhibition';
+  if (x <= -18) return 'turquoise';
+  if (x >= 18) return 'ivory-minimalist';
   return 'typography';
 }
 
@@ -135,8 +137,8 @@ export function computeGateTargetOpen(
  * Rotunda connection portal (`z = 14.2`, East wall `x >= 24.1` or West wall `x <= -24.1`).
  */
 export function checkRotundaPortalTrigger(pos: { x: number; z: number }): 'east' | 'west' | null {
-  if (Math.abs(pos.z - 14.2) > 1.8) return null;
-  if (pos.x >= 24.1) return 'east';
-  if (pos.x <= -24.1) return 'west';
+  if (Math.abs(pos.z - ROTUNDA_SOUTH_DOOR_Z) > 1.8) return null;
+  if (pos.x >= MOSQUE.halfW - 1.9) return 'east';
+  if (pos.x <= -MOSQUE.halfW + 1.9) return 'west';
   return null;
 }

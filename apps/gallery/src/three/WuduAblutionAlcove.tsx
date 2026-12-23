@@ -234,7 +234,7 @@ export function WuduAblutionAlcove({ isNight, onHoverHint }: WuduAblutionAlcoveP
 
   return (
     <group
-      position={[12.0, 0, MOSQUE.southZ - 0.32]}
+      position={[20.0, 0, MOSQUE.southZ - 0.32]}
       rotation={[0, Math.PI, 0]}
       onPointerOver={(e) => {
         e.stopPropagation();
