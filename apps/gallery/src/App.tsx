@@ -85,9 +85,12 @@ export function App() {
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [hoverHint, setHoverHint] = useState<string | null>(null);
-  const [buildingMode, setBuildingMode] = useState<'mosque' | 'rotunda'>(() =>
-    new URLSearchParams(window.location.search).get('view') === 'rotunda' ? 'rotunda' : 'mosque',
-  );
+  const [buildingMode, setBuildingMode] = useState<'mosque' | 'rotunda'>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('demoCount');
+    const hasDemo = raw !== null && Number.isFinite(Number(raw)) && Number(raw) > 0;
+    return hasDemo && params.get('view') === 'rotunda' ? 'rotunda' : 'mosque';
+  });
   const [rotundaDemoCount] = useState<number | null>(() => {
     const raw = new URLSearchParams(window.location.search).get('demoCount');
     const parsed = raw ? Number(raw) : NaN;
@@ -95,7 +98,7 @@ export function App() {
   });
   const [rotundaStatus, setRotundaStatus] = useState<RotundaStatus | null>(null);
   const [rotundaJumpS, setRotundaJumpS] = useState<{ s: number; seq: number } | null>(null);
-  const [rotundaInitialEdge, setRotundaInitialEdge] = useState<'east' | 'west'>('east');
+  const [rotundaInitialEdge] = useState<'east' | 'west'>('east');
   const [mosqueReturnSpawn, setMosqueReturnSpawn] = useState<{ position: [number, number, number]; yaw: number } | null>(null);
 
   // Interactive 3D Quran Shelf -> Rehal Stand -> RTL Page-Flipping Mushaf state
@@ -416,7 +419,13 @@ export function App() {
       return { position: [0, 1.75, 22.5], yaw: 0 };
     }
     if (viewParam === 'rotunda-portal') {
-      return { position: [18.5, 1.75, 14.2], yaw: -Math.PI / 2 };
+      return { position: [18.5, 1.75, 14.8], yaw: -Math.PI / 2 };
+    }
+    if (viewParam === 'rotunda') {
+      return { position: [29.8, 1.75, 14.1], yaw: -Math.PI / 2 + 0.32 };
+    }
+    if (viewParam === 'rotunda-return') {
+      return { position: [31.5, 1.75, -18.8], yaw: Math.PI / 2 - 0.18 };
     }
     return null;
   });
@@ -425,8 +434,26 @@ export function App() {
     setHoverHint(null);
     setIsGuidedTour(false);
     setShowFloorplan(false);
-    setRotundaInitialEdge(side);
-    setBuildingMode('rotunda');
+    setBuildingMode('mosque');
+    if (side === 'west') {
+      setWalkIndicator({ x: 29.8, z: -19.2 });
+      setWalkGoal((prev) => ({
+        waypoints: [
+          { x: 24.5, z: -20.2 },
+          { x: 29.8, z: -19.2, yaw: -Math.PI / 2 - 0.25 },
+        ],
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    } else {
+      setWalkIndicator({ x: 30.2, z: 14.1 });
+      setWalkGoal((prev) => ({
+        waypoints: [
+          { x: 24.5, z: 14.8 },
+          { x: 30.2, z: 14.1, yaw: -Math.PI / 2 + 0.32 },
+        ],
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    }
   }, []);
 
   const handleReenterMosque = useCallback((exitSide: 'east' | 'west') => {
@@ -611,7 +638,6 @@ export function App() {
             setHoverHint(null);
             setAsmaModalTab(tab);
           }}
-          onEnterRotunda={handleEnterRotunda}
           onEnterGatePortal={handleEnterGatePortal}
           initialSpawnOverride={mosqueReturnSpawn ?? initialSpawnOverride}
           suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
@@ -650,7 +676,11 @@ export function App() {
         onChangeBuildingMode={(mode) => {
           setHoverHint(null);
           setIsGuidedTour(false);
-          setBuildingMode(mode);
+          if (mode === 'rotunda' && !rotundaDemoCount) {
+            handleEnterRotunda('east');
+          } else {
+            setBuildingMode(mode);
+          }
         }}
         rotundaStatus={rotundaStatus}
         onScrubRotunda={(s) => setRotundaJumpS((prev) => ({ s, seq: (prev?.seq ?? 0) + 1 }))}

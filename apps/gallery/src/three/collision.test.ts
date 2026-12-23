@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BODY_RADIUS, resolveMovement } from './collision';
 import { HALL_LIST, INTERIOR_PILLARS, MOSQUE } from '../data/halls';
+import {
+  ROTUNDA_CENTER_X,
+  ROTUNDA_CENTER_Z,
+  ROTUNDA_NORTH_DOOR_Z,
+  ROTUNDA_SOUTH_DOOR_Z,
+  ROTUNDA_WORLD_R,
+} from './rotundaWorldMath';
 
 describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
   it('allows free walking through the central open archway between courtyard and interior', () => {
@@ -61,6 +68,20 @@ describe('resolveMovement (Grand Mosque & Courtyard collision)', () => {
 
     const crossedRope = resolveMovement({ x: -21.2, z: -2 }, { x: -24.8, z: -2 }, barriers);
     expect(crossedRope.x).toBeGreaterThanOrEqual(-25.45 + 1.15 + BODY_RADIUS - 0.01);
+  });
+
+  it('allows walking seamlessly from the Mosque into the live East Rotunda and back', () => {
+    const intoSE = resolveMovement({ x: 25.0, z: ROTUNDA_SOUTH_DOOR_Z }, { x: 28.0, z: ROTUNDA_SOUTH_DOOR_Z });
+    expect(intoSE.x).toBeGreaterThan(27.5);
+
+    const pastOuter = resolveMovement(
+      { x: ROTUNDA_CENTER_X + ROTUNDA_WORLD_R, z: ROTUNDA_CENTER_Z },
+      { x: ROTUNDA_CENTER_X + ROTUNDA_WORLD_R + 12, z: ROTUNDA_CENTER_Z },
+    );
+    expect(pastOuter.x).toBeLessThanOrEqual(ROTUNDA_CENTER_X + ROTUNDA_WORLD_R + 4.6);
+
+    const returnNE = resolveMovement({ x: 28.0, z: ROTUNDA_NORTH_DOOR_Z }, { x: 24.0, z: ROTUNDA_NORTH_DOOR_Z });
+    expect(returnNE.x).toBeCloseTo(24.0, 2);
   });
 
   it('spawns every landmark waypoint in valid walkable space', () => {

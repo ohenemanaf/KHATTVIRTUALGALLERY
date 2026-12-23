@@ -58,7 +58,6 @@ interface GrandMosqueProps {
   onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
   onHoverHint?: (hint: string | null) => void;
-  onEnterRotunda?: (side: 'east' | 'west') => void;
   onEnterGatePortal?: (portalCenterX: number) => void;
 }
 
@@ -81,7 +80,6 @@ export function GrandMosque({
   onClickQuranShelf,
   onOpenAsmaModal,
   onHoverHint,
-  onEnterRotunda,
   onEnterGatePortal,
 }: GrandMosqueProps) {
   const { camera } = useThree();
@@ -375,28 +373,30 @@ export function GrandMosque({
         <boxGeometry args={[5.4, 5.2, 0.7]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
-      <mesh castShadow receiveShadow position={[-halfW, h / 2, -6.8]}>
-        <boxGeometry args={[0.7, h, 38.4]} />
+      {/* Continuous West Sanctuary Perimeter Wall */}
+      <mesh castShadow receiveShadow position={[-halfW, h / 2, interiorCenterZ]}>
+        <boxGeometry args={[0.7, h, interiorDepth]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
-      <mesh castShadow receiveShadow position={[-halfW, h / 2, 17.0]}>
-        <boxGeometry args={[0.7, h, 2.0]} />
+      {/* East Sanctuary Perimeter Wall Split Around Two Open See-Through Rotunda Doorways (z=-22.2..-18.2 & z=12.8..16.8, y=0..6.4) */}
+      <mesh castShadow receiveShadow position={[halfW, h / 2, -24.1]}>
+        <boxGeometry args={[0.7, h, 3.8]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
-      <mesh castShadow receiveShadow position={[-halfW, 8.3, 14.2]}>
-        <boxGeometry args={[0.7, 7.4, 3.6]} />
+      <mesh castShadow receiveShadow position={[halfW, h / 2, -2.7]}>
+        <boxGeometry args={[0.7, h, 31.0]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
-      <mesh castShadow receiveShadow position={[halfW, h / 2, -6.8]}>
-        <boxGeometry args={[0.7, h, 38.4]} />
+      <mesh castShadow receiveShadow position={[halfW, h / 2, 17.4]}>
+        <boxGeometry args={[0.7, h, 1.2]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
-      <mesh castShadow receiveShadow position={[halfW, h / 2, 17.0]}>
-        <boxGeometry args={[0.7, h, 2.0]} />
+      <mesh castShadow receiveShadow position={[halfW, 9.2, -20.2]}>
+        <boxGeometry args={[0.7, 5.6, 4.0]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
-      <mesh castShadow receiveShadow position={[halfW, 8.3, 14.2]}>
-        <boxGeometry args={[0.7, 7.4, 3.6]} />
+      <mesh castShadow receiveShadow position={[halfW, 9.2, 14.8]}>
+        <boxGeometry args={[0.7, 5.6, 4.0]} />
         <meshStandardMaterial color="#faf8f5" bumpMap={textures.plasterBump} bumpScale={PLASTER_BUMP} roughness={0.9} />
       </mesh>
 
@@ -415,15 +415,9 @@ export function GrandMosque({
       {/* Instanced Antique-Brass Cylindrical Wall Sconce Lanterns */}
       <WallSconces isNight={isNight} />
 
-      {/* Luminous Arched Clerestory Window Triplets + 8 Grand Eye-Level Mashrabiya Windows */}
+      {/* Luminous Arched Clerestory Window Triplets + 7 Grand Eye-Level Mashrabiya Windows */}
       <ClerestoryWindows windowTex={textures.stainedWindow} isNight={isNight} />
       <MosqueArchedWindows windowTex={textures.stainedWindow} isNight={isNight} />
-
-      {/* Plain, Open, Uncarved Mosque <-> Circular Rotunda Walk-Through Entryways */}
-      <RotundaConnectionPortals
-        onHoverHint={onHoverHint}
-        onEnterRotunda={onEnterRotunda}
-      />
 
       {/* Courtyard (Sahn) Perimeter Riwaq Walls & Roof Overhangs */}
       <mesh castShadow receiveShadow position={[-halfW, 3.5, (MOSQUE.facadeZ + MOSQUE.southZ) / 2]}>
@@ -1192,9 +1186,8 @@ function MosqueArchedWindows({ windowTex, isNight }: { windowTex: THREE.Texture;
     // 2 Interior North Qibla Outer Windows (clear of artworks ±14 & tower ACs ±19.5)
     { pos: [-22.2, 1.85, MOSQUE.northZ + 0.39], rotY: 0 },
     { pos: [22.2, 1.85, MOSQUE.northZ + 0.39], rotY: 0 },
-    // 2 Interior West & East Sanctuary Windows (clear of artworks & pilasters)
+    // Interior West Sanctuary Window (East z=-20.2 is now the open Rotunda return doorway)
     { pos: [-MOSQUE.halfW + 0.39, 1.85, -20.2], rotY: Math.PI / 2 },
-    { pos: [MOSQUE.halfW - 0.39, 1.85, -20.2], rotY: -Math.PI / 2 },
   ];
 
   return (
@@ -1221,102 +1214,6 @@ function MosqueArchedWindows({ windowTex, isNight }: { windowTex: THREE.Texture;
           </mesh>
         </group>
       ))}
-    </group>
-  );
-}
-
-/**
- * Completely plain, open, uncarved white walk-through passageways connecting
- * the Grand Mosque (East x=+26, West x=-26 at z=12.4..16.0) to the Circular
- * Exhibition Rotunda — zero gates, zero carvings, zero arch frames, zero signs.
- */
-function RotundaConnectionPortals({
-  onHoverHint,
-  onEnterRotunda,
-}: {
-  onHoverHint?: (hint: string | null) => void;
-  onEnterRotunda?: (side: 'east' | 'west') => void;
-}) {
-  useEffect(
-    () => () => {
-      onHoverHint?.(null);
-      document.body.style.cursor = 'auto';
-    },
-    [onHoverHint],
-  );
-
-  const passages: { side: 'east' | 'west'; dir: 1 | -1; hint: string }[] = [
-    {
-      side: 'east',
-      dir: 1,
-      hint: 'Circular Exhibition Rotunda — Walk in or click to enter',
-    },
-    {
-      side: 'west',
-      dir: -1,
-      hint: 'Circular Exhibition Rotunda — Walk in or click to enter',
-    },
-  ];
-
-  return (
-    <group>
-      {passages.map((p) => {
-        const innerX = p.dir * (MOSQUE.halfW - 0.35);
-        const midX = p.dir * (MOSQUE.halfW - 0.35 + 2.25);
-        const backX = p.dir * (MOSQUE.halfW - 0.35 + 4.45);
-        const rotY = p.dir === 1 ? -Math.PI / 2 : Math.PI / 2;
-
-        return (
-          <group key={p.side}>
-            {/* Plain uncarved white corridor walls, ceiling, and flush marble floor */}
-            <mesh receiveShadow position={[midX, 2.3, 12.35]}>
-              <boxGeometry args={[4.5, 4.6, 0.1]} />
-              <meshStandardMaterial color="#faf8f5" roughness={0.88} />
-            </mesh>
-            <mesh receiveShadow position={[midX, 2.3, 16.05]}>
-              <boxGeometry args={[4.5, 4.6, 0.1]} />
-              <meshStandardMaterial color="#faf8f5" roughness={0.88} />
-            </mesh>
-            <mesh receiveShadow position={[midX, 4.65, 14.2]}>
-              <boxGeometry args={[4.5, 0.1, 3.8]} />
-              <meshStandardMaterial color="#faf8f5" roughness={0.88} />
-            </mesh>
-            <mesh receiveShadow position={[midX, 0.005, 14.2]}>
-              <boxGeometry args={[4.5, 0.01, 3.8]} />
-              <meshStandardMaterial color="#f6f5f1" roughness={0.45} metalness={0.05} />
-            </mesh>
-            {/* Plain luminous white back plane so corridor reads bright and open */}
-            <mesh position={[backX, 2.3, 14.2]} rotation={[0, rotY, 0]}>
-              <planeGeometry args={[3.6, 4.6]} />
-              <meshStandardMaterial color="#f8f7f3" emissive="#ffffff" emissiveIntensity={0.2} roughness={0.88} />
-            </mesh>
-            {/* Invisible click / hover target across the open doorway */}
-            <mesh
-              position={[innerX + p.dir * 0.05, 2.3, 14.2]}
-              rotation={[0, rotY, 0]}
-              visible={false}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                document.body.style.cursor = 'pointer';
-                onHoverHint?.(p.hint);
-              }}
-              onPointerOut={() => {
-                document.body.style.cursor = 'auto';
-                onHoverHint?.(null);
-              }}
-              onClick={(e) => {
-                if (e.delta > 6) return;
-                e.stopPropagation();
-                onHoverHint?.(null);
-                onEnterRotunda?.(p.side);
-              }}
-            >
-              <planeGeometry args={[3.6, 4.6]} />
-              <meshBasicMaterial />
-            </mesh>
-          </group>
-        );
-      })}
     </group>
   );
 }
@@ -1725,24 +1622,38 @@ function SanctuaryWallArchitecture({
     return t;
   }, [wallPilaster]);
 
-  const tileSideNorth = useMemo(() => {
+  const tileWestFull = useMemo(() => {
     const t = interiorTileWall.clone();
     t.needsUpdate = true;
-    t.repeat.set(38.4 / 3.8, MOSQUE.height / 3.8);
+    t.repeat.set(interiorDepth / 3.8, MOSQUE.height / 3.8);
+    return t;
+  }, [interiorTileWall, interiorDepth]);
+
+  const tileEastNorth = useMemo(() => {
+    const t = interiorTileWall.clone();
+    t.needsUpdate = true;
+    t.repeat.set(3.8 / 3.8, MOSQUE.height / 3.8);
     return t;
   }, [interiorTileWall]);
 
-  const tileSideSouth = useMemo(() => {
+  const tileEastMid = useMemo(() => {
     const t = interiorTileWall.clone();
     t.needsUpdate = true;
-    t.repeat.set(2.0 / 3.8, MOSQUE.height / 3.8);
+    t.repeat.set(31.0 / 3.8, MOSQUE.height / 3.8);
     return t;
   }, [interiorTileWall]);
 
-  const tileSideLintel = useMemo(() => {
+  const tileEastSouth = useMemo(() => {
     const t = interiorTileWall.clone();
     t.needsUpdate = true;
-    t.repeat.set(3.6 / 3.8, 7.4 / 3.8);
+    t.repeat.set(1.2 / 3.8, MOSQUE.height / 3.8);
+    return t;
+  }, [interiorTileWall]);
+
+  const tileEastLintel = useMemo(() => {
+    const t = interiorTileWall.clone();
+    t.needsUpdate = true;
+    t.repeat.set(4.0 / 3.8, 5.6 / 3.8);
     return t;
   }, [interiorTileWall]);
 
@@ -1796,9 +1707,11 @@ function SanctuaryWallArchitecture({
       friezeLong.dispose();
       friezeSide.dispose();
       pilasterTex.dispose();
-      tileSideNorth.dispose();
-      tileSideSouth.dispose();
-      tileSideLintel.dispose();
+      tileWestFull.dispose();
+      tileEastNorth.dispose();
+      tileEastMid.dispose();
+      tileEastSouth.dispose();
+      tileEastLintel.dispose();
       tileNorthSide.dispose();
       tileNorthLintel.dispose();
       tileSouthWide.dispose();
@@ -1810,9 +1723,11 @@ function SanctuaryWallArchitecture({
       friezeLong,
       friezeSide,
       pilasterTex,
-      tileSideNorth,
-      tileSideSouth,
-      tileSideLintel,
+      tileWestFull,
+      tileEastNorth,
+      tileEastMid,
+      tileEastSouth,
+      tileEastLintel,
       tileNorthSide,
       tileNorthLintel,
       tileSouthWide,
@@ -1836,42 +1751,41 @@ function SanctuaryWallArchitecture({
       { pos: [-halfW + 0.375, 5.45, -24.8], rotY: Math.PI / 2 },
       { pos: [-halfW + 0.375, 5.45, -8.0], rotY: Math.PI / 2 },
       { pos: [-halfW + 0.375, 5.45, 4.0], rotY: Math.PI / 2 },
-      { pos: [-halfW + 0.375, 5.45, 17.0], rotY: Math.PI / 2 },
-      // East Colonnade corners + bay dividers
+      { pos: [-halfW + 0.375, 5.45, 16.4], rotY: Math.PI / 2 },
+      // East Colonnade corners + bay dividers (SE doorway edge left completely clear)
       { pos: [halfW - 0.375, 5.45, -24.8], rotY: -Math.PI / 2 },
       { pos: [halfW - 0.375, 5.45, -8.0], rotY: -Math.PI / 2 },
       { pos: [halfW - 0.375, 5.45, 4.0], rotY: -Math.PI / 2 },
-      { pos: [halfW - 0.375, 5.45, 17.0], rotY: -Math.PI / 2 },
     ],
     [halfW],
   );
 
   return (
     <group>
-      {/* Subtle White-First Mosquegrapher Carved Stucco Panels on ALL Interior Walls (open around Rotunda doorways) */}
-      <mesh receiveShadow position={[-halfW + 0.358, MOSQUE.height / 2, -6.8]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[38.4, MOSQUE.height]} />
-        <meshStandardMaterial map={tileSideNorth} roughness={0.88} />
+      {/* Subtle White-First Mosquegrapher Carved Stucco Panels on ALL Interior Walls (East open around both live Rotunda doorways) */}
+      <mesh receiveShadow position={[-halfW + 0.358, MOSQUE.height / 2, interiorCenterZ]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[interiorDepth, MOSQUE.height]} />
+        <meshStandardMaterial map={tileWestFull} roughness={0.88} />
       </mesh>
-      <mesh receiveShadow position={[-halfW + 0.358, MOSQUE.height / 2, 17.0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[2.0, MOSQUE.height]} />
-        <meshStandardMaterial map={tileSideSouth} roughness={0.88} />
+      <mesh receiveShadow position={[halfW - 0.358, MOSQUE.height / 2, -24.1]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[3.8, MOSQUE.height]} />
+        <meshStandardMaterial map={tileEastNorth} roughness={0.88} />
       </mesh>
-      <mesh receiveShadow position={[-halfW + 0.358, 8.3, 14.2]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[3.6, 7.4]} />
-        <meshStandardMaterial map={tileSideLintel} roughness={0.88} />
+      <mesh receiveShadow position={[halfW - 0.358, MOSQUE.height / 2, -2.7]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[31.0, MOSQUE.height]} />
+        <meshStandardMaterial map={tileEastMid} roughness={0.88} />
       </mesh>
-      <mesh receiveShadow position={[halfW - 0.358, MOSQUE.height / 2, -6.8]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[38.4, MOSQUE.height]} />
-        <meshStandardMaterial map={tileSideNorth} roughness={0.88} />
+      <mesh receiveShadow position={[halfW - 0.358, MOSQUE.height / 2, 17.4]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[1.2, MOSQUE.height]} />
+        <meshStandardMaterial map={tileEastSouth} roughness={0.88} />
       </mesh>
-      <mesh receiveShadow position={[halfW - 0.358, MOSQUE.height / 2, 17.0]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[2.0, MOSQUE.height]} />
-        <meshStandardMaterial map={tileSideSouth} roughness={0.88} />
+      <mesh receiveShadow position={[halfW - 0.358, 9.2, -20.2]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[4.0, 5.6]} />
+        <meshStandardMaterial map={tileEastLintel} roughness={0.88} />
       </mesh>
-      <mesh receiveShadow position={[halfW - 0.358, 8.3, 14.2]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[3.6, 7.4]} />
-        <meshStandardMaterial map={tileSideLintel} roughness={0.88} />
+      <mesh receiveShadow position={[halfW - 0.358, 9.2, 14.8]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[4.0, 5.6]} />
+        <meshStandardMaterial map={tileEastLintel} roughness={0.88} />
       </mesh>
       <mesh receiveShadow position={[-14.35, MOSQUE.height / 2, MOSQUE.northZ + 0.358]}>
         <planeGeometry args={[23.3, MOSQUE.height]} />
@@ -1992,40 +1906,40 @@ function SanctuaryWallArchitecture({
         <boxGeometry args={[23.3, 0.06, 0.06]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
       </mesh>
-      <mesh position={[-halfW + 0.368, 0.71, -6.8]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[38.4, 0.94]} />
+      <mesh position={[-halfW + 0.368, 0.71, interiorCenterZ]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[interiorDepth, 0.94]} />
         <meshStandardMaterial color="#e0eff1" roughness={0.84} />
       </mesh>
-      <mesh position={[-halfW + 0.368, 0.71, 17.0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[2.0, 0.94]} />
+      <mesh position={[halfW - 0.368, 0.71, -24.1]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[3.8, 0.94]} />
         <meshStandardMaterial color="#e0eff1" roughness={0.84} />
       </mesh>
-      <mesh position={[halfW - 0.368, 0.71, -6.8]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[38.4, 0.94]} />
+      <mesh position={[halfW - 0.368, 0.71, -2.7]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[31.0, 0.94]} />
         <meshStandardMaterial color="#e0eff1" roughness={0.84} />
       </mesh>
-      <mesh position={[halfW - 0.368, 0.71, 17.0]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[2.0, 0.94]} />
+      <mesh position={[halfW - 0.368, 0.71, 17.4]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[1.2, 0.94]} />
         <meshStandardMaterial color="#e0eff1" roughness={0.84} />
       </mesh>
-      <mesh position={[-halfW + 0.382, 1.2, -6.8]}>
-        <boxGeometry args={[0.06, 0.06, 38.4]} />
+      <mesh position={[-halfW + 0.382, 1.2, interiorCenterZ]}>
+        <boxGeometry args={[0.06, 0.06, interiorDepth]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
       </mesh>
-      <mesh position={[-halfW + 0.382, 1.2, 17.0]}>
-        <boxGeometry args={[0.06, 0.06, 2.0]} />
+      <mesh position={[halfW - 0.382, 1.2, -24.1]}>
+        <boxGeometry args={[0.06, 0.06, 3.8]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
       </mesh>
-      <mesh position={[halfW - 0.382, 1.2, -6.8]}>
-        <boxGeometry args={[0.06, 0.06, 38.4]} />
+      <mesh position={[halfW - 0.382, 1.2, -2.7]}>
+        <boxGeometry args={[0.06, 0.06, 31.0]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
       </mesh>
-      <mesh position={[halfW - 0.382, 1.2, 17.0]}>
-        <boxGeometry args={[0.06, 0.06, 2.0]} />
+      <mesh position={[halfW - 0.382, 1.2, 17.4]}>
+        <boxGeometry args={[0.06, 0.06, 1.2]} />
         <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
       </mesh>
 
-      {/* Subtle Muted-Turquoise Architectural Baseboard Skirting (y = 0..0.24, split around Mihrab & Rotunda openings) */}
+      {/* Subtle Muted-Turquoise Architectural Baseboard Skirting (y = 0..0.24, split around Mihrab & both East Rotunda openings) */}
       <mesh position={[-14.35, 0.12, MOSQUE.northZ + 0.38]}>
         <boxGeometry args={[23.3, 0.24, 0.08]} />
         <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
@@ -2034,20 +1948,20 @@ function SanctuaryWallArchitecture({
         <boxGeometry args={[23.3, 0.24, 0.08]} />
         <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
       </mesh>
-      <mesh position={[-halfW + 0.38, 0.12, -6.8]}>
-        <boxGeometry args={[0.08, 0.24, 38.4]} />
+      <mesh position={[-halfW + 0.38, 0.12, interiorCenterZ]}>
+        <boxGeometry args={[0.08, 0.24, interiorDepth]} />
         <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
       </mesh>
-      <mesh position={[-halfW + 0.38, 0.12, 17.0]}>
-        <boxGeometry args={[0.08, 0.24, 2.0]} />
+      <mesh position={[halfW - 0.38, 0.12, -24.1]}>
+        <boxGeometry args={[0.08, 0.24, 3.8]} />
         <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
       </mesh>
-      <mesh position={[halfW - 0.38, 0.12, -6.8]}>
-        <boxGeometry args={[0.08, 0.24, 38.4]} />
+      <mesh position={[halfW - 0.38, 0.12, -2.7]}>
+        <boxGeometry args={[0.08, 0.24, 31.0]} />
         <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
       </mesh>
-      <mesh position={[halfW - 0.38, 0.12, 17.0]}>
-        <boxGeometry args={[0.08, 0.24, 2.0]} />
+      <mesh position={[halfW - 0.38, 0.12, 17.4]}>
+        <boxGeometry args={[0.08, 0.24, 1.2]} />
         <meshStandardMaterial color="#5aa2a8" roughness={0.62} />
       </mesh>
     </group>

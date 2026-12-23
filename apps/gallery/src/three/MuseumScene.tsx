@@ -10,6 +10,7 @@ import type { BarrierSegment } from './collision';
 import { LIGHTING_PRESETS, type TimeOfDay } from './lightingPresets';
 import { GrandMosque } from './MuseumArchitecture';
 import { ArtworkFrame } from './ArtworkFrame';
+import { EmbeddedCircularRotunda } from './EmbeddedCircularRotunda';
 import { PlayerController, type MobileMoveInput, type WalkGoal } from './PlayerController';
 import { QuranRehalExperience } from './QuranRehalExperience';
 import type { QuranBookPhase } from './quranBookAnimation';
@@ -41,8 +42,8 @@ interface MuseumSceneProps {
   onQuranReopenReader: () => void;
   onQuranFlipFrom3D: (direction: 'next' | 'prev') => void;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
-  onEnterRotunda?: (side: 'east' | 'west') => void;
   onEnterGatePortal?: (portalCenterX: number) => void;
+  onInRotundaChange?: (inRotunda: boolean) => void;
   initialSpawnOverride?: { position: [number, number, number]; yaw: number } | null;
   suspendKeyboard?: boolean;
 }
@@ -98,8 +99,8 @@ export function MuseumScene({
   onQuranReopenReader,
   onQuranFlipFrom3D,
   onOpenAsmaModal,
-  onEnterRotunda,
   onEnterGatePortal,
+  onInRotundaChange,
   initialSpawnOverride = null,
   suspendKeyboard = false,
 }: MuseumSceneProps) {
@@ -128,7 +129,7 @@ export function MuseumScene({
       <Canvas
         shadows
         style={{ width: '100%', height: '100%', display: 'block' }}
-        camera={{ fov: 64, near: 0.1, far: 180, position: spawnPosition }}
+        camera={{ fov: 64, near: 0.1, far: 220, position: spawnPosition }}
       dpr={[1, 1.5]}
       gl={{
         antialias: true,
@@ -214,8 +215,15 @@ export function MuseumScene({
           onClickQuranShelf={onClickQuranShelf}
           onOpenAsmaModal={onOpenAsmaModal}
           onHoverHint={onHoverHint}
-          onEnterRotunda={onEnterRotunda}
           onEnterGatePortal={onEnterGatePortal}
+        />
+
+        <EmbeddedCircularRotunda
+          artworks={artworks}
+          isNight={timeOfDay === 'night'}
+          skyColor={preset.envSkyColor}
+          onSelectArtwork={onSelectArtwork}
+          onHoverHint={onHoverHint}
         />
 
         <QuranRehalExperience
@@ -259,7 +267,7 @@ export function MuseumScene({
           onWalkProgress={onWalkProgress}
           onJourneyProgress={onJourneyProgress}
           onZoneChange={onZoneChange}
-          onEnterRotunda={onEnterRotunda}
+          onInRotundaChange={onInRotundaChange}
           suspendKeyboard={suspendKeyboard}
         />
       </Suspense>

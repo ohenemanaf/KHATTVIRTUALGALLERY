@@ -16,10 +16,10 @@ import {
   computeWalkBob,
   dampValue,
   detectHallFromPosition,
-  checkRotundaPortalTrigger,
   findArtworkInLine,
   normalizeWheelDelta,
 } from './scrollPhysics';
+import { projectToEmbeddedRotunda } from './rotundaWorldMath';
 
 export interface MobileMoveInput {
   forward: number;
@@ -44,7 +44,7 @@ interface PlayerControllerProps {
   onWalkProgress?: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
   onZoneChange?: (hallId: HallId) => void;
-  onEnterRotunda?: (side: 'east' | 'west') => void;
+  onInRotundaChange?: (inRotunda: boolean) => void;
   suspendKeyboard?: boolean;
 }
 
@@ -89,7 +89,7 @@ export function PlayerController({
   onWalkProgress,
   onJourneyProgress,
   onZoneChange,
-  onEnterRotunda,
+  onInRotundaChange,
   suspendKeyboard = false,
 }: PlayerControllerProps) {
   const { camera, gl } = useThree();
@@ -111,8 +111,7 @@ export function PlayerController({
   const bobPhase = useRef(0);
   const lastReportedProgress = useRef(-1);
   const lastReportedZone = useRef<HallId | null>(null);
-  const portalCooldownRef = useRef(1.4);
-  const portalEnteredRef = useRef(false);
+  const lastReportedInRotunda = useRef<boolean | null>(null);
 
   // Queue smooth footprint-glide waypoints whenever walkGoal changes
   useEffect(() => {
@@ -446,14 +445,26 @@ export function PlayerController({
       }
     }
 
-    if (portalCooldownRef.current > 0) {
-      portalCooldownRef.current = Math.max(0, portalCooldownRef.current - dt);
-    } else if (onEnterRotunda && !portalEnteredRef.current) {
-      const hit = checkRotundaPortalTrigger({ x: camera.position.x, z: camera.position.z });
-      if (hit) {
-        portalEnteredRef.current = true;
-        onEnterRotunda(hit);
-      }
+    // Smoothly steer camera along the curving Circular Rotunda tangent when scrolling or walking inside
+    const inRotunda = camera.position.x > MOSQUE.halfW - 0.2;
+    if (
+      inRotunda &&
+      !isDragging.current &&
+      (Math.abs(scrollForwardVel.current) > 0.05 || forward !== 0)
+    ) {
+      const proj = projectToEmbeddedRotunda(camera.position.x, camera.position.z);
+      const fwdX = -Math.sin(yaw.current);
+      const fwdZ = -Math.cos(yaw.current);
+      const tanX = Math.cos(proj.theta);
+      const tanZ = -Math.sin(proj.theta);
+      const dot = fwdX * tanX + fwdZ * tanZ;
+      const targetYaw = dot >= 0 ? proj.tangentYaw : proj.tangentYaw + Math.PI;
+      yaw.current = lerpAngle(yaw.current, targetYaw, Math.min(1, dt * 3.6));
+    }
+
+    if (onInRotundaChange && inRotunda !== lastReportedInRotunda.current) {
+      lastReportedInRotunda.current = inRotunda;
+      onInRotundaChange(inRotunda);
     }
 
     spatialAudio.updateListenerZ(camera.position.z);

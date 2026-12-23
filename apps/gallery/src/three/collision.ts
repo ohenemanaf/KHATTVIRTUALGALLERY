@@ -1,5 +1,12 @@
 import { ALL_PILLARS, MOSQUE } from '../data/halls';
 import { REHAL_COLLISION_RADIUS, REHAL_POS } from './quranBookAnimation';
+import {
+  ROTUNDA_CENTER_X,
+  ROTUNDA_CENTER_Z,
+  ROTUNDA_WORLD_R,
+  isInRotundaDoorwayZ,
+  projectToEmbeddedRotunda,
+} from './rotundaWorldMath';
 
 /** Distance kept between the visitor's eye and any wall or pillar. */
 export const BODY_RADIUS = 0.65;
@@ -29,7 +36,7 @@ export function resolveMovement(
   barriers?: readonly BarrierSegment[],
 ): { x: number; z: number } {
   const minX = -MOSQUE.halfW + BODY_RADIUS;
-  const maxX = MOSQUE.halfW - BODY_RADIUS;
+  const maxMosqueX = MOSQUE.halfW - BODY_RADIUS;
   const northWallZ = MOSQUE.northZ + BODY_RADIUS;
   const maxZ = MOSQUE.southZ - BODY_RADIUS;
   const mihrab = MOSQUE.mihrabApse;
@@ -37,7 +44,28 @@ export function resolveMovement(
   const mihrabMaxX = mihrab.maxX - BODY_RADIUS;
   const mihrabMinZ = mihrab.minZ + BODY_RADIUS;
 
-  let x = Math.max(minX, Math.min(maxX, to.x));
+  // Seamless passage between the Mosque interior and the live embedded Circular Rotunda on the East wall
+  const wasInRotunda = from.x > MOSQUE.halfW - 0.1;
+  const enteringRotunda = to.x > maxMosqueX && isInRotundaDoorwayZ(to.z, BODY_RADIUS);
+  const stayingInRotunda = wasInRotunda && (to.x > maxMosqueX || !isInRotundaDoorwayZ(to.z, BODY_RADIUS));
+
+  if (enteringRotunda || stayingInRotunda) {
+    let rx = to.x;
+    let rz = to.z;
+    if (rx >= MOSQUE.halfW) {
+      const proj = projectToEmbeddedRotunda(rx, rz);
+      const minR = ROTUNDA_WORLD_R - proj.hw + BODY_RADIUS;
+      const maxR = ROTUNDA_WORLD_R + proj.hw - BODY_RADIUS;
+      const clampedR = Math.max(minR, Math.min(maxR, proj.r));
+      rx = ROTUNDA_CENTER_X + clampedR * Math.sin(proj.theta);
+      rz = ROTUNDA_CENTER_Z + clampedR * Math.cos(proj.theta);
+    } else if (wasInRotunda && !isInRotundaDoorwayZ(rz, BODY_RADIUS)) {
+      rx = MOSQUE.halfW;
+    }
+    return { x: rx, z: rz };
+  }
+
+  let x = Math.max(minX, Math.min(maxMosqueX, to.x));
   let z = Math.min(maxZ, to.z);
 
   const inMihrabPortal = x > mihrabMinX && x < mihrabMaxX;

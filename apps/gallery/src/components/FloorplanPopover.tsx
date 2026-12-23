@@ -223,7 +223,7 @@ export function FloorplanPopover({
           </text>
         </g>
 
-        {/* Sweeping Curved Circular Rotunda Loop (East Wall -> South Curve -> West Wall) */}
+        {/* Live Attached East Circular Exhibition Rotunda Loop (SE z=+14.8 ↔ NE z=-20.2) */}
         <g
           onClick={(e) => {
             e.stopPropagation();
@@ -231,27 +231,50 @@ export function FloorplanPopover({
           }}
           style={{ cursor: 'pointer' }}
         >
-          <title>Circular Exhibition Rotunda (East Portal ↔ West Return)</title>
+          <title>Circular Exhibition Rotunda (live open walk-through on East wall)</title>
           <path
-            d={`M ${PAD + INNER_W} ${toSvgY(14.2)} C ${SVG_W - 2} ${toSvgY(26)}, ${SVG_W - 2} ${SVG_H - 3}, ${domeCx} ${SVG_H - 3} C 2 ${SVG_H - 3}, 2 ${toSvgY(26)}, ${PAD} ${toSvgY(14.2)}`}
+            d={`M ${PAD + INNER_W} ${toSvgY(14.8)} C ${SVG_W - 2} ${toSvgY(14.8)}, ${SVG_W - 2} ${toSvgY(-20.2)}, ${PAD + INNER_W} ${toSvgY(-20.2)}`}
             fill="none"
             stroke="#0e4c4b"
-            strokeWidth={3}
-            strokeDasharray="4 2"
-            opacity={0.78}
+            strokeWidth={6}
+            strokeLinecap="round"
+            opacity={0.22}
           />
-          <circle cx={PAD + INNER_W} cy={toSvgY(14.2)} r={3.2} fill="#c9a148" stroke="#0e4c4b" strokeWidth={0.8} />
-          <circle cx={PAD} cy={toSvgY(14.2)} r={3.2} fill="#c9a148" stroke="#0e4c4b" strokeWidth={0.8} />
+          <path
+            d={`M ${PAD + INNER_W} ${toSvgY(14.8)} C ${SVG_W - 2} ${toSvgY(14.8)}, ${SVG_W - 2} ${toSvgY(-20.2)}, ${PAD + INNER_W} ${toSvgY(-20.2)}`}
+            fill="none"
+            stroke="#0e4c4b"
+            strokeWidth={2.2}
+            strokeDasharray="4 2"
+            opacity={0.85}
+          />
+          <line
+            x1={PAD + INNER_W}
+            y1={toSvgY(12.8)}
+            x2={PAD + INNER_W}
+            y2={toSvgY(16.8)}
+            stroke="#f7f7f5"
+            strokeWidth={3.5}
+          />
+          <line
+            x1={PAD + INNER_W}
+            y1={toSvgY(-22.2)}
+            x2={PAD + INNER_W}
+            y2={toSvgY(-18.2)}
+            stroke="#f7f7f5"
+            strokeWidth={3.5}
+          />
           <text
-            x={domeCx}
-            y={SVG_H - 6}
+            x={SVG_W - 6}
+            y={toSvgY(-2.7)}
             textAnchor="middle"
-            fontSize="5.2"
+            fontSize="4.6"
             fontWeight="700"
             fill="#0e4c4b"
-            letterSpacing="0.5"
+            letterSpacing="0.4"
+            transform={`rotate(-90 ${SVG_W - 6} ${toSvgY(-2.7)})`}
           >
-            ROTUNDA LOOP
+            ROTUNDA
           </text>
         </g>
 
