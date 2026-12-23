@@ -16,6 +16,7 @@ import {
   computeWalkBob,
   dampValue,
   detectHallFromPosition,
+  checkRotundaPortalTrigger,
   findArtworkInLine,
   normalizeWheelDelta,
 } from './scrollPhysics';
@@ -43,6 +44,7 @@ interface PlayerControllerProps {
   onWalkProgress?: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
   onZoneChange?: (hallId: HallId) => void;
+  onEnterRotunda?: (side: 'east' | 'west') => void;
   suspendKeyboard?: boolean;
 }
 
@@ -87,6 +89,7 @@ export function PlayerController({
   onWalkProgress,
   onJourneyProgress,
   onZoneChange,
+  onEnterRotunda,
   suspendKeyboard = false,
 }: PlayerControllerProps) {
   const { camera, gl } = useThree();
@@ -108,6 +111,8 @@ export function PlayerController({
   const bobPhase = useRef(0);
   const lastReportedProgress = useRef(-1);
   const lastReportedZone = useRef<HallId | null>(null);
+  const portalCooldownRef = useRef(1.4);
+  const portalEnteredRef = useRef(false);
 
   // Queue smooth footprint-glide waypoints whenever walkGoal changes
   useEffect(() => {
@@ -438,6 +443,16 @@ export function PlayerController({
       } else if (zone !== lastReportedZone.current) {
         lastReportedZone.current = zone;
         onZoneChange(zone);
+      }
+    }
+
+    if (portalCooldownRef.current > 0) {
+      portalCooldownRef.current = Math.max(0, portalCooldownRef.current - dt);
+    } else if (onEnterRotunda && !portalEnteredRef.current) {
+      const hit = checkRotundaPortalTrigger({ x: camera.position.x, z: camera.position.z });
+      if (hit) {
+        portalEnteredRef.current = true;
+        onEnterRotunda(hit);
       }
     }
 

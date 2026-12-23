@@ -1630,3 +1630,204 @@ export function createImamSajjadahTexture(): THREE.CanvasTexture {
   texture.anisotropy = 4;
   return texture;
 }
+
+
+/**
+ * Luminous Islamic Mashrabiya / Qamariya stained-glass pointed-arch window texture
+ * (256x512): carved white-plaster frame, dark bronze mullions, 8-point geometric
+ * star filigree, and sunlit sky-blue, turquoise, pearl, and amber-gold glass panes.
+ */
+export function createIslamicStainedWindowTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Luminous sky-to-turquoise radial stained-glass ground
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#9bd8f2');
+  bg.addColorStop(0.32, '#d6f0f7');
+  bg.addColorStop(0.68, '#9fd4da');
+  bg.addColorStop(1, '#f4e3b8');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle colored diamond stained-glass lattice grid
+  const step = 42;
+  for (let y = 0; y < h + step; y += step) {
+    for (let x = 0; x < w + step; x += step) {
+      const idx = (Math.floor(x / step) + Math.floor(y / step)) % 4;
+      ctx.fillStyle =
+        idx === 0
+          ? 'rgba(116, 198, 224, 0.55)'
+          : idx === 1
+            ? 'rgba(244, 212, 134, 0.52)'
+            : idx === 2
+              ? 'rgba(255, 255, 255, 0.48)'
+              : 'rgba(62, 152, 162, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - step / 2);
+      ctx.lineTo(x + step / 2, y);
+      ctx.lineTo(x, y + step / 2);
+      ctx.lineTo(x - step / 2, y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(62, 54, 44, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+
+  // Ornate upper 8-point amber-gold & turquoise star medallion (Qamariya rosette)
+  const cx = w / 2;
+  const cy = 152;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#0e4c4b';
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = i % 2 === 0 ? '#f6df98' : '#8ed6dc';
+    ctx.beginPath();
+    ctx.moveTo(0, -48);
+    ctx.lineTo(12, -16);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-12, -16);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#3b3328';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#fff5cf';
+  ctx.beginPath();
+  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Horizontal carved transom bars & outer dark-bronze window frame
+  ctx.fillStyle = '#3d342b';
+  ctx.fillRect(0, 232, w, 10);
+  ctx.fillRect(0, 372, w, 8);
+  ctx.fillRect(w / 2 - 4, 232, 8, h - 232);
+
+  ctx.strokeStyle = '#ebe6dc';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, w - 14, h - 14);
+  ctx.strokeStyle = '#3d342b';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Monumental carved dark-walnut & antique-brass Islamic double-leaf mosque gate
+ * door texture (512x1024): framed stiles, sculpted 12-point antique-gold Shamsa
+ * star medallion, arabesque brass corner brackets, and fine wood grain.
+ */
+export function createMosqueGateDoorTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich dark carved walnut timber base
+  const wood = ctx.createLinearGradient(0, 0, w, h);
+  wood.addColorStop(0, '#5a361d');
+  wood.addColorStop(0.5, '#422512');
+  wood.addColorStop(1, '#2f190b');
+  ctx.fillStyle = wood;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine vertical plank grain lines
+  for (let i = 0; i < 64; i++) {
+    const x = (i / 64) * w;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 180, 0.035)' : 'rgba(0, 0, 0, 0.08)';
+    ctx.fillRect(x, 0, 4, h);
+  }
+
+  // Outer carved brass-inlaid border frame
+  ctx.strokeStyle = '#c9a148';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(20, 20, w - 40, h - 40);
+  ctx.strokeStyle = '#f0d588';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(42, 42, w - 84, h - 84);
+
+  // Upper recessed framed coffer panel
+  ctx.fillStyle = '#331c0d';
+  ctx.fillRect(72, 84, w - 144, 180);
+  ctx.strokeStyle = '#c9a148';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(72, 84, w - 144, 180);
+
+  // Lower recessed framed coffer panel
+  ctx.fillStyle = '#331c0d';
+  ctx.fillRect(72, 760, w - 144, 180);
+  ctx.strokeStyle = '#c9a148';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(72, 760, w - 144, 180);
+
+  // Central monumental 12-point antique-gold Shamsa geometric star medallion
+  const cx = w / 2;
+  const cy = h / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#2b160a';
+  ctx.strokeStyle = '#e5c16c';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 152, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    ctx.fillStyle = i % 2 === 0 ? '#d8b054' : '#a97b2c';
+    ctx.beginPath();
+    ctx.moveTo(0, -140);
+    ctx.lineTo(24, -64);
+    ctx.lineTo(0, -34);
+    ctx.lineTo(-24, -64);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#f2d991';
+  ctx.beginPath();
+  ctx.arc(0, 0, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0e4c4b';
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Horizontal brass stud rails
+  ctx.fillStyle = '#e2be68';
+  for (const sy of [60, 294, 730, 964]) {
+    for (let sx = 76; sx <= w - 76; sx += 52) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}

@@ -19,6 +19,7 @@ import {
   createGlulamTimberBumpTexture,
   createGlulamTimberTexture,
   createImamSajjadahTexture,
+  createIslamicStainedWindowTexture,
   createMarbleRoughnessTexture,
   createMarbleTexture,
   createMashrabiyaLatticeTexture,
@@ -48,6 +49,7 @@ import { Label } from './Label';
 import { AsmaMonumentalWalls } from './AsmaMonumentalWalls';
 import { WuduAblutionAlcove } from './WuduAblutionAlcove';
 import { MosqueClimateFixtures } from './MosqueClimateFixtures';
+import { MosqueEntranceGates } from './MosqueEntranceGates';
 
 interface GrandMosqueProps {
   preset: LightingPreset;
@@ -56,6 +58,8 @@ interface GrandMosqueProps {
   onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
   onHoverHint?: (hint: string | null) => void;
+  onEnterRotunda?: (side: 'east' | 'west') => void;
+  onEnterGatePortal?: (portalCenterX: number) => void;
 }
 
 const WHITE_STONE = '#ffffff';
@@ -77,6 +81,8 @@ export function GrandMosque({
   onClickQuranShelf,
   onOpenAsmaModal,
   onHoverHint,
+  onEnterRotunda,
+  onEnterGatePortal,
 }: GrandMosqueProps) {
   const { camera } = useThree();
   const hoverFootprintRef = useRef<THREE.Mesh>(null);
@@ -110,6 +116,7 @@ export function GrandMosque({
     const interiorTileWall = createMosqueInteriorTileWallTexture();
     const domeCofferRing = createDomeCofferRingTexture();
     const sajjadah = createImamSajjadahTexture();
+    const stainedWindow = createIslamicStainedWindowTexture();
     return {
       marble,
       marbleRoughness,
@@ -129,6 +136,7 @@ export function GrandMosque({
       interiorTileWall,
       domeCofferRing,
       sajjadah,
+      stainedWindow,
     };
   }, []);
 
@@ -321,6 +329,13 @@ export function GrandMosque({
       {/* Raised White Pointed-Arch Mouldings Framing the 3 Courtyard Portals */}
       <FacadePortalMouldings plasterBump={textures.plasterBump} />
 
+      {/* Monumental Auto-Opening Carved Walnut & Brass Double-Leaf Entrance Gates */}
+      <MosqueEntranceGates
+        isNight={isNight}
+        onHoverHint={onHoverHint}
+        onEnterPortal={onEnterGatePortal}
+      />
+
       {/* Secondary White Onion Rooftop Domes Crowning Facade & Riwaq (Sheikh Zayed inspo) */}
       <RooflineDomes plasterBump={textures.plasterBump} domeDrum={textures.domeDrum} />
 
@@ -384,8 +399,17 @@ export function GrandMosque({
       {/* Instanced Antique-Brass Cylindrical Wall Sconce Lanterns */}
       <WallSconces isNight={isNight} />
 
-      {/* Luminous Arched Clerestory Window Triplets (Ottoman inspo) */}
-      <ClerestoryWindows skyColor={preset.envSkyColor} isNight={isNight} />
+      {/* Luminous Arched Clerestory Window Triplets + 8 Grand Eye-Level Mashrabiya Windows */}
+      <ClerestoryWindows windowTex={textures.stainedWindow} isNight={isNight} />
+      <MosqueArchedWindows windowTex={textures.stainedWindow} isNight={isNight} />
+
+      {/* Physical Mosque <-> Circular Rotunda Connection Portals (East Exit / West Return) */}
+      <RotundaConnectionPortals
+        key={`rot-portals-${fontsReadyTick}`}
+        isNight={isNight}
+        onHoverHint={onHoverHint}
+        onEnterRotunda={onEnterRotunda}
+      />
 
       {/* Courtyard (Sahn) Perimeter Riwaq Walls & Roof Overhangs */}
       <mesh castShadow receiveShadow position={[-halfW, 3.5, (MOSQUE.facadeZ + MOSQUE.southZ) / 2]}>
@@ -1032,34 +1056,62 @@ function SanctuaryAisleLights({
   );
 }
 
-/** Instanced luminous arched clerestory windows arrayed high along the interior walls. */
-function ClerestoryWindows({ skyColor, isNight }: { skyColor: string; isNight: boolean }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
+/** Helper normalizing pointed-arch ShapeGeometry UVs into [0, 1] so window tracery aligns cleanly. */
+function createNormalizedPointedArchGeo(width: number, springHeight: number, archRise: number): THREE.ShapeGeometry {
+  const shape = createPointedArchShape(width, springHeight, archRise);
+  const geo = new THREE.ShapeGeometry(shape, 18);
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  const totalH = springHeight + archRise;
+  const hw = width / 2;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + hw) / width, pos.getY(i) / totalH);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
+/** Instanced luminous arched Mashrabiya clerestory windows arrayed high along the interior walls. */
+function ClerestoryWindows({ windowTex, isNight }: { windowTex: THREE.Texture; isNight: boolean }) {
+  const glassRef = useRef<THREE.InstancedMesh>(null);
+  const frameRef = useRef<THREE.InstancedMesh>(null);
 
   const placements = useMemo(() => {
     const list: { x: number; y: number; z: number; rotY: number }[] = [];
     // Qibla wall triplets flanking the Mihrab
     for (const cx of [-14, 14]) {
       for (const dx of [-2.4, 0, 2.4]) {
-        list.push({ x: cx + dx, y: 8.1, z: MOSQUE.northZ + 0.38, rotY: 0 });
+        list.push({ x: cx + dx, y: 8.1, z: MOSQUE.northZ + 0.39, rotY: 0 });
       }
     }
     // West & East sanctuary upper walls
     for (const cz of [-14, -2, 10]) {
       for (const dz of [-2.2, 0, 2.2]) {
-        list.push({ x: -MOSQUE.halfW + 0.38, y: 8.1, z: cz + dz, rotY: Math.PI / 2 });
-        list.push({ x: MOSQUE.halfW - 0.38, y: 8.1, z: cz + dz, rotY: -Math.PI / 2 });
+        list.push({ x: -MOSQUE.halfW + 0.39, y: 8.1, z: cz + dz, rotY: Math.PI / 2 });
+        list.push({ x: MOSQUE.halfW - 0.39, y: 8.1, z: cz + dz, rotY: -Math.PI / 2 });
       }
     }
     return list;
   }, []);
 
-  const geometry = useMemo(() => {
-    const shape = createPointedArchShape(1.15, 1.45, 0.75);
-    return new THREE.ShapeGeometry(shape, 12);
-  }, []);
+  const geometry = useMemo(() => createNormalizedPointedArchGeo(1.15, 1.45, 0.75), []);
+  const frameGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(createArchMouldingShape(1.36, 1.54, 0.84, 0.11), {
+        depth: 0.08,
+        bevelEnabled: false,
+        curveSegments: 14,
+      }),
+    [],
+  );
 
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      frameGeo.dispose();
+    },
+    [geometry, frameGeo],
+  );
 
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
@@ -1068,20 +1120,275 @@ function ClerestoryWindows({ skyColor, isNight }: { skyColor: string; isNight: b
     placements.forEach((p, i) => {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotY);
       m.compose(new THREE.Vector3(p.x, p.y, p.z), q, one);
-      meshRef.current?.setMatrixAt(i, m);
+      glassRef.current?.setMatrixAt(i, m);
+      frameRef.current?.setMatrixAt(i, m);
     });
-    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
+    if (glassRef.current) glassRef.current.instanceMatrix.needsUpdate = true;
+    if (frameRef.current) frameRef.current.instanceMatrix.needsUpdate = true;
   }, [placements]);
 
   return (
-    <instancedMesh ref={meshRef} args={[geometry, undefined, placements.length]}>
-      <meshStandardMaterial
-        color={skyColor}
-        emissive={skyColor}
-        emissiveIntensity={isNight ? 0.18 : 0.75}
-        roughness={0.3}
-      />
-    </instancedMesh>
+    <group>
+      <instancedMesh ref={glassRef} args={[geometry, undefined, placements.length]}>
+        <meshStandardMaterial
+          map={windowTex}
+          emissiveMap={windowTex}
+          emissive={isNight ? '#ffdfa0' : '#dcf4fc'}
+          emissiveIntensity={isNight ? 0.55 : 0.78}
+          roughness={0.28}
+        />
+      </instancedMesh>
+      <instancedMesh ref={frameRef} args={[frameGeo, undefined, placements.length]}>
+        <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/** 8 Grand Eye-Level Arched Mashrabiya Windows across the Courtyard Facade & Sanctuary Walls. */
+function MosqueArchedWindows({ windowTex, isNight }: { windowTex: THREE.Texture; isNight: boolean }) {
+  const glassGeo = useMemo(() => createNormalizedPointedArchGeo(2.26, 3.05, 1.25), []);
+  const outerGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(createArchMouldingShape(2.74, 3.22, 1.42, 0.22), {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: 18,
+      }),
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      glassGeo.dispose();
+      outerGeo.dispose();
+    },
+    [glassGeo, outerGeo],
+  );
+
+  const windows: { pos: [number, number, number]; rotY: number }[] = [
+    // 4 Grand Courtyard Facade Windows (clearly visible from Outer Courtyard!)
+    { pos: [-19.8, 1.55, MOSQUE.facadeZ + 0.48], rotY: 0 },
+    { pos: [-8.0, 1.55, MOSQUE.facadeZ + 0.48], rotY: 0 },
+    { pos: [8.0, 1.55, MOSQUE.facadeZ + 0.48], rotY: 0 },
+    { pos: [19.8, 1.55, MOSQUE.facadeZ + 0.48], rotY: 0 },
+    // 2 Interior North Qibla Outer Windows (clear of artworks ±14 & tower ACs ±19.5)
+    { pos: [-22.2, 1.85, MOSQUE.northZ + 0.39], rotY: 0 },
+    { pos: [22.2, 1.85, MOSQUE.northZ + 0.39], rotY: 0 },
+    // 2 Interior West & East Sanctuary Windows (clear of artworks & pilasters)
+    { pos: [-MOSQUE.halfW + 0.39, 1.85, -20.2], rotY: Math.PI / 2 },
+    { pos: [MOSQUE.halfW - 0.39, 1.85, -20.2], rotY: -Math.PI / 2 },
+  ];
+
+  return (
+    <group>
+      {windows.map((w, idx) => (
+        <group key={idx} position={w.pos} rotation={[0, w.rotY, 0]}>
+          <mesh geometry={glassGeo} position={[0, 0, 0.04]}>
+            <meshStandardMaterial
+              map={windowTex}
+              emissiveMap={windowTex}
+              emissive={isNight ? '#ffdfa0' : '#dcf4fc'}
+              emissiveIntensity={isNight ? 0.62 : 0.85}
+              roughness={0.26}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh castShadow receiveShadow geometry={outerGeo} position={[0, -0.05, 0]}>
+            <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+          </mesh>
+          {/* Projecting Sculpted Stone Window Sill */}
+          <mesh castShadow receiveShadow position={[0, -0.1, 0.14]}>
+            <boxGeometry args={[2.95, 0.16, 0.28]} />
+            <meshStandardMaterial color="#e8e6e1" roughness={0.62} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Physical walk-through portals connecting the Grand Mosque to the Circular
+ * Exhibition Rotunda ("roundabout"):
+ * - East Wall (`x = +25.6, z = 14.2`): Enter Circular Rotunda Start (Bay 1)
+ * - West Wall (`x = -25.6, z = 14.2`): Return / Enter Circular Rotunda End
+ */
+function RotundaConnectionPortals({
+  isNight,
+  onHoverHint,
+  onEnterRotunda,
+}: {
+  isNight: boolean;
+  onHoverHint?: (hint: string | null) => void;
+  onEnterRotunda?: (side: 'east' | 'west') => void;
+}) {
+  const [hovered, setHovered] = useState<'east' | 'west' | null>(null);
+
+  const archBackGeo = useMemo(() => createNormalizedPointedArchGeo(3.6, 3.0, 1.38), []);
+  const archFrameGeo = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(createArchMouldingShape(4.18, 3.2, 1.56, 0.28), {
+        depth: 0.22,
+        bevelEnabled: true,
+        bevelThickness: 0.024,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: 20,
+      }),
+    [],
+  );
+
+  const makeSign = (sub: string) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 768;
+    canvas.height = 192;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#0e4c4b';
+    ctx.fillRect(0, 0, 768, 192);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(10, 10, 748, 172);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = 'rtl';
+    ctx.fillStyle = '#f8e3a3';
+    ctx.font = '400 66px Amiri, "KFGQPC Uthmanic", serif';
+    ctx.fillText('الرواق الدائري', 384, 78);
+    ctx.direction = 'ltr';
+    ctx.fillStyle = '#d8ecea';
+    ctx.font = '600 22px Inter, system-ui, sans-serif';
+    ctx.fillText(sub, 384, 144);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  };
+
+  const eastSign = useMemo(() => makeSign('ENTER CIRCULAR ROTUNDA  →'), []);
+  const westSign = useMemo(() => makeSign('←  ROTUNDA RETURN / ENTRY'), []);
+
+  useEffect(
+    () => () => {
+      archBackGeo.dispose();
+      archFrameGeo.dispose();
+      eastSign.dispose();
+      westSign.dispose();
+      onHoverHint?.(null);
+      document.body.style.cursor = 'auto';
+    },
+    [archBackGeo, archFrameGeo, eastSign, westSign, onHoverHint],
+  );
+
+  const portals: { side: 'east' | 'west'; pos: [number, number, number]; rotY: number; sign: THREE.CanvasTexture; hint: string }[] = [
+    {
+      side: 'east',
+      pos: [MOSQUE.halfW - 0.4, 0, 14.2],
+      rotY: -Math.PI / 2,
+      sign: eastSign,
+      hint: 'Circular Exhibition Rotunda · الرواق الدائري — Walk in or click to enter',
+    },
+    {
+      side: 'west',
+      pos: [-MOSQUE.halfW + 0.4, 0, 14.2],
+      rotY: Math.PI / 2,
+      sign: westSign,
+      hint: 'Circular Exhibition Rotunda · الرواق الدائري — Return passage (click to enter)',
+    },
+  ];
+
+  return (
+    <group>
+      {portals.map((p) => {
+        const isHot = hovered === p.side;
+        return (
+          <group
+            key={p.side}
+            position={p.pos}
+            rotation={[0, p.rotY, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered(p.side);
+              document.body.style.cursor = 'pointer';
+              onHoverHint?.(p.hint);
+            }}
+            onPointerOut={() => {
+              setHovered((c) => (c === p.side ? null : c));
+              document.body.style.cursor = 'auto';
+              onHoverHint?.(null);
+            }}
+            onClick={(e) => {
+              if (e.delta > 6) return;
+              e.stopPropagation();
+              onHoverHint?.(null);
+              onEnterRotunda?.(p.side);
+            }}
+          >
+            {/* Glowing Deep Teal Recessed Passage Interior */}
+            <mesh geometry={archBackGeo} position={[0, 0, 0.04]}>
+              <meshStandardMaterial
+                color="#0a3232"
+                emissive={isHot ? '#2a807d' : '#104443'}
+                emissiveIntensity={isNight ? 0.72 : 0.45}
+                roughness={0.5}
+              />
+            </mesh>
+            {/* Inner Stepped Arch Shadow Rim for Real Corridor Depth */}
+            <mesh geometry={archBackGeo} position={[0, 0, 0.08]} scale={[0.88, 0.94, 1]}>
+              <meshStandardMaterial
+                color="#062122"
+                emissive={isHot ? '#1d6865' : '#092d2c'}
+                emissiveIntensity={isNight ? 0.55 : 0.28}
+                roughness={0.55}
+              />
+            </mesh>
+            {/* Marble Threshold Sill */}
+            <mesh receiveShadow position={[0, 0.03, 0.14]}>
+              <boxGeometry args={[4.45, 0.06, 0.42]} />
+              <meshStandardMaterial color="#e6e4de" roughness={0.42} metalness={0.08} />
+            </mesh>
+            {/* Sculpted White & Antique-Gold Portal Frame */}
+            <mesh castShadow receiveShadow geometry={archFrameGeo} position={[0, 0, 0]}>
+              <meshStandardMaterial color={WHITE_STONE} roughness={0.78} />
+            </mesh>
+            {/* Brushed Gold Sign Cartouche Raised Cleanly Above Arch Peak */}
+            <mesh position={[0, 5.62, 0.14]}>
+              <boxGeometry args={[3.68, 0.98, 0.06]} />
+              <meshStandardMaterial color="#c9a148" metalness={0.72} roughness={0.32} />
+            </mesh>
+            <mesh position={[0, 5.62, 0.18]}>
+              <planeGeometry args={[3.56, 0.89]} />
+              <meshStandardMaterial map={p.sign} roughness={0.44} metalness={0.12} />
+            </mesh>
+            {/* Twin Flanking Brass Lanterns */}
+            {[-2.18, 2.18].map((lx) => (
+              <group key={lx} position={[lx, 2.9, 0.22]}>
+                <mesh position={[0, 0.22, 0]}>
+                  <cylinderGeometry args={[0.08, 0.1, 0.1, 10]} />
+                  <meshStandardMaterial color="#8c672f" metalness={0.78} roughness={0.28} />
+                </mesh>
+                <mesh position={[0, -0.22, 0]}>
+                  <cylinderGeometry args={[0.1, 0.08, 0.1, 10]} />
+                  <meshStandardMaterial color="#8c672f" metalness={0.78} roughness={0.28} />
+                </mesh>
+                <mesh>
+                  <cylinderGeometry args={[0.084, 0.084, 0.34, 10]} />
+                  <meshStandardMaterial
+                    color="#fff4d6"
+                    emissive="#ffcf78"
+                    emissiveIntensity={isNight ? 2.2 : 0.95}
+                    roughness={0.2}
+                  />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        );
+      })}
+    </group>
   );
 }
 
@@ -1773,11 +2080,9 @@ function WallSconces({ isNight }: { isNight: boolean }) {
       [10.95, 5.25, MOSQUE.northZ + 0.6],
       [-24.2, 5.1, MOSQUE.northZ + 0.56],
       [24.2, 5.1, MOSQUE.northZ + 0.56],
-      // Flanking West & East sanctuary corners
+      // Flanking West & East sanctuary north corners (south end flanked by Rotunda portal lanterns)
       [-MOSQUE.halfW + 0.56, 5.1, -24.2],
-      [-MOSQUE.halfW + 0.56, 5.1, 16.2],
       [MOSQUE.halfW - 0.56, 5.1, -24.2],
-      [MOSQUE.halfW - 0.56, 5.1, 16.2],
     ],
     [],
   );

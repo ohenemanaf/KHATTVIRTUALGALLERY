@@ -8,7 +8,9 @@ import {
   MAX_MOTION_FOV_BOOST,
   MIN_FOV,
   clampZoomFov,
+  checkRotundaPortalTrigger,
   computeDynamicFov,
+  computeGateTargetOpen,
   computeJourneyProgress,
   computeWalkBob,
   dampValue,
@@ -101,5 +103,20 @@ describe('scrollPhysics', () => {
     // Closer to first artwork
     const closer = findArtworkInLine({ x: -22, z: -13.1 }, slots);
     expect(closer?.pos).toEqual([-25.45, 3.2, -14]);
+  });
+
+  it('computeGateTargetOpen opens within proximity radius and closes when far away', () => {
+    expect(computeGateTargetOpen({ x: 0, z: 39.2 }, 0, 18)).toBe(0);
+    expect(computeGateTargetOpen({ x: 0, z: 22.5 }, 0, 18)).toBe(1);
+    expect(computeGateTargetOpen({ x: 0, z: 18 }, 0, 18)).toBe(1);
+    expect(computeGateTargetOpen({ x: 14, z: 24 }, 14, 18)).toBe(1);
+    expect(computeGateTargetOpen({ x: 14, z: 24 }, 0, 18)).toBe(0);
+  });
+
+  it('checkRotundaPortalTrigger detects East and West Mosque-to-Rotunda portals cleanly', () => {
+    expect(checkRotundaPortalTrigger({ x: 0, z: 14.2 })).toBeNull();
+    expect(checkRotundaPortalTrigger({ x: 24.5, z: 14.2 })).toBe('east');
+    expect(checkRotundaPortalTrigger({ x: -24.5, z: 14.2 })).toBe('west');
+    expect(checkRotundaPortalTrigger({ x: 24.5, z: 2.0 })).toBeNull();
   });
 });

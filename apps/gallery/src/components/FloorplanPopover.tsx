@@ -10,6 +10,7 @@ interface FloorplanPopoverProps {
   onFloorSelect: (point: { x: number; z: number }) => void;
   onSelectArtwork: (artwork: ArtworkV1) => void;
   onVisitWudu?: () => void;
+  onOpenRotunda?: () => void;
   onClose: () => void;
 }
 
@@ -44,6 +45,7 @@ export function FloorplanPopover({
   onFloorSelect,
   onSelectArtwork,
   onVisitWudu,
+  onOpenRotunda,
   onClose,
 }: FloorplanPopoverProps) {
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -218,6 +220,38 @@ export function FloorplanPopover({
             letterSpacing="0.3"
           >
             MIHRAB
+          </text>
+        </g>
+
+        {/* Sweeping Curved Circular Rotunda Loop (East Wall -> South Curve -> West Wall) */}
+        <g
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenRotunda?.();
+          }}
+          style={{ cursor: 'pointer' }}
+        >
+          <title>Circular Exhibition Rotunda (East Portal ↔ West Return)</title>
+          <path
+            d={`M ${PAD + INNER_W} ${toSvgY(14.2)} C ${SVG_W - 2} ${toSvgY(26)}, ${SVG_W - 2} ${SVG_H - 3}, ${domeCx} ${SVG_H - 3} C 2 ${SVG_H - 3}, 2 ${toSvgY(26)}, ${PAD} ${toSvgY(14.2)}`}
+            fill="none"
+            stroke="#0e4c4b"
+            strokeWidth={3}
+            strokeDasharray="4 2"
+            opacity={0.78}
+          />
+          <circle cx={PAD + INNER_W} cy={toSvgY(14.2)} r={3.2} fill="#c9a148" stroke="#0e4c4b" strokeWidth={0.8} />
+          <circle cx={PAD} cy={toSvgY(14.2)} r={3.2} fill="#c9a148" stroke="#0e4c4b" strokeWidth={0.8} />
+          <text
+            x={domeCx}
+            y={SVG_H - 6}
+            textAnchor="middle"
+            fontSize="5.2"
+            fontWeight="700"
+            fill="#0e4c4b"
+            letterSpacing="0.5"
+          >
+            ROTUNDA LOOP
           </text>
         </g>
 

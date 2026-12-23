@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { ArtworkV1 } from '../contracts/artwork';
 import { LIGHTING_PRESETS, type TimeOfDay } from './lightingPresets';
 import {
+  createIslamicStainedWindowTexture,
   createMarbleTexture,
   createMosqueInteriorTileWallTexture,
   createSanctuaryCarpetTexture,
@@ -41,6 +42,8 @@ interface CircularGallerySceneProps {
   timeOfDay: TimeOfDay;
   mobileInput: MobileMoveInput;
   jumpToS: { s: number; seq: number } | null;
+  initialEdge?: 'east' | 'west';
+  onReenterMosque?: (exitSide: 'east' | 'west') => void;
   onSelectArtwork: (artwork: ArtworkV1) => void;
   onHoverHint?: (hint: string | null) => void;
   onStatusChange?: (status: RotundaStatus) => void;
@@ -132,6 +135,7 @@ interface RotundaSharedTextures {
   carpet: THREE.CanvasTexture;
   tileWall: THREE.CanvasTexture;
   frieze: THREE.CanvasTexture;
+  stainedWindow: THREE.CanvasTexture;
   entrySign: THREE.CanvasTexture;
   endSign: THREE.CanvasTexture;
 }
@@ -345,23 +349,60 @@ function RotundaBaySegment({
           ))}
         </group>
       )}
+
+      {/* Framed Islamic Mashrabiya Stained-Glass Lancet Windows in Clean Inter-Bay Piers */}
+      {showArchRib && (
+        <group
+          position={[midSample.position[0], midSample.elevation + 4.45, midSample.position[2]]}
+          rotation={[0, midSample.theta + Math.PI, 0]}
+        >
+          {[-3.12, 3.12].map((wx) => (
+            <group key={wx} position={[wx, 0, -hw + 0.28]}>
+              {/* White Carved Stone Window Surround */}
+              <mesh position={[0, 0, -0.04]}>
+                <boxGeometry args={[0.82, 2.52, 0.14]} />
+                <meshStandardMaterial color={WHITE_MARBLE} roughness={0.78} />
+              </mesh>
+              {/* Luminous Stained-Glass Mashrabiya Pane */}
+              <mesh position={[0, 0, 0.036]}>
+                <planeGeometry args={[0.64, 2.28]} />
+                <meshStandardMaterial
+                  map={textures.stainedWindow}
+                  emissiveMap={textures.stainedWindow}
+                  emissive={isNight ? '#ffdfa0' : '#dcf4fc'}
+                  emissiveIntensity={isNight ? 0.68 : 0.85}
+                  roughness={0.26}
+                  side={THREE.DoubleSide}
+                />
+              </mesh>
+              {/* Subtle Gold Sill */}
+              <mesh position={[0, -1.28, 0.02]}>
+                <boxGeometry args={[0.92, 0.06, 0.18]} />
+                <meshStandardMaterial color={GOLD_TRIM} metalness={0.72} roughness={0.3} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      )}
     </group>
   );
 }
 
-/** Curved entry & end-cap walls closing off the start and end of the rotunda. */
+/** Curved entry & end-cap walls connecting back to the East/West Mosque portals. */
 function RotundaEndWall({
   layout,
   s,
   faceForward,
   texture,
   isNight,
+  onClickPortal,
 }: {
   layout: CircularLayout;
   s: number;
   faceForward: boolean;
   texture: THREE.CanvasTexture;
   isNight: boolean;
+  onClickPortal?: () => void;
 }) {
   const sample = useMemo(() => sampleRotundaPoint(s, layout, 0, 0), [layout, s]);
   const yaw = faceForward ? sample.headingYaw + Math.PI : sample.headingYaw;
@@ -369,7 +410,15 @@ function RotundaEndWall({
   const wh = ROTUNDA_WALL_HEIGHT;
 
   return (
-    <group position={sample.position} rotation={[0, yaw, 0]}>
+    <group
+      position={sample.position}
+      rotation={[0, yaw, 0]}
+      onClick={(e) => {
+        if (e.delta > 6) return;
+        e.stopPropagation();
+        onClickPortal?.();
+      }}
+    >
       <mesh receiveShadow position={[0, wh / 2, 0]}>
         <boxGeometry args={[hw * 2 + 0.4, wh + 0.2, 0.4]} />
         <meshStandardMaterial color={WHITE_MARBLE} roughness={0.84} />
@@ -397,28 +446,34 @@ function CircularCameraController({
   mobileInput,
   jumpToS,
   focusTarget,
+  initialEdge = 'east',
+  isNight,
   onClearFocus,
   onPairWindowChange,
   onReportStatus,
+  onReenterMosque,
   suspendKeyboard,
 }: {
   layout: CircularLayout;
   mobileInput: MobileMoveInput;
   jumpToS: { s: number; seq: number } | null;
   focusTarget: { arcS: number; yawOffset: number; seq: number } | null;
+  initialEdge?: 'east' | 'west';
+  isNight: boolean;
   onClearFocus: () => void;
   onPairWindowChange: (range: [number, number]) => void;
   onReportStatus: (s: number) => void;
+  onReenterMosque?: (exitSide: 'east' | 'west') => void;
   suspendKeyboard: boolean;
 }) {
   const { camera, gl } = useThree();
-  const minS = 1.8;
-  const maxS = Math.max(minS + 2, layout.totalArc - 2.4);
+  const minS = 1.2;
+  const maxS = Math.max(minS + 2, layout.totalArc - 2.2);
 
-  const arcS = useRef(minS + 0.6);
+  const arcS = useRef(initialEdge === 'west' ? maxS - 1.4 : 2.8);
   const scrollVel = useRef(0);
   const targetS = useRef<number | null>(null);
-  const yawOffset = useRef(0);
+  const yawOffset = useRef(initialEdge === 'west' ? Math.PI : 0);
   const targetYawOffset = useRef<number | null>(null);
   const pitch = useRef(0);
   const isDragging = useRef(false);
@@ -426,6 +481,9 @@ function CircularCameraController({
   const keys = useRef<Record<string, boolean>>({});
   const lastRange = useRef<string>('');
   const lastReportedS = useRef(-1);
+  const cooldownRef = useRef(1.4);
+  const exitFiredRef = useRef(false);
+  const nightLightRef = useRef<THREE.PointLight>(null);
 
   useEffect(() => {
     if (!jumpToS) return;
@@ -562,9 +620,27 @@ function CircularCameraController({
       lastReportedS.current = arcS.current;
       onReportStatus(arcS.current);
     }
+
+    if (nightLightRef.current) {
+      nightLightRef.current.position.set(sample.position[0], sample.position[1] + 2.4, sample.position[2]);
+    }
+
+    if (cooldownRef.current > 0) {
+      cooldownRef.current = Math.max(0, cooldownRef.current - dt);
+    } else if (onReenterMosque && !exitFiredRef.current) {
+      if (arcS.current >= maxS - 0.15 && scrollVel.current >= 0) {
+        exitFiredRef.current = true;
+        onReenterMosque('west');
+      } else if (arcS.current <= minS + 0.15 && scrollVel.current <= 0) {
+        exitFiredRef.current = true;
+        onReenterMosque('east');
+      }
+    }
   });
 
-  return null;
+  return isNight ? (
+    <pointLight ref={nightLightRef} intensity={16} distance={22} decay={1.4} color="#ffe4b8" />
+  ) : null;
 }
 
 export function CircularGalleryScene({
@@ -572,6 +648,8 @@ export function CircularGalleryScene({
   timeOfDay,
   mobileInput,
   jumpToS,
+  initialEdge = 'east',
+  onReenterMosque,
   onSelectArtwork,
   onHoverHint,
   onStatusChange,
@@ -599,15 +677,16 @@ export function CircularGalleryScene({
     const frieze = createWallRosetteFriezeTexture();
     frieze.wrapS = THREE.RepeatWrapping;
     frieze.wrapT = THREE.ClampToEdgeWrapping;
+    const stainedWindow = createIslamicStainedWindowTexture();
     const entrySign = createRotundaSignTexture(
-      'الرواق الدائري',
-      `CIRCULAR EXHIBITION ROTUNDA  ·  ${layout.leftCount} LEFT · ${layout.rightCount} RIGHT`,
+      'العودة إلى المسجد',
+      `MOSQUE EAST PORTAL  ·  ${layout.leftCount} LEFT · ${layout.rightCount} RIGHT`,
     );
     const endSign = createRotundaSignTexture(
-      'نهاية المعرض',
-      'END OF EXHIBITION  ·  SCROLL BACK TO RETURN',
+      'العودة إلى المسجد',
+      'RE-ENTER GRAND MOSQUE (WEST PORTAL)  ·  CLICK OR SCROLL',
     );
-    return { marble, carpet, tileWall, frieze, entrySign, endSign };
+    return { marble, carpet, tileWall, frieze, stainedWindow, entrySign, endSign };
   }, [layout.leftCount, layout.rightCount]);
 
   useEffect(
@@ -714,6 +793,7 @@ export function CircularGalleryScene({
                 faceForward
                 texture={textures.entrySign}
                 isNight={isNight}
+                onClickPortal={() => onReenterMosque?.('east')}
               />
             </>
           )}
@@ -754,6 +834,7 @@ export function CircularGalleryScene({
                 faceForward={false}
                 texture={textures.endSign}
                 isNight={isNight}
+                onClickPortal={() => onReenterMosque?.('west')}
               />
             </>
           )}
@@ -783,9 +864,12 @@ export function CircularGalleryScene({
             mobileInput={mobileInput}
             jumpToS={jumpToS}
             focusTarget={focusTarget}
+            initialEdge={initialEdge}
+            isNight={isNight}
             onClearFocus={() => setFocusTarget(null)}
             onPairWindowChange={setVisibleRange}
             onReportStatus={handleReportStatus}
+            onReenterMosque={onReenterMosque}
             suspendKeyboard={suspendKeyboard}
           />
         </Suspense>

@@ -53,9 +53,9 @@ const FLOOR_TOWER_ACS: readonly Placement[] = [
 
 const HIGH_SPLIT_ACS: readonly Placement[] = [
   { pos: [-MOSQUE.halfW + 0.52, 5.45, -19.5], rotY: Math.PI / 2 },
-  { pos: [-MOSQUE.halfW + 0.52, 5.45, 15.8], rotY: Math.PI / 2 },
+  { pos: [-MOSQUE.halfW + 0.52, 6.2, 16.4], rotY: Math.PI / 2 },
   { pos: [MOSQUE.halfW - 0.52, 5.45, -19.5], rotY: -Math.PI / 2 },
-  { pos: [MOSQUE.halfW - 0.52, 5.45, 15.8], rotY: -Math.PI / 2 },
+  { pos: [MOSQUE.halfW - 0.52, 6.2, 16.4], rotY: -Math.PI / 2 },
   { pos: [-19.5, 5.45, MOSQUE.facadeZ - 0.58], rotY: Math.PI },
   { pos: [19.5, 5.45, MOSQUE.facadeZ - 0.58], rotY: Math.PI },
 ];

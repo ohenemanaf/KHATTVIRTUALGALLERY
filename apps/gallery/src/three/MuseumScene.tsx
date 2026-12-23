@@ -41,6 +41,8 @@ interface MuseumSceneProps {
   onQuranReopenReader: () => void;
   onQuranFlipFrom3D: (direction: 'next' | 'prev') => void;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
+  onEnterRotunda?: (side: 'east' | 'west') => void;
+  onEnterGatePortal?: (portalCenterX: number) => void;
   initialSpawnOverride?: { position: [number, number, number]; yaw: number } | null;
   suspendKeyboard?: boolean;
 }
@@ -96,6 +98,8 @@ export function MuseumScene({
   onQuranReopenReader,
   onQuranFlipFrom3D,
   onOpenAsmaModal,
+  onEnterRotunda,
+  onEnterGatePortal,
   initialSpawnOverride = null,
   suspendKeyboard = false,
 }: MuseumSceneProps) {
@@ -210,6 +214,8 @@ export function MuseumScene({
           onClickQuranShelf={onClickQuranShelf}
           onOpenAsmaModal={onOpenAsmaModal}
           onHoverHint={onHoverHint}
+          onEnterRotunda={onEnterRotunda}
+          onEnterGatePortal={onEnterGatePortal}
         />
 
         <QuranRehalExperience
@@ -253,6 +259,7 @@ export function MuseumScene({
           onWalkProgress={onWalkProgress}
           onJourneyProgress={onJourneyProgress}
           onZoneChange={onZoneChange}
+          onEnterRotunda={onEnterRotunda}
           suspendKeyboard={suspendKeyboard}
         />
       </Suspense>

@@ -95,6 +95,8 @@ export function App() {
   });
   const [rotundaStatus, setRotundaStatus] = useState<RotundaStatus | null>(null);
   const [rotundaJumpS, setRotundaJumpS] = useState<{ s: number; seq: number } | null>(null);
+  const [rotundaInitialEdge, setRotundaInitialEdge] = useState<'east' | 'west'>('east');
+  const [mosqueReturnSpawn, setMosqueReturnSpawn] = useState<{ position: [number, number, number]; yaw: number } | null>(null);
 
   // Interactive 3D Quran Shelf -> Rehal Stand -> RTL Page-Flipping Mushaf state
   const [quranPhase, setQuranPhase] = useState<QuranBookPhase>('idle');
@@ -410,8 +412,47 @@ export function App() {
     if (viewParam === 'mihrab-inside') {
       return { position: [0, 1.75, -27.2], yaw: 0 };
     }
+    if (viewParam === 'gate-open') {
+      return { position: [0, 1.75, 22.5], yaw: 0 };
+    }
+    if (viewParam === 'rotunda-portal') {
+      return { position: [18.5, 1.75, 14.2], yaw: -Math.PI / 2 };
+    }
     return null;
   });
+
+  const handleEnterRotunda = useCallback((side: 'east' | 'west') => {
+    setHoverHint(null);
+    setIsGuidedTour(false);
+    setShowFloorplan(false);
+    setRotundaInitialEdge(side);
+    setBuildingMode('rotunda');
+  }, []);
+
+  const handleReenterMosque = useCallback((exitSide: 'east' | 'west') => {
+    setHoverHint(null);
+    setIsGuidedTour(false);
+    setActiveHall('typography');
+    if (exitSide === 'west') {
+      setMosqueReturnSpawn({ position: [-22.0, 1.75, 14.2], yaw: -Math.PI / 2 });
+    } else {
+      setMosqueReturnSpawn({ position: [22.0, 1.75, 14.2], yaw: Math.PI / 2 });
+    }
+    setBuildingMode('mosque');
+  }, []);
+
+  const handleEnterGatePortal = useCallback((portalCenterX: number) => {
+    setIsGuidedTour(false);
+    setActiveHall('typography');
+    setWalkIndicator({ x: portalCenterX, z: 11 });
+    setWalkGoal((prev) => ({
+      waypoints: [
+        { x: portalCenterX, z: MOSQUE.facadeZ + 2.4 },
+        { x: portalCenterX, z: 11, yaw: 0 },
+      ],
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }, []);
 
   // Support deep-linking straight to the interior South Facade 99 Names wall
   useEffect(() => {
@@ -531,6 +572,8 @@ export function App() {
             timeOfDay={timeOfDay}
             mobileInput={mobileInput}
             jumpToS={rotundaJumpS}
+            initialEdge={rotundaInitialEdge}
+            onReenterMosque={handleReenterMosque}
             onSelectArtwork={(art) => handleSelectArtwork(art)}
             onHoverHint={setHoverHint}
             onStatusChange={setRotundaStatus}
@@ -568,7 +611,9 @@ export function App() {
             setHoverHint(null);
             setAsmaModalTab(tab);
           }}
-          initialSpawnOverride={initialSpawnOverride}
+          onEnterRotunda={handleEnterRotunda}
+          onEnterGatePortal={handleEnterGatePortal}
+          initialSpawnOverride={mosqueReturnSpawn ?? initialSpawnOverride}
           suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
         />
       )}
@@ -623,6 +668,7 @@ export function App() {
             onFloorSelect={handleFloorClick}
             onSelectArtwork={(art) => handleSelectArtwork(art)}
             onVisitWudu={handleVisitWudu}
+            onOpenRotunda={() => handleEnterRotunda('east')}
             onClose={() => setShowFloorplan(false)}
           />
         )}

@@ -114,3 +114,29 @@ export function findArtworkInLine(
 
   return best;
 }
+
+/**
+ * Smooth proximity trigger for the monumental double-leaf Mosque entrance gates:
+ * returns `1` (open) when the visitor approaches within `openRadius` metres of a portal,
+ * else `0` (closed).
+ */
+export function computeGateTargetOpen(
+  cameraPos: { x: number; z: number },
+  portalCenterX: number,
+  facadeZ: number,
+  openRadius = 9.5,
+): number {
+  const dist = Math.hypot(cameraPos.x - portalCenterX, cameraPos.z - facadeZ);
+  return dist <= openRadius ? 1 : 0;
+}
+
+/**
+ * Detects when a visitor scrolls or walks into either physical Mosque <-> Circular
+ * Rotunda connection portal (`z = 14.2`, East wall `x >= 24.1` or West wall `x <= -24.1`).
+ */
+export function checkRotundaPortalTrigger(pos: { x: number; z: number }): 'east' | 'west' | null {
+  if (Math.abs(pos.z - 14.2) > 1.8) return null;
+  if (pos.x >= 24.1) return 'east';
+  if (pos.x <= -24.1) return 'west';
+  return null;
+}
