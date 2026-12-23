@@ -106,6 +106,8 @@ export function PlayerController({
   const tourIndex = useRef(0);
   const scrollForwardVel = useRef(0);
   const scrollYawVel = useRef(0);
+  const manualVelX = useRef(0);
+  const manualVelZ = useRef(0);
   const targetBaseFov = useRef(BASE_FOV);
   const smoothedSpeed = useRef(0);
   const bobPhase = useRef(0);
@@ -169,24 +171,117 @@ export function PlayerController({
     };
 
     const dom = gl.domElement;
+    dom.style.touchAction = 'none';
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
       isDragging.current = true;
       pendingLookAt.current = null;
       pendingYaw.current = null;
       lastPointer.current = { x: e.clientX, y: e.clientY };
     };
     const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging.current) return;
+      if (e.pointerType !== 'mouse' || !isDragging.current) return;
       const dx = e.clientX - lastPointer.current.x;
       const dy = e.clientY - lastPointer.current.y;
       lastPointer.current = { x: e.clientX, y: e.clientY };
       yaw.current -= dx * 0.0035;
       pitch.current = Math.max(-0.85, Math.min(0.85, pitch.current - dy * 0.0035));
     };
-    const onPointerUp = () => {
-      isDragging.current = false;
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') isDragging.current = false;
     };
+
+    // Native mobile touch gestures:
+    // - 1-finger drag (> 8px threshold so taps still click artworks/floor): smooth 360° look
+    // - 2-finger vertical swipe: silky momentum scroll walkthrough (matches PC mouse wheel)
+    // - 2-finger pinch: smooth FOV zoom
+    let touchMode: 'none' | 'look' | 'scroll' = 'none';
+    let tStartX = 0;
+    let tStartY = 0;
+    let tLastX = 0;
+    let tLastY = 0;
+    let tLastMidY = 0;
+    let tLastPinchDist = 0;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        touchMode = 'none';
+        tStartX = e.touches[0].clientX;
+        tStartY = e.touches[0].clientY;
+        tLastX = tStartX;
+        tLastY = tStartY;
+      } else if (e.touches.length >= 2) {
+        touchMode = 'scroll';
+        isDragging.current = false;
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        tLastMidY = (t0.clientY + t1.clientY) / 2;
+        tLastPinchDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current || pendingYaw.current !== null) {
+          walkQueue.current = [];
+          pendingLookAt.current = null;
+          pendingYaw.current = null;
+          onWalkProgress?.(null);
+          onUserInterruptWalk();
+        }
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        const cx = e.touches[0].clientX;
+        const cy = e.touches[0].clientY;
+        if (touchMode === 'none' && Math.hypot(cx - tStartX, cy - tStartY) > 8) {
+          touchMode = 'look';
+          isDragging.current = true;
+          pendingLookAt.current = null;
+          pendingYaw.current = null;
+        }
+        if (touchMode === 'look') {
+          e.preventDefault();
+          const dx = cx - tLastX;
+          const dy = cy - tLastY;
+          yaw.current -= dx * 0.0046;
+          pitch.current = Math.max(-0.85, Math.min(0.85, pitch.current - dy * 0.0046));
+        }
+        tLastX = cx;
+        tLastY = cy;
+      } else if (e.touches.length >= 2) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const midY = (t0.clientY + t1.clientY) / 2;
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const dMidY = tLastMidY - midY;
+        const dDist = dist - tLastPinchDist;
+        tLastMidY = midY;
+        tLastPinchDist = dist;
+
+        // 2-finger swipe forward/backward with full momentum
+        scrollForwardVel.current = Math.max(
+          -MAX_SCROLL_SPEED,
+          Math.min(MAX_SCROLL_SPEED, scrollForwardVel.current + dMidY * 0.12),
+        );
+        // Subtle 2-finger pinch zoom
+        if (Math.abs(dDist) > 1.2) {
+          targetBaseFov.current = clampZoomFov(targetBaseFov.current - dDist * 0.08);
+        }
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length === 0) {
+        touchMode = 'none';
+        isDragging.current = false;
+      } else if (e.touches.length === 1) {
+        touchMode = 'none';
+        tStartX = e.touches[0].clientX;
+        tStartY = e.touches[0].clientY;
+        tLastX = tStartX;
+        tLastY = tStartY;
+      }
+    };
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const dy = normalizeWheelDelta(e.deltaY, e.deltaMode);
@@ -219,6 +314,10 @@ export function PlayerController({
     window.addEventListener('keyup', onKeyUp);
     dom.addEventListener('pointerdown', onPointerDown);
     dom.addEventListener('wheel', onWheel, { passive: false });
+    dom.addEventListener('touchstart', onTouchStart, { passive: true });
+    dom.addEventListener('touchmove', onTouchMove, { passive: false });
+    dom.addEventListener('touchend', onTouchEnd);
+    dom.addEventListener('touchcancel', onTouchEnd);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
 
@@ -227,6 +326,10 @@ export function PlayerController({
       window.removeEventListener('keyup', onKeyUp);
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('wheel', onWheel);
+      dom.removeEventListener('touchstart', onTouchStart);
+      dom.removeEventListener('touchmove', onTouchMove);
+      dom.removeEventListener('touchend', onTouchEnd);
+      dom.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
@@ -251,6 +354,20 @@ export function PlayerController({
       scrollYawVel.current = 0;
     }
 
+    // Optional Q / E keys for smooth 360° human head turning
+    if (!suspendKeyboard) {
+      if (keys.current['KeyQ']) {
+        pendingLookAt.current = null;
+        pendingYaw.current = null;
+        yaw.current += 1.65 * dt;
+      }
+      if (keys.current['KeyE']) {
+        pendingLookAt.current = null;
+        pendingYaw.current = null;
+        yaw.current -= 1.65 * dt;
+      }
+    }
+
     let forward = 0;
     let strafe = 0;
     if (keys.current['KeyW'] || keys.current['ArrowUp']) forward += 1;
@@ -260,51 +377,59 @@ export function PlayerController({
     forward += mobileInput.forward;
     strafe += mobileInput.strafe;
 
-    // Rotunda path mode: inside the curving gallery (or right at its doorway), forward motion
-    // glides along the carpet centreline instead of straight ahead into walls or ropes.
+    // Rotunda path mode: ONLY steers along the carpet when scrolling forward/backward with no manual drag or strafe,
+    // preserving full 360° turning and camera-relative left/right movement anywhere inside the gallery!
     const px = camera.position.x;
     const pz = camera.position.z;
     const insideRotunda = px >= MOSQUE.halfW;
     const nearDoorway = px > MOSQUE.halfW - 2.5 && isInRotundaDoorwayZ(pz, 0);
     let pathSign = 0;
-    if (insideRotunda || nearDoorway) {
+    if ((insideRotunda || nearDoorway) && !isDragging.current && strafe === 0 && forward === 0) {
       const { s } = projectToRotundaPath(px, pz);
       const t = rotundaPathPoint(s, 0).tangentYaw;
       const dot = Math.sin(yaw.current) * Math.sin(t) + Math.cos(yaw.current) * Math.cos(t);
       if (insideRotunda || Math.abs(dot) > 0.5) pathSign = dot >= 0 ? 1 : -1;
     }
     const pathSpeed =
-      strafe === 0 && forward !== 0
-        ? forward * MANUAL_SPEED
-        : forward === 0 && strafe === 0 && Math.abs(scrollForwardVel.current) > 0.02
-          ? scrollForwardVel.current
-          : 0;
+      strafe === 0 && forward === 0 && Math.abs(scrollForwardVel.current) > 0.02
+        ? scrollForwardVel.current
+        : 0;
 
     if (pathSign !== 0 && pathSpeed !== 0 && walkQueue.current.length === 0 && !isGuidedTour) {
       wasMovingManually.current = true;
+      manualVelX.current = 0;
+      manualVelZ.current = 0;
       const step = advanceAlongRotunda(px, pz, pathSign * pathSpeed * dt, dt);
       camera.position.x = step.x;
       camera.position.z = step.z;
       if (!isDragging.current) {
         const faceYaw = pathSign > 0 ? step.tangentYaw : step.tangentYaw + Math.PI;
-        yaw.current = lerpAngle(yaw.current, faceYaw, Math.min(1, dt * 5));
+        yaw.current = lerpAngle(yaw.current, faceYaw, Math.min(1, dt * 4.5));
         pitch.current += (0 - pitch.current) * Math.min(1, dt * 2);
       }
-      if (forward === 0) {
-        scrollForwardVel.current = dampValue(scrollForwardVel.current, 0, 5.2, dt);
-      } else {
-        scrollForwardVel.current = 0;
-      }
-    } else if (forward !== 0 || strafe !== 0) {
+      scrollForwardVel.current = dampValue(scrollForwardVel.current, 0, 5.2, dt);
+    } else if (
+      forward !== 0 ||
+      strafe !== 0 ||
+      Math.abs(manualVelX.current) > 0.04 ||
+      Math.abs(manualVelZ.current) > 0.04
+    ) {
       scrollForwardVel.current = 0;
-      wasMovingManually.current = true;
-      const dir = new THREE.Vector3(strafe, 0, -forward).normalize();
-      dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
+      if (forward !== 0 || strafe !== 0) {
+        wasMovingManually.current = true;
+        const dir = new THREE.Vector3(strafe, 0, -forward).normalize();
+        dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
+        manualVelX.current = dampValue(manualVelX.current, dir.x * MANUAL_SPEED, 10, dt);
+        manualVelZ.current = dampValue(manualVelZ.current, dir.z * MANUAL_SPEED, 10, dt);
+      } else {
+        manualVelX.current = dampValue(manualVelX.current, 0, 10, dt);
+        manualVelZ.current = dampValue(manualVelZ.current, 0, 10, dt);
+      }
       const resolved = resolveMovement(
         { x: camera.position.x, z: camera.position.z },
         {
-          x: camera.position.x + dir.x * MANUAL_SPEED * dt,
-          z: camera.position.z + dir.z * MANUAL_SPEED * dt,
+          x: camera.position.x + manualVelX.current * dt,
+          z: camera.position.z + manualVelZ.current * dt,
         },
         barriers,
       );
@@ -312,6 +437,8 @@ export function PlayerController({
       camera.position.z = resolved.z;
     } else if (Math.abs(scrollForwardVel.current) > 0.02) {
       wasMovingManually.current = true;
+      manualVelX.current = 0;
+      manualVelZ.current = 0;
       const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
       const resolved = resolveMovement(
         { x: camera.position.x, z: camera.position.z },
@@ -326,6 +453,8 @@ export function PlayerController({
       scrollForwardVel.current = dampValue(scrollForwardVel.current, 0, 5.2, dt);
     } else {
       scrollForwardVel.current = 0;
+      manualVelX.current = 0;
+      manualVelZ.current = 0;
       // Silky Matterport-style camera glide with smooth ease-out deceleration
       const activeTarget = isGuidedTour
         ? GUIDED_TOUR_PATH[tourIndex.current]
@@ -369,10 +498,15 @@ export function PlayerController({
             { x: camera.position.x + nx * step, z: camera.position.z + nz * step },
             barriers,
           );
+          const moved = Math.hypot(resolved.x - camera.position.x, resolved.z - camera.position.z);
           camera.position.x = resolved.x;
           camera.position.z = resolved.z;
 
-          if (!isDragging.current) {
+          // Stop cleanly right at any wall/rope boundary instead of pushing or jittering
+          if (!isGuidedTour && step > 0.02 && moved < step * 0.25) {
+            walkQueue.current = [];
+            onWalkProgress?.(null);
+          } else if (!isDragging.current) {
             const tourMatch =
               isGuidedTour && artworkSlots.length > 0
                 ? findArtworkInLine({ x: camera.position.x, z: camera.position.z }, artworkSlots, 5.5)

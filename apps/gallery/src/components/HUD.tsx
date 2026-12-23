@@ -35,6 +35,7 @@ import type { HallId } from '../contracts/artwork';
 import { TIME_OF_DAY_LIST, type TimeOfDay } from '../three/lightingPresets';
 import type { MobileMoveInput } from '../three/PlayerController';
 import type { RotundaStatus } from '../three/CircularGalleryScene';
+import { WelcomeTourModal } from './WelcomeTourModal';
 
 interface HUDProps {
   activeHall: HallId;
@@ -119,6 +120,18 @@ export function HUD({
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [glideThumbY, setGlideThumbY] = useState(0);
+  const [showOnboardingTour, setShowOnboardingTour] = useState(() => {
+    try {
+      if (typeof window === 'undefined') return false;
+      const params = new URLSearchParams(window.location.search);
+      // Keep deep links & screenshot URLs clean; auto-open on bare first visits
+      if (params.has('hall') || params.has('view') || params.get('tour') === '0') return false;
+      return !window.localStorage.getItem('khatt_onboarding_v1');
+    } catch {
+      return false;
+    }
+  });
   const [showWelcome, setShowWelcome] = useState(() => {
     try {
       return typeof window !== 'undefined' && !window.sessionStorage.getItem('khatt_welcome_seen');
@@ -126,6 +139,15 @@ export function HUD({
       return false;
     }
   });
+
+  const dismissOnboardingTour = () => {
+    setShowOnboardingTour(false);
+    try {
+      window.localStorage.setItem('khatt_onboarding_v1', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [initialSidebarExpanded] = useState(() =>
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('sidebar') === 'open',
@@ -758,6 +780,7 @@ export function HUD({
               { icon: isGuidedTour ? Pause : Footprints, label: isGuidedTour ? 'Pause Walk' : 'Guided Walk', action: onToggleGuidedTour },
               { icon: Layers, label: 'Exhibition Directory', action: onOpenDirectory },
               ...(onToggleFloorplan ? [{ icon: MapIcon, label: 'Floorplan Map', action: onToggleFloorplan }] : []),
+              { icon: HelpCircle, label: 'Interactive Guide', action: () => setShowOnboardingTour(true) },
               { icon: HelpCircle, label: 'Controls & Help', action: () => setShowHelp(true) },
             ].map((item) => {
               const ItemIcon = item.icon;
@@ -849,6 +872,84 @@ export function HUD({
         <div />
       </div>
 
+      {/* Mobile One-Handed Touch Glide Rail (scroll forward/backward smoothly with your thumb) */}
+      <div
+        className="mobile-glide-rail"
+        aria-label="Touch glide scroll rail"
+        style={{
+          position: 'fixed',
+          bottom: '5rem',
+          right: '1rem',
+          zIndex: 20,
+          width: '44px',
+          height: '132px',
+          borderRadius: '9999px',
+          backgroundColor: 'var(--apple-glass)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          border: '1px solid var(--apple-border)',
+          boxShadow: 'var(--apple-pill-shadow)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          touchAction: 'none',
+          padding: '6px 0',
+        }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const rect = e.currentTarget.getBoundingClientRect();
+          const norm = Math.max(-1, Math.min(1, ((rect.top + rect.height / 2) - e.clientY) / (rect.height * 0.42)));
+          setGlideThumbY(-norm * 40);
+          setMove(norm * 1.15, 0);
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons === 0 && e.pointerType === 'mouse') return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const norm = Math.max(-1, Math.min(1, ((rect.top + rect.height / 2) - e.clientY) / (rect.height * 0.42)));
+          setGlideThumbY(-norm * 40);
+          setMove(norm * 1.15, 0);
+        }}
+        onPointerUp={() => {
+          setGlideThumbY(0);
+          setMove(0, 0);
+        }}
+        onPointerCancel={() => {
+          setGlideThumbY(0);
+          setMove(0, 0);
+        }}
+      >
+        <ArrowUp size={12} color="var(--apple-tertiary)" style={{ position: 'absolute', top: '8px', pointerEvents: 'none' }} />
+        <div
+          style={{
+            width: '30px',
+            height: '30px',
+            borderRadius: '9999px',
+            backgroundColor: '#0e4c4b',
+            color: '#f8e3a3',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: `translateY(${glideThumbY}px)`,
+            transition: glideThumbY === 0 ? 'transform 0.18s ease-out' : 'none',
+            pointerEvents: 'none',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+          }}
+        >
+          <Footprints size={13} />
+        </div>
+        <ArrowDown size={12} color="var(--apple-tertiary)" style={{ position: 'absolute', bottom: '8px', pointerEvents: 'none' }} />
+      </div>
+
+      {/* First-Visit Interactive Welcome & Onboarding Tour */}
+      {showOnboardingTour && !hideDock && (
+        <WelcomeTourModal
+          onClose={dismissOnboardingTour}
+          onStartGuidedTour={() => {
+            if (!isGuidedTour) onToggleGuidedTour();
+          }}
+        />
+      )}
+
       {/* Controls Sheet */}
       {showHelp && (
         <div
@@ -935,6 +1036,27 @@ export function HUD({
                 <strong style={{ color: 'var(--apple-ink)' }}>Inspect &amp; Download:</strong> Click any framed wall artwork.
               </li>
             </ul>
+            <button
+              type="button"
+              onClick={() => {
+                setShowHelp(false);
+                setShowOnboardingTour(true);
+              }}
+              style={{
+                marginTop: '1.15rem',
+                width: '100%',
+                border: 'none',
+                borderRadius: '9999px',
+                backgroundColor: '#0e4c4b',
+                color: '#f8e3a3',
+                padding: '0.62rem 1rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Replay Interactive Guide
+            </button>
           </div>
         </div>
       )}

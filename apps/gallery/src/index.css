@@ -95,7 +95,8 @@ input:focus-visible {
   border: 0;
 }
 
-.mobile-dpad {
+.mobile-dpad,
+.mobile-glide-rail {
   display: none;
 }
 
@@ -151,6 +152,10 @@ input:focus-visible {
 @media (max-width: 768px), (pointer: coarse) {
   .mobile-dpad {
     display: grid;
+  }
+
+  .mobile-glide-rail {
+    display: flex;
   }
 
   .desktop-scroll-rail {

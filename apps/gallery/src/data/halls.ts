@@ -63,14 +63,12 @@ export const INTERIOR_PILLARS: readonly [number, number][] = [
   [30.5, 6],
 ];
 
-/** Coordinates (x, z) of the 6 wide-spaced giant Al-Masjid an-Nabawi–style courtyard shading umbrellas. */
+/** Coordinates (x, z) of the 4 colossal full-coverage translucent Medina courtyard umbrellas. */
 export const UMBRELLA_POSITIONS: readonly [number, number][] = [
-  [-21, 32],
-  [21, 32],
-  [-21, 47],
-  [21, 47],
-  [-21, 62],
-  [21, 62],
+  [-18.75, 32.25],
+  [18.75, 32.25],
+  [-18.75, 56.75],
+  [18.75, 56.75],
 ];
 
 /** Coordinates (x, z) of outer courtyard (Riwaq) colonnade pillars (wide open bays). */
@@ -98,8 +96,8 @@ export const FLOOR_HOTSPOTS: readonly { id: string; x: number; z: number; rotY: 
   { id: 'courtyard-south', x: 0, z: 65, rotY: 0, label: 'Courtyard South' },
   { id: 'pool-west', x: -9.5, z: 47, rotY: 0, label: 'Fountain Pool West' },
   { id: 'pool-east', x: 9.5, z: 47, rotY: 0, label: 'Fountain Pool East' },
-  { id: 'umbrella-west', x: -18, z: 40, rotY: 0, label: 'West Umbrella Plaza' },
-  { id: 'umbrella-east', x: 18, z: 40, rotY: 0, label: 'East Umbrella Plaza' },
+  { id: 'umbrella-west', x: -18, z: 44, rotY: 0, label: 'West Umbrella Plaza' },
+  { id: 'umbrella-east', x: 18, z: 44, rotY: 0, label: 'East Umbrella Plaza' },
   { id: 'grand-arch', x: 0, z: 23.5, rotY: 0, label: 'Grand Entrance Archway' },
   { id: 'sanctuary', x: 0, z: 8, rotY: 0, label: 'Grand Pillar Sanctuary' },
   { id: 'mihrab', x: 0, z: -26, rotY: 0, label: 'Mihrab & Minbar' },
@@ -129,7 +127,7 @@ export const HALLS: Record<HallId, HallDefinition> = {
     id: 'entrance',
     name: 'Outer Courtyard (Sahn)',
     arabicName: 'الصحن الخارجي',
-    subtitle: 'Grand marble plaza, 6 Medina shading umbrellas & central fountain',
+    subtitle: 'Grand marble plaza, 4 full-span translucent Medina umbrellas & fountain',
     spawn: [0, 1.75, 65.5],
     spawnYaw: 0,
   },

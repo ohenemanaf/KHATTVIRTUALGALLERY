@@ -135,7 +135,7 @@ export function MuseumScene({
       <Canvas
         shadows
         style={{ width: '100%', height: '100%', display: 'block' }}
-        camera={{ fov: 64, near: 0.1, far: 360, position: spawnPosition }}
+        camera={{ fov: 64, near: 0.25, far: 360, position: spawnPosition }}
       dpr={[1, 1.75]}
       gl={{
         antialias: true,
@@ -225,6 +225,7 @@ export function MuseumScene({
       <Suspense fallback={null}>
         <GrandMosque
           preset={preset}
+          barriers={barriers}
           onFloorClick={onFloorClick}
           walkIndicator={walkIndicator}
           onClickQuranShelf={onClickQuranShelf}

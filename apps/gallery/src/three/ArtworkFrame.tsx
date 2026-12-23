@@ -41,15 +41,15 @@ function getOrCreateNicheGeos(
   const bundle: NicheGeoBundle = {
     nicheBackGeo: new THREE.ShapeGeometry(nicheShape, 20),
     nicheMouldingGeo: new THREE.ExtrudeGeometry(nicheMoulding, {
-      depth: 0.05,
+      depth: 0.045,
       bevelEnabled: true,
-      bevelThickness: 0.012,
-      bevelSize: 0.012,
+      bevelThickness: 0.01,
+      bevelSize: 0.01,
       bevelSegments: 2,
       curveSegments: 20,
     }),
     outerTurquoiseGeo: new THREE.ExtrudeGeometry(outerTurquoiseArch, {
-      depth: 0.036,
+      depth: 0.03,
       bevelEnabled: false,
       curveSegments: 20,
     }),
@@ -59,11 +59,31 @@ function getOrCreateNicheGeos(
 }
 
 // Shared static museum frame & niche materials (zero duplicate material allocations)
-const NICHE_BACK_MAT = new THREE.MeshStandardMaterial({ color: '#f5f1ea', roughness: 0.94, side: THREE.DoubleSide });
+const NICHE_BACK_MAT = new THREE.MeshStandardMaterial({
+  color: '#f5f1ea',
+  roughness: 0.94,
+  side: THREE.DoubleSide,
+  polygonOffset: true,
+  polygonOffsetFactor: 1,
+  polygonOffsetUnits: 1,
+});
 const OUTER_TURQUOISE_MAT = new THREE.MeshStandardMaterial({ color: '#cde4e7', roughness: 0.82 });
 const NICHE_MOULDING_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.86 });
-const GOLD_CREST_MAT = new THREE.MeshStandardMaterial({ color: '#c9964c', metalness: 0.58, roughness: 0.34 });
-const IVORY_CREST_MAT = new THREE.MeshStandardMaterial({ color: '#f6f1e6', roughness: 0.78 });
+const GOLD_CREST_MAT = new THREE.MeshStandardMaterial({
+  color: '#c9964c',
+  metalness: 0.58,
+  roughness: 0.34,
+  polygonOffset: true,
+  polygonOffsetFactor: 1,
+  polygonOffsetUnits: 1,
+});
+const IVORY_CREST_MAT = new THREE.MeshStandardMaterial({
+  color: '#f6f1e6',
+  roughness: 0.78,
+  polygonOffset: true,
+  polygonOffsetFactor: 1,
+  polygonOffsetUnits: 1,
+});
 const PLAQUE_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 });
 
 const CREST_OUTER_GEO = new THREE.CircleGeometry(0.31, 20);
@@ -241,15 +261,15 @@ export function ArtworkFrame({
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {/* Arched warm-ivory niche flush above skirting + clean Z-separated borders */}
-      <group position={[0, -position[1] + nicheBaseY, -0.095]}>
-        <mesh geometry={nicheBackGeo} material={NICHE_BACK_MAT} position={[0, 0, 0.004]} />
-        <mesh geometry={outerTurquoiseGeo} material={OUTER_TURQUOISE_MAT} position={[0, 0, 0.014]} />
-        <mesh geometry={nicheMouldingGeo} material={NICHE_MOULDING_MAT} position={[0, 0, 0.028]} />
+      <group position={[0, -position[1] + nicheBaseY, -0.105]}>
+        <mesh geometry={nicheBackGeo} material={NICHE_BACK_MAT} position={[0, 0, 0]} />
+        <mesh geometry={outerTurquoiseGeo} material={OUTER_TURQUOISE_MAT} position={[0, 0, 0.012]} />
+        <mesh geometry={nicheMouldingGeo} material={NICHE_MOULDING_MAT} position={[0, 0, 0.046]} />
         {/* Decorative Antique-Gold & Ivory Arch-Crown Crest Medallion */}
-        <group position={[0, nicheSpring + 0.28, 0.068]}>
+        <group position={[0, nicheSpring + 0.28, 0.098]}>
           <mesh geometry={CREST_OUTER_GEO} material={GOLD_CREST_MAT} />
-          <mesh geometry={CREST_INNER_GEO} material={IVORY_CREST_MAT} position={[0, 0, 0.01]} />
-          <mesh geometry={CREST_RING_GEO} material={GOLD_CREST_MAT} position={[0, 0, 0.018]} />
+          <mesh geometry={CREST_INNER_GEO} material={IVORY_CREST_MAT} position={[0, 0, 0.02]} />
+          <mesh geometry={CREST_RING_GEO} material={GOLD_CREST_MAT} position={[0, 0, 0.04]} />
         </group>
       </group>
 
@@ -259,14 +279,14 @@ export function ArtworkFrame({
       </mesh>
 
       {/* Self-lit artwork canvas plane (zero per-frame dynamic point lights) */}
-      <mesh position={[0, 0, 0.045]} material={artMat} {...pointerProps}>
+      <mesh position={[0, 0, 0.056]} material={artMat} {...pointerProps}>
         <planeGeometry args={[frameWidth, frameHeight]} />
       </mesh>
 
       {/* Museum placard below frame */}
-      <mesh geometry={PLAQUE_GEO} material={PLAQUE_MAT} position={[0, -frameHeight / 2 - 0.42, 0.03]} />
+      <mesh geometry={PLAQUE_GEO} material={PLAQUE_MAT} position={[0, -frameHeight / 2 - 0.42, 0.036]} />
       <Label
-        position={[0, -frameHeight / 2 - 0.4, 0.05]}
+        position={[0, -frameHeight / 2 - 0.4, 0.068]}
         fontSize={0.1}
         letterSpacing={0.06}
         color="#55554f"

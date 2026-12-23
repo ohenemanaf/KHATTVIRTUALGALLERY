@@ -63,13 +63,11 @@ const HIGH_SPLIT_ACS: readonly Placement[] = [
 
 const CEILING_FANS: readonly [number, number][] = [
   [-23, -26],
-  [-23, -10],
   [-23, 6],
   [-35, -26],
   [-35, -10],
   [-35, 6],
   [23, -26],
-  [23, -10],
   [23, 6],
   [35, -26],
   [35, -10],

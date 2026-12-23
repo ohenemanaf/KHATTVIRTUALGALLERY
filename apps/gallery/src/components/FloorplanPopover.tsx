@@ -284,20 +284,22 @@ export function FloorplanPopover({
           </text>
         </g>
 
-        {/* 6 Medina-Style Courtyard Shading Umbrellas */}
+        {/* 4 Full-Span Translucent Medina Shading Canopies */}
         {UMBRELLA_POSITIONS.map(([ux, uz], idx) => (
-          <rect
-            key={`umb-${idx}`}
-            x={toSvgX(ux) - 7.5}
-            y={toSvgY(uz) - 7.5}
-            width={15}
-            height={15}
-            rx={1.8}
-            fill="#fdfaf2"
-            stroke="#c9a148"
-            strokeWidth={0.9}
-            opacity={0.92}
-          />
+          <g key={`umb-${idx}`}>
+            <rect
+              x={toSvgX(ux - 18.75)}
+              y={toSvgY(uz - 12.25)}
+              width={toSvgX(ux + 18.75) - toSvgX(ux - 18.75)}
+              height={toSvgY(uz + 12.25) - toSvgY(uz - 12.25)}
+              rx={2}
+              fill="rgba(253, 250, 242, 0.55)"
+              stroke="#c9a148"
+              strokeWidth={0.8}
+              strokeDasharray="2 2"
+            />
+            <circle cx={toSvgX(ux)} cy={toSvgY(uz)} r={2.2} fill="#5fa3aa" stroke="#c9a148" strokeWidth={0.7} />
+          </g>
         ))}
 
         {/* Courtyard Reflecting Pool */}
