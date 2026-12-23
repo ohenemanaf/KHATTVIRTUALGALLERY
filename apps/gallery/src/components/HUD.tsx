@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import {
+  BookOpen,
   Compass,
   Footprints,
   HelpCircle,
@@ -20,6 +21,11 @@ import {
   ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
+import {
+  LiquidGlassExpandableSidebar,
+  type GlassNavGroup,
+  type GlassNavItem,
+} from '@/components/ui/liquid-glass-expandable-sidebar';
 import { HALLS, HALL_LIST } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import { TIME_OF_DAY_LIST, type TimeOfDay } from '../three/lightingPresets';
@@ -39,14 +45,10 @@ interface HUDProps {
   showFloorplan?: boolean;
   onToggleFloorplan?: () => void;
   journeyProgress?: number;
+  onOpenQuran?: () => void;
+  isQuranOpen?: boolean;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
-
-const SCROLL_LANDMARKS: { hallId: HallId; label: string; pct: number }[] = [
-  { hallId: 'entrance', label: 'Courtyard', pct: 3 },
-  { hallId: 'typography', label: 'Sanctuary', pct: 46 },
-  { hallId: 'royal-gold', label: 'Qibla', pct: 83 },
-];
 
 const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
   dawn: Sunrise,
@@ -79,10 +81,107 @@ export function HUD({
   showFloorplan = false,
   onToggleFloorplan,
   journeyProgress = 0,
+  onOpenQuran,
+  isQuranOpen = false,
   onMobileInputChange,
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
+  const [initialSidebarExpanded] = useState(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('sidebar') === 'open',
+  );
   const hall = HALLS[activeHall];
+
+  const sidebarGroups: GlassNavGroup[] = useMemo(
+    () => [
+      {
+        label: 'Grand Mosque',
+        items: [
+          {
+            id: 'entrance',
+            label: 'Outer Courtyard',
+            href: '#entrance',
+            icon: <Home />,
+          },
+          {
+            id: 'typography',
+            label: 'Grand Sanctuary',
+            href: '#typography',
+            icon: <Compass />,
+            children: [
+              { id: 'royal-gold', label: 'Qibla Sanctuary', href: '#royal-gold', icon: <Compass /> },
+              { id: 'turquoise', label: 'West Colonnade', href: '#turquoise', icon: <Compass /> },
+              { id: 'ivory-minimalist', label: 'East Colonnade', href: '#ivory-minimalist', icon: <Compass /> },
+              { id: 'night-exhibition', label: 'North Qibla Alcoves', href: '#night-exhibition', icon: <Compass /> },
+            ],
+          },
+          {
+            id: 'quran',
+            label: 'Noble Quran',
+            href: '#quran',
+            icon: <BookOpen />,
+            badge: 'Al-Fatiha – An-Nas',
+          },
+        ],
+      },
+      {
+        label: 'Studio & Tools',
+        items: [
+          { id: 'studio', label: 'Create Artwork', href: '#studio', icon: <Sparkles /> },
+          {
+            id: 'tour',
+            label: isGuidedTour ? 'Pause Walk' : 'Guided Walk',
+            href: '#tour',
+            icon: isGuidedTour ? <Pause /> : <Footprints />,
+            badge: isGuidedTour ? 'Active tour' : undefined,
+          },
+          { id: 'directory', label: 'Exhibition Directory', href: '#directory', icon: <Layers /> },
+          { id: 'map', label: 'Floorplan Map', href: '#map', icon: <MapIcon /> },
+          { id: 'controls', label: 'Controls & Help', href: '#controls', icon: <HelpCircle /> },
+        ],
+      },
+    ],
+    [isGuidedTour],
+  );
+
+  const sidebarActiveId = isQuranOpen
+    ? 'quran'
+    : showFloorplan
+      ? 'map'
+      : isGuidedTour
+        ? 'tour'
+        : activeHall;
+
+  const handleSidebarNavigate = (item: GlassNavItem, event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if (item.id === 'quran') {
+      onOpenQuran?.();
+      return;
+    }
+    if (item.id === 'studio') {
+      onOpenStudio();
+      return;
+    }
+    if (item.id === 'tour') {
+      onToggleGuidedTour();
+      return;
+    }
+    if (item.id === 'directory') {
+      onOpenDirectory();
+      return;
+    }
+    if (item.id === 'map') {
+      onToggleFloorplan?.();
+      return;
+    }
+    if (item.id === 'controls') {
+      setShowHelp((v) => !v);
+      return;
+    }
+    if (item.id in HALLS) {
+      onSelectHall(item.id as HallId);
+    }
+  };
 
   const setMove = (forward: number, strafe: number) => {
     onMobileInputChange({ forward, strafe, lookDeltaX: 0, lookDeltaY: 0 });
@@ -307,85 +406,34 @@ export function HUD({
         </div>
       </header>
 
-      {/* Slim Apple Frosted Vertical Scroll-Depth Rail (Desktop) */}
-      <aside
+      {/* Liquid Glass Expandable Sidebar (Desktop) */}
+      <div
         className="desktop-scroll-rail"
-        aria-label="Mosque walkthrough depth"
         style={{
-          ...glassPillStyle,
           position: 'fixed',
           left: '1rem',
           top: '50%',
           transform: 'translateY(-50%)',
-          zIndex: 18,
-          width: '34px',
-          padding: '12px 0',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '8px',
+          zIndex: 24,
+          pointerEvents: 'auto',
+          marginTop: '18px',
         }}
       >
-        <div
-          style={{
-            position: 'relative',
-            width: '3px',
-            height: '144px',
-            borderRadius: '9999px',
-            backgroundColor: 'rgba(29, 29, 31, 0.12)',
-          }}
-        >
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: `${Math.max(0, Math.min(100, journeyProgress))}%`,
-              borderRadius: '9999px',
-              backgroundColor: '#1d1d1f',
-              transition: 'height 0.18s ease-out',
-            }}
-          />
-          {SCROLL_LANDMARKS.map((mark) => {
-            const reached = journeyProgress >= mark.pct - 4;
-            return (
-              <button
-                key={mark.hallId}
-                type="button"
-                onClick={() => onSelectHall(mark.hallId)}
-                aria-label={`Walk to ${mark.label}`}
-                title={mark.label}
-                style={{
-                  position: 'absolute',
-                  top: `${mark.pct}%`,
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: reached ? '11px' : '9px',
-                  height: reached ? '11px' : '9px',
-                  padding: 0,
-                  borderRadius: '9999px',
-                  border: reached ? '2px solid rgba(255, 255, 255, 0.92)' : '1.5px solid rgba(29, 29, 31, 0.28)',
-                  backgroundColor: reached ? '#1d1d1f' : 'rgba(255, 255, 255, 0.9)',
-                  boxShadow: reached ? '0 0 0 3px rgba(29, 29, 31, 0.14)' : 'none',
-                }}
-              />
-            );
-          })}
-        </div>
-        <span
-          style={{
-            fontSize: '0.58rem',
-            fontWeight: 600,
-            color: 'var(--apple-secondary)',
-            fontVariantNumeric: 'tabular-nums',
-            letterSpacing: '-0.02em',
-            lineHeight: 1,
-          }}
-        >
-          {Math.max(0, Math.min(100, journeyProgress))}%
-        </span>
-      </aside>
+        <LiquidGlassExpandableSidebar
+          groups={sidebarGroups}
+          activeId={sidebarActiveId}
+          brand="Khatt Gallery"
+          brandDetail={`${Math.max(0, Math.min(100, journeyProgress))}% · ${hall.arabicName}`}
+          brandIcon={<Sparkles size={17} />}
+          theme={timeOfDay === 'night' ? 'dark' : 'light'}
+          accent={timeOfDay === 'night' ? '#d4af37' : '#0e4c4b'}
+          glass={{ blur: 18, opacity: 0.22, saturation: 1.65, edge: 0.9, distortion: 0 }}
+          selectionLight={0.9}
+          defaultExpanded={initialSidebarExpanded}
+          onNavigate={handleSidebarNavigate}
+          style={{ '--gn-sidebar-inset': '225px' } as React.CSSProperties}
+        />
+      </div>
 
       {/* Bottom Floating Apple-Style Segmented Dock */}
       <nav

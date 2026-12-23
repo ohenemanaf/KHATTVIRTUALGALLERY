@@ -430,6 +430,8 @@ export function App() {
         showFloorplan={showFloorplan}
         onToggleFloorplan={() => setShowFloorplan((v) => !v)}
         journeyProgress={journeyProgress}
+        onOpenQuran={() => handleClickQuranShelf([0, 2.55, MOSQUE.northZ + 0.65])}
+        isQuranOpen={quranPhase !== 'idle'}
         onMobileInputChange={setMobileInput}
       />
 

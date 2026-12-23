@@ -1,8 +1,14 @@
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,
@@ -24,6 +30,12 @@ export default defineConfig({
           }
           if (normalized.includes('/node_modules/@react-three/')) {
             return 'vendor-r3f';
+          }
+          if (
+            normalized.includes('/node_modules/gsap/') ||
+            normalized.includes('/node_modules/@gsap/')
+          ) {
+            return 'vendor-gsap';
           }
           if (normalized.includes('/node_modules/lucide-react/')) {
             return 'vendor-icons';
