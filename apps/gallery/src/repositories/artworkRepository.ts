@@ -5,6 +5,38 @@ export interface ArtworkRepositoryConfig {
   apiBaseUrl?: string;
 }
 
+export type WeaveRhythm = 'alternating' | 'arabic-over' | 'english-over';
+
+export interface WeaveParams {
+  arabicText: string;
+  englishText: string;
+  weavingStyle: string;
+  designStyle: string;
+  weaveGap: number;
+  rhythm: WeaveRhythm;
+  palette: ArtworkV1['palette'];
+  hallId?: HallId;
+}
+
+export interface WeaveStats {
+  engine: string;
+  arabicGlyphCount: number;
+  englishGlyphCount: number;
+  intersectionCount: number;
+  rawIntersectionArea: number;
+  wovenIntersectionArea: number;
+  weaveGap: number;
+  rhythm: WeaveRhythm;
+}
+
+export interface WeaveResultPayload {
+  artwork: ArtworkV1;
+  stats: WeaveStats;
+}
+
+export const DEFAULT_API_BASE_URL: string =
+  (import.meta.env?.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000';
+
 /**
  * Validates that an unknown payload conforms to the Artwork v1 contract.
  */
@@ -27,16 +59,21 @@ export function isValidArtworkV1(data: unknown): data is ArtworkV1 {
 }
 
 /**
- * Repository abstracting artwork loading and persistence.
- * Supports both local structured fixtures and future FastAPI backend endpoints.
+ * Repository abstracting artwork loading, persistence, and live typography weaving.
+ * Supports both local structured fixtures and the FastAPI HarfBuzz + Shapely backend.
  */
 export class ArtworkRepository {
   private items: ArtworkV1[];
   private apiBaseUrl?: string;
+  private mergeWithLocal: boolean;
 
-  constructor(initialItems: ArtworkV1[] = ARTWORKS, config: ArtworkRepositoryConfig = {}) {
+  constructor(
+    initialItems: ArtworkV1[] = ARTWORKS,
+    config: ArtworkRepositoryConfig & { mergeWithLocal?: boolean } = {},
+  ) {
     this.items = [...initialItems];
     this.apiBaseUrl = config.apiBaseUrl;
+    this.mergeWithLocal = config.mergeWithLocal ?? false;
   }
 
   async listArtworks(): Promise<ArtworkV1[]> {
@@ -46,7 +83,12 @@ export class ArtworkRepository {
         if (res.ok) {
           const data: unknown = await res.json();
           if (Array.isArray(data)) {
-            return data.filter(isValidArtworkV1);
+            const remote = data.filter(isValidArtworkV1);
+            if (!this.mergeWithLocal) {
+              return remote;
+            }
+            const seen = new Set(this.items.map((a) => a.id));
+            return [...this.items, ...remote.filter((a) => !seen.has(a.id))];
           }
         }
       } catch {
@@ -66,6 +108,40 @@ export class ArtworkRepository {
     return all.find((a) => a.id === id);
   }
 
+  async weaveComposition(params: WeaveParams): Promise<WeaveResultPayload | null> {
+    if (!this.apiBaseUrl) return null;
+    try {
+      const res = await fetch(`${this.apiBaseUrl}/api/v1/weave`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          arabicText: params.arabicText,
+          englishText: params.englishText,
+          weavingStyle: params.weavingStyle,
+          designStyle: params.designStyle,
+          weaveGap: params.weaveGap,
+          rhythm: params.rhythm,
+          palette: params.palette,
+          hallId: params.hallId ?? 'entrance',
+        }),
+      });
+      if (!res.ok) return null;
+      const payload: unknown = await res.json();
+      if (
+        payload &&
+        typeof payload === 'object' &&
+        'artwork' in payload &&
+        'stats' in payload &&
+        isValidArtworkV1((payload as WeaveResultPayload).artwork)
+      ) {
+        return payload as WeaveResultPayload;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   async saveArtwork(artwork: ArtworkV1): Promise<ArtworkV1> {
     if (!isValidArtworkV1(artwork)) {
       throw new Error('Invalid Artwork v1 payload');
@@ -81,7 +157,9 @@ export class ArtworkRepository {
         if (res.ok) {
           const saved: unknown = await res.json();
           if (isValidArtworkV1(saved)) {
-            this.items.push(saved);
+            if (!this.items.some((i) => i.id === saved.id)) {
+              this.items.push(saved);
+            }
             return saved;
           }
         }
@@ -90,9 +168,14 @@ export class ArtworkRepository {
       }
     }
 
-    this.items.push(artwork);
+    if (!this.items.some((i) => i.id === artwork.id)) {
+      this.items.push(artwork);
+    }
     return artwork;
   }
 }
 
-export const artworkRepository = new ArtworkRepository();
+export const artworkRepository = new ArtworkRepository(ARTWORKS, {
+  apiBaseUrl: DEFAULT_API_BASE_URL,
+  mergeWithLocal: true,
+});

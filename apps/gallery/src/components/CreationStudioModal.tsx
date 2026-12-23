@@ -1,6 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, Frame, Sparkles, X } from 'lucide-react';
 import type { ArtworkV1, StudioInspiration } from '../contracts/artwork';
+import {
+  artworkRepository,
+  type WeaveResultPayload,
+  type WeaveRhythm,
+} from '../repositories/artworkRepository';
 
 interface CreationStudioModalProps {
   inspiration: StudioInspiration;
@@ -24,6 +29,12 @@ const WEAVE_STYLES = [
   'Astrolabe Arc Cross-Weave',
 ];
 
+const RHYTHM_OPTIONS: { id: WeaveRhythm; label: string }[] = [
+  { id: 'alternating', label: 'Alternating' },
+  { id: 'arabic-over', label: 'Arabic Over' },
+  { id: 'english-over', label: 'English Over' },
+];
+
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
@@ -33,7 +44,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function buildCompositionSvg(
+function buildFallbackSvg(
   english: string,
   arabic: string,
   weave: string,
@@ -93,17 +104,58 @@ export function CreationStudioModal({
     WEAVE_STYLES.includes(inspiration.weavingStyle) ? inspiration.weavingStyle : WEAVE_STYLES[0],
   );
   const [palette, setPalette] = useState<ArtworkV1['palette']>(inspiration.palette);
+  const [weaveGap, setWeaveGap] = useState(7);
+  const [rhythm, setRhythm] = useState<WeaveRhythm>('alternating');
+
+  const [engineResult, setEngineResult] = useState<WeaveResultPayload | null>(null);
+  const [engineStatus, setEngineStatus] = useState<'idle' | 'loading' | 'live' | 'offline'>('idle');
 
   const canSave = englishText.trim().length > 0 && arabicText.trim().length > 0;
 
-  const liveSvg = useMemo(
-    () => buildCompositionSvg(englishText, arabicText, weaveStyle, palette),
+  // Query live Python/HarfBuzz/Shapely typography engine with debounce
+  useEffect(() => {
+    const en = englishText.trim() || 'SALAM';
+    const ar = arabicText.trim() || 'سلام';
+
+    let cancelled = false;
+    setEngineStatus('loading');
+    const timer = window.setTimeout(async () => {
+      const res = await artworkRepository.weaveComposition({
+        arabicText: ar,
+        englishText: en,
+        weavingStyle: weaveStyle,
+        designStyle: inspiration.designStyle,
+        weaveGap,
+        rhythm,
+        palette,
+        hallId: 'entrance',
+      });
+      if (cancelled) return;
+      if (res) {
+        setEngineResult(res);
+        setEngineStatus('live');
+      } else {
+        setEngineResult(null);
+        setEngineStatus('offline');
+      }
+    }, 280);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [englishText, arabicText, weaveStyle, inspiration.designStyle, weaveGap, rhythm, palette]);
+
+  const fallbackSvg = useMemo(
+    () => buildFallbackSvg(englishText, arabicText, weaveStyle, palette),
     [englishText, arabicText, weaveStyle, palette],
   );
 
+  const displayedSvg = engineResult ? engineResult.artwork.svg : fallbackSvg;
+
   const handleDownloadSvg = () => {
     const slug = (englishText.trim() || 'khatt-artwork').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const blob = new Blob([liveSvg], { type: 'image/svg+xml;charset=utf-8' });
+    const blob = new Blob([displayedSvg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -128,11 +180,16 @@ export function CreationStudioModal({
         a.click();
       }
     };
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(liveSvg)}`;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(displayedSvg)}`;
   };
 
   const handleExhibit = () => {
     if (!canSave) return;
+    if (engineResult) {
+      onExhibitArtwork(engineResult.artwork);
+      return;
+    }
+
     const enClean = englishText.trim();
     const arClean = arabicText.trim();
     const slug = `${enClean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
@@ -151,7 +208,7 @@ export function CreationStudioModal({
       category: 'Personal Names',
       creator: { name: 'Visitor Studio', origin: 'Original Creation' },
       dimensions: { width: 1000, height: 1000, aspectRatio: 1 },
-      svg: liveSvg,
+      svg: fallbackSvg,
       palette,
       curatorialNote: `Personal Arabic–English interwoven artwork pairing "${enClean}" with "${arClean}".`,
       metadata: {
@@ -191,9 +248,9 @@ export function CreationStudioModal({
           border: '1px solid var(--apple-border)',
           boxShadow: 'var(--apple-shadow)',
           borderRadius: '24px',
-          maxWidth: '940px',
+          maxWidth: '960px',
           width: '100%',
-          maxHeight: '90vh',
+          maxHeight: '92vh',
           overflowY: 'auto',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
@@ -225,8 +282,8 @@ export function CreationStudioModal({
           <X size={17} />
         </button>
 
-        {/* Left: Live SVG Artwork Preview */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        {/* Left: Live Woven SVG Preview + Engine Status Pill */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div
             style={{
               backgroundColor: palette.background,
@@ -235,8 +292,45 @@ export function CreationStudioModal({
               boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
               aspectRatio: '1 / 1',
             }}
-            dangerouslySetInnerHTML={{ __html: liveSvg }}
+            dangerouslySetInnerHTML={{
+              __html: displayedSvg.replace('<svg ', '<svg style="width:100%;height:100%" '),
+            }}
           />
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+              backgroundColor: '#f5f5f7',
+              borderRadius: '9999px',
+              padding: '0.4rem 0.85rem',
+              fontSize: '0.74rem',
+              fontWeight: 500,
+              color: 'var(--apple-secondary)',
+            }}
+          >
+            <span
+              style={{
+                width: '7px',
+                height: '7px',
+                borderRadius: '9999px',
+                backgroundColor:
+                  engineStatus === 'live'
+                    ? '#16a34a'
+                    : engineStatus === 'loading'
+                      ? '#d97706'
+                      : '#9ca3af',
+              }}
+            />
+            {engineStatus === 'live' && engineResult
+              ? `HarfBuzz + Shapely · ${engineResult.stats.intersectionCount} Intersections Woven`
+              : engineStatus === 'loading'
+                ? 'Weaving vector geometry…'
+                : 'Local Preview (Start Engine on :8000 for True Interweaving)'}
+          </div>
+
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button onClick={handleDownloadPng} style={{ ...secondaryPillStyle, flex: 1, justifyContent: 'center' }}>
               <Download size={14} /> PNG
@@ -247,17 +341,17 @@ export function CreationStudioModal({
           </div>
         </div>
 
-        {/* Right: Controls */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {/* Right: Typography & Weaving Controls */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--apple-tertiary)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
               <Sparkles size={13} /> Creation Studio
             </div>
-            <h2 style={{ fontSize: '1.7rem', fontWeight: 600, letterSpacing: '-0.025em', marginTop: '0.2rem' }}>
-              Compose Your Artwork
+            <h2 style={{ fontSize: '1.65rem', fontWeight: 600, letterSpacing: '-0.025em', marginTop: '0.2rem' }}>
+              Interweave Your Artwork
             </h2>
-            <p style={{ color: 'var(--apple-secondary)', fontSize: '0.86rem', marginTop: '0.25rem' }}>
-              Enter your own English &amp; Arabic text, customize the geometry and palette, then hang it directly on the mosque wall.
+            <p style={{ color: 'var(--apple-secondary)', fontSize: '0.84rem', marginTop: '0.25rem' }}>
+              Enter your English &amp; Arabic text. HarfBuzz shapes both scripts and Shapely weaves their real stroke intersections.
             </p>
           </div>
 
@@ -286,8 +380,51 @@ export function CreationStudioModal({
             />
           </div>
 
+          {/* Real Computational Weaving Controls */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.75rem', alignItems: 'end' }}>
+            <div>
+              <label htmlFor="studio-gap" style={labelStyle}>
+                Weave Knockout Gap · {weaveGap.toFixed(1)} px
+              </label>
+              <input
+                id="studio-gap"
+                type="range"
+                min={3}
+                max={14}
+                step={0.5}
+                value={weaveGap}
+                onChange={(e) => setWeaveGap(parseFloat(e.target.value))}
+                style={{ width: '100%', accentColor: '#1d1d1f' }}
+              />
+            </div>
+            <div>
+              <div style={labelStyle}>Weave Rhythm</div>
+              <div style={{ display: 'flex', backgroundColor: '#f5f5f7', borderRadius: '9999px', padding: '0.18rem', gap: '0.12rem' }}>
+                {RHYTHM_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setRhythm(opt.id)}
+                    style={{
+                      backgroundColor: rhythm === opt.id ? '#1d1d1f' : 'transparent',
+                      color: rhythm === opt.id ? '#ffffff' : '#6e6e73',
+                      border: 'none',
+                      borderRadius: '9999px',
+                      padding: '0.28rem 0.58rem',
+                      fontSize: '0.7rem',
+                      fontWeight: 500,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div>
-            <div style={labelStyle}>Geometric Weaving Style</div>
+            <div style={labelStyle}>Geometric Frame Style</div>
             <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
               {WEAVE_STYLES.map((w) => (
                 <button
@@ -299,8 +436,8 @@ export function CreationStudioModal({
                     color: weaveStyle === w ? '#ffffff' : '#6e6e73',
                     border: 'none',
                     borderRadius: '9999px',
-                    padding: '0.36rem 0.72rem',
-                    fontSize: '0.75rem',
+                    padding: '0.34rem 0.7rem',
+                    fontSize: '0.73rem',
                     fontWeight: 500,
                   }}
                 >
@@ -312,7 +449,7 @@ export function CreationStudioModal({
 
           <div>
             <div style={labelStyle}>Colour Palette</div>
-            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
               {PALETTE_PRESETS.map((p) => {
                 const active = p.background === palette.background && p.arabicFill === palette.arabicFill;
                 return (
@@ -324,13 +461,13 @@ export function CreationStudioModal({
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '0.35rem',
-                      padding: '0.32rem 0.65rem',
+                      gap: '0.32rem',
+                      padding: '0.3rem 0.62rem',
                       borderRadius: '9999px',
                       backgroundColor: active ? '#1d1d1f' : '#f5f5f7',
                       color: active ? '#ffffff' : '#1d1d1f',
                       border: 'none',
-                      fontSize: '0.75rem',
+                      fontSize: '0.73rem',
                       fontWeight: 500,
                     }}
                   >
@@ -360,7 +497,7 @@ export function CreationStudioModal({
               color: '#ffffff',
               border: 'none',
               borderRadius: '9999px',
-              padding: '0.9rem 1.4rem',
+              padding: '0.88rem 1.4rem',
               fontWeight: 500,
               fontSize: '0.92rem',
               display: 'flex',
@@ -381,10 +518,10 @@ export function CreationStudioModal({
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontSize: '0.76rem',
+  fontSize: '0.74rem',
   fontWeight: 600,
   color: 'var(--apple-secondary)',
-  marginBottom: '0.35rem',
+  marginBottom: '0.3rem',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -392,9 +529,9 @@ const inputStyle: React.CSSProperties = {
   backgroundColor: '#f5f5f7',
   border: '1px solid rgba(0,0,0,0.08)',
   borderRadius: '12px',
-  padding: '0.68rem 0.9rem',
+  padding: '0.62rem 0.88rem',
   color: '#1d1d1f',
-  fontSize: '0.96rem',
+  fontSize: '0.95rem',
 };
 
 const secondaryPillStyle: React.CSSProperties = {
@@ -402,7 +539,7 @@ const secondaryPillStyle: React.CSSProperties = {
   border: '1px solid rgba(0,0,0,0.06)',
   color: '#1d1d1f',
   borderRadius: '9999px',
-  padding: '0.55rem 0.9rem',
+  padding: '0.52rem 0.9rem',
   display: 'flex',
   alignItems: 'center',
   gap: '0.38rem',
