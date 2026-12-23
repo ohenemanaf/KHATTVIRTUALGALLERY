@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
@@ -280,6 +280,31 @@ function computeLeafStudPositions(
   return pts;
 }
 
+const STUD_GEO = new THREE.CylinderGeometry(0.022, 0.022, 0.014, 8);
+STUD_GEO.rotateX(Math.PI / 2);
+const STUD_MAT = new THREE.MeshStandardMaterial({
+  color: GOLD_BRIGHT,
+  metalness: 0.86,
+  roughness: 0.2,
+});
+
+/** Single instanced mesh rendering all front & back brass nail studs on one gate leaf. */
+function LeafStudsInstanced({ studs }: { studs: [number, number][] }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    let idx = 0;
+    for (const [sx, sy] of studs) {
+      m.makeTranslation(sx, sy, 0.112);
+      meshRef.current?.setMatrixAt(idx++, m);
+      m.makeTranslation(sx, sy, -0.112);
+      meshRef.current?.setMatrixAt(idx++, m);
+    }
+    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
+  }, [studs]);
+  return <instancedMesh ref={meshRef} args={[STUD_GEO, STUD_MAT, studs.length * 2]} />;
+}
+
 /** Ornate sculpted 3D gold medallion door knocker mounted on both faces of each gate leaf. */
 function GateDoorKnocker({ x, y, isFront }: { x: number; y: number; isFront: boolean }) {
   const dir = isFront ? 1 : -1;
@@ -552,19 +577,8 @@ export function MosqueEntranceGates({
               <mesh geometry={asset.leftTrimGeo} position={[0, 0, -0.095]}>
                 <meshStandardMaterial color={MAHOGANY_TRIM} roughness={0.44} metalness={0.16} />
               </mesh>
-              {/* Gold nail beads along outer jamb & arch curve */}
-              {asset.leftStuds.map(([sx, sy], si) => (
-                <group key={si} position={[sx, sy, 0]}>
-                  <mesh position={[0, 0, 0.112]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.022, 0.022, 0.014, 8]} />
-                    <meshStandardMaterial color={GOLD_BRIGHT} metalness={0.86} roughness={0.2} />
-                  </mesh>
-                  <mesh position={[0, 0, -0.112]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.022, 0.022, 0.014, 8]} />
-                    <meshStandardMaterial color={GOLD_BRIGHT} metalness={0.86} roughness={0.2} />
-                  </mesh>
-                </group>
-              ))}
+              {/* Instanced gold nail beads along outer jamb & arch curve */}
+              <LeafStudsInstanced studs={asset.leftStuds} />
               {/* Polished brass meeting astragal strip */}
               <mesh position={[asset.leafW, (spec.archPeak - 0.04) / 2, 0]}>
                 <boxGeometry args={[0.04, spec.archPeak - 0.04, 0.19]} />
@@ -590,18 +604,7 @@ export function MosqueEntranceGates({
               <mesh geometry={asset.rightTrimGeo} position={[0, 0, -0.095]}>
                 <meshStandardMaterial color={MAHOGANY_TRIM} roughness={0.44} metalness={0.16} />
               </mesh>
-              {asset.rightStuds.map(([sx, sy], si) => (
-                <group key={si} position={[sx, sy, 0]}>
-                  <mesh position={[0, 0, 0.112]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.022, 0.022, 0.014, 8]} />
-                    <meshStandardMaterial color={GOLD_BRIGHT} metalness={0.86} roughness={0.2} />
-                  </mesh>
-                  <mesh position={[0, 0, -0.112]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.022, 0.022, 0.014, 8]} />
-                    <meshStandardMaterial color={GOLD_BRIGHT} metalness={0.86} roughness={0.2} />
-                  </mesh>
-                </group>
-              ))}
+              <LeafStudsInstanced studs={asset.rightStuds} />
               <mesh position={[-asset.leafW, (spec.archPeak - 0.04) / 2, 0]}>
                 <boxGeometry args={[0.04, spec.archPeak - 0.04, 0.19]} />
                 <meshStandardMaterial color={GOLD_BRASS} metalness={0.84} roughness={0.2} />

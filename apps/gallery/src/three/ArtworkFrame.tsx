@@ -13,10 +13,67 @@ interface ArtworkFrameProps {
   onHoverHint?: (hint: string | null) => void;
 }
 
+const ARTWORK_TEX_CACHE = new Map<string, THREE.CanvasTexture>();
+const ARTWORK_TEX_SIZE = 1024;
+
+interface NicheGeoBundle {
+  nicheBackGeo: THREE.ShapeGeometry;
+  nicheMouldingGeo: THREE.ExtrudeGeometry;
+  outerTurquoiseGeo: THREE.ExtrudeGeometry;
+}
+const NICHE_GEO_CACHE = new Map<string, NicheGeoBundle>();
+
+function getOrCreateNicheGeos(
+  nicheW: number,
+  nicheSpring: number,
+  nicheRise: number,
+): NicheGeoBundle {
+  const key = `${nicheW.toFixed(2)}:${nicheSpring.toFixed(2)}:${nicheRise.toFixed(2)}`;
+  const cached = NICHE_GEO_CACHE.get(key);
+  if (cached) return cached;
+
+  const nicheShape = createPointedArchShape(nicheW, nicheSpring, nicheRise);
+  const nicheMoulding = createArchMouldingShape(nicheW + 0.28, nicheSpring + 0.14, nicheRise + 0.14, 0.14);
+  const outerTurquoiseArch = createArchMouldingShape(nicheW + 0.72, nicheSpring + 0.34, nicheRise + 0.34, 0.22);
+
+  const bundle: NicheGeoBundle = {
+    nicheBackGeo: new THREE.ShapeGeometry(nicheShape, 20),
+    nicheMouldingGeo: new THREE.ExtrudeGeometry(nicheMoulding, {
+      depth: 0.05,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 2,
+      curveSegments: 20,
+    }),
+    outerTurquoiseGeo: new THREE.ExtrudeGeometry(outerTurquoiseArch, {
+      depth: 0.036,
+      bevelEnabled: false,
+      curveSegments: 20,
+    }),
+  };
+  NICHE_GEO_CACHE.set(key, bundle);
+  return bundle;
+}
+
+// Shared static museum frame & niche materials (zero duplicate material allocations)
+const NICHE_BACK_MAT = new THREE.MeshStandardMaterial({ color: '#f5f1ea', roughness: 0.94, side: THREE.DoubleSide });
+const OUTER_TURQUOISE_MAT = new THREE.MeshStandardMaterial({ color: '#cde4e7', roughness: 0.82 });
+const NICHE_MOULDING_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.86 });
+const GOLD_CREST_MAT = new THREE.MeshStandardMaterial({ color: '#c9964c', metalness: 0.58, roughness: 0.34 });
+const IVORY_CREST_MAT = new THREE.MeshStandardMaterial({ color: '#f6f1e6', roughness: 0.78 });
+const PLAQUE_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 });
+
+const CREST_OUTER_GEO = new THREE.CircleGeometry(0.31, 20);
+const CREST_INNER_GEO = new THREE.CircleGeometry(0.24, 20);
+const CREST_RING_GEO = new THREE.RingGeometry(0.1, 0.145, 8);
+const PLAQUE_GEO = new THREE.BoxGeometry(1.6, 0.36, 0.03);
+
 /**
  * Lightweight, reusable 3D museum frame component.
- * Uses subtle emissiveMap illumination instead of per-frame point lights so
- * dozens of artworks stay bright and gallery-lit at near-zero GPU cost.
+ * Uses cached 1024px SVG textures, shared niche geometries/materials, and
+ * subtle emissiveMap illumination so Mosque + Embedded Rotunda share assets
+ * at maximum sharpness and near-zero duplicate GPU cost.
  */
 export function ArtworkFrame({
   artwork,
@@ -26,7 +83,9 @@ export function ArtworkFrame({
   onHoverHint,
 }: ArtworkFrameProps) {
   const [hovered, setHovered] = useState(false);
-  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(
+    () => ARTWORK_TEX_CACHE.get(artwork.svg) ?? null,
+  );
 
   useEffect(
     () => () => {
@@ -37,34 +96,42 @@ export function ArtworkFrame({
   );
 
   useEffect(() => {
-    let active = true;
-    let createdTex: THREE.CanvasTexture | null = null;
-    const img = new Image();
+    const cached = ARTWORK_TEX_CACHE.get(artwork.svg);
+    if (cached) {
+      setTexture(cached);
+      return;
+    }
 
+    let active = true;
+    const img = new Image();
     img.onload = () => {
       if (!active) return;
+      const existing = ARTWORK_TEX_CACHE.get(artwork.svg);
+      if (existing) {
+        setTexture(existing);
+        return;
+      }
       const canvas = document.createElement('canvas');
-      canvas.width = 768;
-      canvas.height = 768;
+      canvas.width = ARTWORK_TEX_SIZE;
+      canvas.height = ARTWORK_TEX_SIZE;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.drawImage(img, 0, 0, 768, 768);
+        ctx.drawImage(img, 0, 0, ARTWORK_TEX_SIZE, ARTWORK_TEX_SIZE);
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
+        tex.anisotropy = 8;
         tex.needsUpdate = true;
-        createdTex = tex;
+        ARTWORK_TEX_CACHE.set(artwork.svg, tex);
         setTexture(tex);
       }
     };
     const sizedSvg = artwork.svg.includes('width=')
       ? artwork.svg
-      : artwork.svg.replace('<svg ', '<svg width="768" height="768" ');
+      : artwork.svg.replace('<svg ', `<svg width="${ARTWORK_TEX_SIZE}" height="${ARTWORK_TEX_SIZE}" `);
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
 
     return () => {
       active = false;
-      createdTex?.dispose();
     };
   }, [artwork.svg]);
 
@@ -78,157 +145,101 @@ export function ArtworkFrame({
         roughness: 0.7,
         metalness: 0,
         emissive: '#ffffff',
-        emissiveIntensity: hovered ? 0.14 : 0,
+        emissiveIntensity: 0,
       }),
-    [hovered],
+    [],
   );
 
-  useEffect(() => () => frameMat.dispose(), [frameMat]);
+  const artMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: artwork.palette.background,
+        emissive: '#ffffff',
+        emissiveIntensity: 0.22,
+        roughness: 0.45,
+        metalness: 0.04,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    frameMat.emissiveIntensity = hovered ? 0.14 : 0;
+    artMat.emissiveIntensity = texture ? (hovered ? 0.34 : 0.22) : 0;
+  }, [hovered, texture, frameMat, artMat]);
+
+  useEffect(() => {
+    if (!texture) return;
+    artMat.color.set('#ffffff');
+    artMat.map = texture;
+    artMat.emissiveMap = texture;
+    artMat.needsUpdate = true;
+  }, [texture, artMat]);
+
+  useEffect(
+    () => () => {
+      frameMat.dispose();
+      artMat.dispose();
+    },
+    [frameMat, artMat],
+  );
 
   const nicheW = frameWidth + 1.3;
   const nicheBaseY = 0.24; // rests flush above the 0.24m turquoise baseboard skirting
   const nicheSpring = position[1] - nicheBaseY + frameHeight / 2 + 0.45;
   const nicheRise = 1.15;
-  const nicheShape = useMemo(
-    () => createPointedArchShape(nicheW, nicheSpring, nicheRise),
+  const { nicheBackGeo, nicheMouldingGeo, outerTurquoiseGeo } = useMemo(
+    () => getOrCreateNicheGeos(nicheW, nicheSpring, nicheRise),
     [nicheW, nicheSpring, nicheRise],
-  );
-  const nicheMoulding = useMemo(
-    () => createArchMouldingShape(nicheW + 0.28, nicheSpring + 0.14, nicheRise + 0.14, 0.14),
-    [nicheW, nicheSpring, nicheRise],
-  );
-  const outerTurquoiseArch = useMemo(
-    () => createArchMouldingShape(nicheW + 0.72, nicheSpring + 0.34, nicheRise + 0.34, 0.22),
-    [nicheW, nicheSpring, nicheRise],
-  );
-  const nicheBackGeo = useMemo(() => new THREE.ShapeGeometry(nicheShape, 20), [nicheShape]);
-  const nicheMouldingGeo = useMemo(
-    () =>
-      new THREE.ExtrudeGeometry(nicheMoulding, {
-        depth: 0.05,
-        bevelEnabled: true,
-        bevelThickness: 0.012,
-        bevelSize: 0.012,
-        bevelSegments: 2,
-        curveSegments: 20,
-      }),
-    [nicheMoulding],
-  );
-  const outerTurquoiseGeo = useMemo(
-    () =>
-      new THREE.ExtrudeGeometry(outerTurquoiseArch, {
-        depth: 0.036,
-        bevelEnabled: false,
-        curveSegments: 20,
-      }),
-    [outerTurquoiseArch],
   );
 
-  useEffect(
-    () => () => {
-      nicheBackGeo.dispose();
-      nicheMouldingGeo.dispose();
-      outerTurquoiseGeo.dispose();
+  const pointerProps = {
+    onPointerOver: (e: { stopPropagation: () => void }) => {
+      e.stopPropagation();
+      setHovered(true);
+      document.body.style.cursor = 'pointer';
+      onHoverHint?.(`${artwork.title.en} · ${artwork.title.ar} — Click to inspect & download`);
     },
-    [nicheBackGeo, nicheMouldingGeo, outerTurquoiseGeo],
-  );
+    onPointerOut: () => {
+      setHovered(false);
+      document.body.style.cursor = 'auto';
+      onHoverHint?.(null);
+    },
+    onClick: (e: { delta: number; stopPropagation: () => void }) => {
+      if (e.delta > 6) return;
+      e.stopPropagation();
+      onHoverHint?.(null);
+      onSelect(artwork, position, rotationY);
+    },
+  };
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {/* Arched warm-ivory niche flush above skirting + clean Z-separated borders */}
       <group position={[0, -position[1] + nicheBaseY, -0.095]}>
-        <mesh geometry={nicheBackGeo} position={[0, 0, 0.004]}>
-          <meshStandardMaterial color="#f5f1ea" roughness={0.94} />
-        </mesh>
-        <mesh geometry={outerTurquoiseGeo} position={[0, 0, 0.014]}>
-          <meshStandardMaterial color="#cde4e7" roughness={0.82} />
-        </mesh>
-        <mesh geometry={nicheMouldingGeo} position={[0, 0, 0.028]}>
-          <meshStandardMaterial color="#ffffff" roughness={0.86} />
-        </mesh>
+        <mesh geometry={nicheBackGeo} material={NICHE_BACK_MAT} position={[0, 0, 0.004]} />
+        <mesh geometry={outerTurquoiseGeo} material={OUTER_TURQUOISE_MAT} position={[0, 0, 0.014]} />
+        <mesh geometry={nicheMouldingGeo} material={NICHE_MOULDING_MAT} position={[0, 0, 0.028]} />
         {/* Decorative Antique-Gold & Ivory Arch-Crown Crest Medallion */}
         <group position={[0, nicheSpring + 0.28, 0.068]}>
-          <mesh>
-            <circleGeometry args={[0.31, 24]} />
-            <meshStandardMaterial color="#c9964c" metalness={0.58} roughness={0.34} />
-          </mesh>
-          <mesh position={[0, 0, 0.01]}>
-            <circleGeometry args={[0.24, 24]} />
-            <meshStandardMaterial color="#f6f1e6" roughness={0.78} />
-          </mesh>
-          <mesh position={[0, 0, 0.018]}>
-            <ringGeometry args={[0.1, 0.145, 8]} />
-            <meshStandardMaterial color="#c9964c" metalness={0.58} roughness={0.34} />
-          </mesh>
+          <mesh geometry={CREST_OUTER_GEO} material={GOLD_CREST_MAT} />
+          <mesh geometry={CREST_INNER_GEO} material={IVORY_CREST_MAT} position={[0, 0, 0.01]} />
+          <mesh geometry={CREST_RING_GEO} material={GOLD_CREST_MAT} position={[0, 0, 0.018]} />
         </group>
       </group>
 
       {/* Slim matte white frame */}
-      <mesh
-        material={frameMat}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = 'pointer';
-          onHoverHint?.(`${artwork.title.en} · ${artwork.title.ar} — Click to inspect & download`);
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = 'auto';
-          onHoverHint?.(null);
-        }}
-        onClick={(e) => {
-          if (e.delta > 6) return;
-          e.stopPropagation();
-          onHoverHint?.(null);
-          onSelect(artwork, position, rotationY);
-        }}
-      >
+      <mesh material={frameMat} {...pointerProps}>
         <boxGeometry args={[frameWidth + 0.14, frameHeight + 0.14, 0.08]} />
       </mesh>
 
       {/* Self-lit artwork canvas plane (zero per-frame dynamic point lights) */}
-      <mesh
-        position={[0, 0, 0.045]}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = 'pointer';
-          onHoverHint?.(`${artwork.title.en} · ${artwork.title.ar} — Click to inspect & download`);
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = 'auto';
-          onHoverHint?.(null);
-        }}
-        onClick={(e) => {
-          if (e.delta > 6) return;
-          e.stopPropagation();
-          onHoverHint?.(null);
-          onSelect(artwork, position, rotationY);
-        }}
-      >
+      <mesh position={[0, 0, 0.045]} material={artMat} {...pointerProps}>
         <planeGeometry args={[frameWidth, frameHeight]} />
-        {texture ? (
-          <meshStandardMaterial
-            key="art-tex"
-            map={texture}
-            emissive="#ffffff"
-            emissiveMap={texture}
-            emissiveIntensity={hovered ? 0.34 : 0.22}
-            roughness={0.45}
-            metalness={0.04}
-          />
-        ) : (
-          <meshStandardMaterial key="art-fallback" color={artwork.palette.background} />
-        )}
       </mesh>
 
       {/* Museum placard below frame */}
-      <mesh position={[0, -frameHeight / 2 - 0.42, 0.03]}>
-        <boxGeometry args={[1.6, 0.36, 0.03]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.85} />
-      </mesh>
+      <mesh geometry={PLAQUE_GEO} material={PLAQUE_MAT} position={[0, -frameHeight / 2 - 0.42, 0.03]} />
       <Label
         position={[0, -frameHeight / 2 - 0.4, 0.05]}
         fontSize={0.1}

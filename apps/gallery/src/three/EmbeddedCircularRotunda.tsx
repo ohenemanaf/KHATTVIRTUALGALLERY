@@ -141,8 +141,8 @@ export function EmbeddedCircularRotunda({
 
   // 5 sky-lit circular oculi with glowing LED halo rings & spinning fans
   const baySamples = useMemo(() => {
-    const sStart = 7.5;
-    const sEnd = ROTUNDA_WORLD_ARC - 7.5;
+    const sStart = 8.0;
+    const sEnd = ROTUNDA_WORLD_ARC - 8.0;
     return [0, 1, 2, 3, 4].map((i) => {
       const s = sStart + (i / 4) * (sEnd - sStart);
       return sampleEmbeddedRotunda(s, 0, 0);
@@ -151,8 +151,8 @@ export function EmbeddedCircularRotunda({
 
   // 4 outer curved-wall Mashrabiya lancet windows centered cleanly between artwork pairs
   const windowSamples = useMemo(() => {
-    const sStart = 7.5;
-    const sEnd = ROTUNDA_WORLD_ARC - 7.5;
+    const sStart = 8.0;
+    const sEnd = ROTUNDA_WORLD_ARC - 8.0;
     return [0.5, 1.5, 2.5, 3.5].map((idx) => {
       const s = sStart + (idx / 4) * (sEnd - sStart);
       return sampleEmbeddedRotunda(s, 0.96, 4.35);
@@ -298,14 +298,14 @@ export function EmbeddedCircularRotunda({
             ))}
           </group>
 
-          {/* Subtle Gallery Illumination (warm glow visible straight through Mosque doorway at night) */}
-          {(isNight || idx === 0 || idx === 2 || idx === 4) && (
+          {/* Night-only warm illumination visible straight through Mosque doorways (day uses IBL + sun) */}
+          {isNight && (idx === 1 || idx === 3) && (
             <pointLight
               position={[0, -2.5, 0]}
-              intensity={isNight ? 18 : 8}
-              distance={20}
-              decay={1.45}
-              color={isNight ? '#ffe3b5' : '#fffaf0'}
+              intensity={22}
+              distance={26}
+              decay={1.4}
+              color="#ffe3b5"
             />
           )}
         </group>

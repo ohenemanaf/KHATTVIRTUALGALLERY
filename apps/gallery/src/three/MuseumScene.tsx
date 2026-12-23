@@ -130,7 +130,7 @@ export function MuseumScene({
         shadows
         style={{ width: '100%', height: '100%', display: 'block' }}
         camera={{ fov: 64, near: 0.1, far: 220, position: spawnPosition }}
-      dpr={[1, 1.5]}
+      dpr={[1, 1.75]}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
@@ -150,9 +150,10 @@ export function MuseumScene({
         position={preset.sunPosition}
         intensity={preset.sunIntensity}
         color={preset.sunColor}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
+        shadow-radius={2.5}
         shadow-camera-left={-36}
-        shadow-camera-right={36}
+        shadow-camera-right={52}
         shadow-camera-top={48}
         shadow-camera-bottom={-32}
         shadow-camera-near={1}
@@ -196,6 +197,14 @@ export function MuseumScene({
           position={[0, 2, 20]}
           rotation={[0, Math.PI, 0]}
           scale={[60, 8, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={timeOfDay === 'night' ? 0.45 : 0.75}
+          color={timeOfDay === 'night' ? '#f5cf93' : '#fff0d4'}
+          position={[28, 6, 16]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={[32, 10, 1]}
         />
         <Lightformer
           form="rect"

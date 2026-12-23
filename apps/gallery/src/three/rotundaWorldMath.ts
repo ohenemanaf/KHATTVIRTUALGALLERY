@@ -197,8 +197,8 @@ export function getEmbeddedRotundaArtworkPlacements(count: number): EmbeddedArtw
   const safeCount = Math.max(0, Math.floor(count));
   if (safeCount === 0) return [];
   const pairCount = Math.ceil(safeCount / 2);
-  const sStart = 7.5;
-  const sEnd = ROTUNDA_WORLD_ARC - 7.5;
+  const sStart = 8.0;
+  const sEnd = ROTUNDA_WORLD_ARC - 8.0;
   const span = sEnd - sStart;
   const placements: EmbeddedArtworkPlacement[] = [];
 
@@ -208,7 +208,9 @@ export function getEmbeddedRotundaArtworkPlacements(count: number): EmbeddedArtw
     const frac = pairCount === 1 ? 0.5 : pairIndex / (pairCount - 1);
     const s = sStart + frac * span;
     const hw = getEmbeddedRotundaHalfWidth(s);
-    const lateralNorm = side === 'left' ? -(hw - 0.42) / hw : (hw - 0.42) / hw;
+    // Convex inner (left) wall falls away from the frame -> hug flush (+0.14m).
+    // Concave outer (right) wall curves inward at frame edges -> clear sagitta (-0.28m).
+    const lateralNorm = side === 'left' ? -(hw - 0.14) / hw : (hw - 0.28) / hw;
     const sample = sampleEmbeddedRotunda(s, lateralNorm, 3.15);
 
     placements.push({
