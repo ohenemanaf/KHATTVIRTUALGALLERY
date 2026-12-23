@@ -45,18 +45,15 @@ export const MOSQUE = {
   ],
 } as const;
 
-/** Coordinates (x, z) of all interior hypostyle pillars. */
-export const INTERIOR_PILLARS: readonly [number, number][] = (() => {
-  const xs = [-18, -10, 10, 18];
-  const zs = [-18, -10, -2, 6, 14];
-  const pts: [number, number][] = [];
-  for (const x of xs) {
-    for (const z of zs) {
-      pts.push([x, z]);
-    }
-  }
-  return pts;
-})();
+/** Coordinates (x, z) of the 6 wide-spaced interior sculptural tree-columns framing the central dome. */
+export const INTERIOR_PILLARS: readonly [number, number][] = [
+  [-11.5, -14],
+  [11.5, -14],
+  [-11.5, -2],
+  [11.5, -2],
+  [-11.5, 10],
+  [11.5, 10],
+];
 
 /** Coordinates (x, z) of outer courtyard (Riwaq) colonnade pillars. */
 export const COURTYARD_PILLARS: readonly [number, number][] = (() => {

@@ -957,15 +957,15 @@ function CanopyOculiAndRings({ skyColor, isNight }: { skyColor: string; isNight:
 
   const centers: [number, number][] = useMemo(
     () => [
-      // 8 clean side-aisle bay centers between timber tree-columns (clear of central dome)
-      [-14, -14],
-      [-14, -6],
-      [-14, 2],
-      [-14, 10],
-      [14, -14],
-      [14, -6],
-      [14, 2],
-      [14, 10],
+      // 8 clean wide side-aisle bay centers (clear of central dome & 6 tree-columns at x=±11.5)
+      [-18.5, -14],
+      [-18.5, -6],
+      [-18.5, 2],
+      [-18.5, 10],
+      [18.5, -14],
+      [18.5, -6],
+      [18.5, 2],
+      [18.5, 10],
     ],
     [],
   );

@@ -61,14 +61,14 @@ const HIGH_SPLIT_ACS: readonly Placement[] = [
 ];
 
 const CEILING_FANS: readonly [number, number][] = [
-  [-14, -14],
-  [-14, -6],
-  [-14, 2],
-  [-14, 10],
-  [14, -14],
-  [14, -6],
-  [14, 2],
-  [14, 10],
+  [-18.5, -14],
+  [-18.5, -6],
+  [-18.5, 2],
+  [-18.5, 10],
+  [18.5, -14],
+  [18.5, -6],
+  [18.5, 2],
+  [18.5, 10],
 ];
 
 const WALL_FANS: readonly Placement[] = [

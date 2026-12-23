@@ -10,6 +10,7 @@ import {
   Map as MapIcon,
   Menu,
   Moon,
+  Orbit,
   Pause,
   Sparkles,
   Star,
@@ -33,6 +34,7 @@ import { HALLS, HALL_LIST } from '../data/halls';
 import type { HallId } from '../contracts/artwork';
 import { TIME_OF_DAY_LIST, type TimeOfDay } from '../three/lightingPresets';
 import type { MobileMoveInput } from '../three/PlayerController';
+import type { RotundaStatus } from '../three/CircularGalleryScene';
 
 interface HUDProps {
   activeHall: HallId;
@@ -53,6 +55,10 @@ interface HUDProps {
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
   isAsmaOpen?: boolean;
   onVisitWudu?: () => void;
+  buildingMode?: 'mosque' | 'rotunda';
+  onChangeBuildingMode?: (mode: 'mosque' | 'rotunda') => void;
+  rotundaStatus?: RotundaStatus | null;
+  onScrubRotunda?: (s: number) => void;
   hoverHint?: string | null;
   hideDock?: boolean;
   onMobileInputChange: (input: MobileMoveInput) => void;
@@ -103,6 +109,10 @@ export function HUD({
   onOpenAsmaModal,
   isAsmaOpen = false,
   onVisitWudu,
+  buildingMode = 'mosque',
+  onChangeBuildingMode,
+  rotundaStatus = null,
+  onScrubRotunda,
   hoverHint = null,
   hideDock = false,
   onMobileInputChange,
@@ -322,7 +332,7 @@ export function HUD({
                 textOverflow: 'ellipsis',
               }}
             >
-              {hall.name}
+              {buildingMode === 'rotunda' ? 'Circular Exhibition Rotunda' : hall.name}
             </span>
           </div>
 
@@ -540,8 +550,72 @@ export function HUD({
         </div>
       )}
 
-      {/* Bottom Floating Apple-Style Segmented Dock */}
-      {!hideDock && (
+      {/* Bottom Floating Apple-Style Segmented Dock / Circular Rotunda Bar */}
+      {!hideDock && buildingMode === 'rotunda' && (
+        <nav
+          aria-label="Circular Exhibition Rotunda Controls"
+          style={{
+            ...glassPillStyle,
+            position: 'fixed',
+            bottom: '1.1rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 20,
+            padding: '0.36rem 0.7rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.65rem',
+            width: 'min(680px, 94vw)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => onChangeBuildingMode?.('mosque')}
+            style={{
+              backgroundColor: '#1d1d1f',
+              border: 'none',
+              color: '#ffffff',
+              borderRadius: '9999px',
+              padding: '0.4rem 0.85rem',
+              fontSize: '0.76rem',
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+            }}
+          >
+            <Home size={13} /> Mosque
+          </button>
+
+          <input
+            type="range"
+            min={1.8}
+            max={Math.max(3.8, (rotundaStatus?.totalArc ?? 40) - 2.4)}
+            step={0.5}
+            value={rotundaStatus?.currentS ?? 2.4}
+            aria-label="Scroll through the circular exhibition rotunda"
+            onChange={(e) => onScrubRotunda?.(Number(e.target.value))}
+            style={{ flex: 1, accentColor: '#0e4c4b', cursor: 'pointer', minWidth: '80px' }}
+          />
+
+          <span
+            style={{
+              fontSize: '0.74rem',
+              fontWeight: 600,
+              color: 'var(--apple-ink)',
+              whiteSpace: 'nowrap',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {rotundaStatus
+              ? `Bay ${rotundaStatus.currentPair} / ${rotundaStatus.totalPairs} · ${rotundaStatus.leftCount}L · ${rotundaStatus.rightCount}R`
+              : 'Loading…'}
+          </span>
+        </nav>
+      )}
+
+      {!hideDock && buildingMode === 'mosque' && (
         <nav
           aria-label="Mosque Waypoints"
           className="no-scrollbar"
@@ -586,6 +660,29 @@ export function HUD({
               </button>
             );
           })}
+          {onChangeBuildingMode && (
+            <button
+              type="button"
+              onClick={() => onChangeBuildingMode('rotunda')}
+              title="Open Circular Exhibition Rotunda"
+              style={{
+                backgroundColor: '#0e4c4b',
+                border: 'none',
+                color: '#f8e3a3',
+                borderRadius: '9999px',
+                padding: '0.45rem 0.88rem',
+                fontSize: '0.78rem',
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}
+            >
+              <Orbit size={13} />
+              Rotunda
+            </button>
+          )}
         </nav>
       )}
 
@@ -651,6 +748,13 @@ export function HUD({
               { icon: BookOpen, label: 'Noble Quran', action: () => onOpenQuran?.() },
               { icon: Star, label: '99 Names & Verses', action: () => onOpenAsmaModal?.('names') },
               { icon: Droplets, label: 'Ablution Wing (Wudu)', action: () => onVisitWudu?.() },
+              ...(onChangeBuildingMode
+                ? [{
+                    icon: Orbit,
+                    label: buildingMode === 'rotunda' ? 'Grand Mosque' : 'Circular Rotunda',
+                    action: () => onChangeBuildingMode(buildingMode === 'rotunda' ? 'mosque' : 'rotunda'),
+                  }]
+                : []),
               { icon: isGuidedTour ? Pause : Footprints, label: isGuidedTour ? 'Pause Walk' : 'Guided Walk', action: onToggleGuidedTour },
               { icon: Layers, label: 'Exhibition Directory', action: onOpenDirectory },
               ...(onToggleFloorplan ? [{ icon: MapIcon, label: 'Floorplan Map', action: onToggleFloorplan }] : []),

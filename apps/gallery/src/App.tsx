@@ -18,6 +18,11 @@ import { computeJourneyProgress } from './three/scrollPhysics';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
 import type { MobileMoveInput, WalkGoal } from './three/PlayerController';
+import type { RotundaStatus } from './three/CircularGalleryScene';
+
+const CircularGalleryScene = lazy(() =>
+  import('./three/CircularGalleryScene').then((m) => ({ default: m.CircularGalleryScene })),
+);
 
 const FloorplanPopover = lazy(() =>
   import('./components/FloorplanPopover').then((m) => ({ default: m.FloorplanPopover })),
@@ -80,6 +85,16 @@ export function App() {
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [hoverHint, setHoverHint] = useState<string | null>(null);
+  const [buildingMode, setBuildingMode] = useState<'mosque' | 'rotunda'>(() =>
+    new URLSearchParams(window.location.search).get('view') === 'rotunda' ? 'rotunda' : 'mosque',
+  );
+  const [rotundaDemoCount] = useState<number | null>(() => {
+    const raw = new URLSearchParams(window.location.search).get('demoCount');
+    const parsed = raw ? Number(raw) : NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? Math.min(2000, Math.floor(parsed)) : null;
+  });
+  const [rotundaStatus, setRotundaStatus] = useState<RotundaStatus | null>(null);
+  const [rotundaJumpS, setRotundaJumpS] = useState<{ s: number; seq: number } | null>(null);
 
   // Interactive 3D Quran Shelf -> Rehal Stand -> RTL Page-Flipping Mushaf state
   const [quranPhase, setQuranPhase] = useState<QuranBookPhase>('idle');
@@ -99,11 +114,27 @@ export function App() {
   });
 
   const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
+  const rotundaArtworks = useMemo(() => {
+    if (!rotundaDemoCount || artworks.length === 0) return artworks;
+    return Array.from({ length: rotundaDemoCount }, (_, i) => {
+      const base = artworks[i % artworks.length];
+      return {
+        ...base,
+        id: `${base.id}_demo_${i + 1}`,
+        slug: `${base.slug}-demo-${i + 1}`,
+        title: {
+          ...base.title,
+          en: `${base.title.en} · #${i + 1}`,
+        },
+      };
+    });
+  }, [artworks, rotundaDemoCount]);
   const deepLinkHandled = useRef(false);
 
   // Smoothly walk to a selected landmark waypoint (no abrupt black-screen teleport)
   const handleSelectHall = useCallback((hallId: HallId) => {
     const target = HALLS[hallId];
+    setBuildingMode('mosque');
     setIsGuidedTour(false);
     setActiveHall(hallId);
     setWalkIndicator({ x: target.spawn[0], z: target.spawn[2] });
@@ -128,6 +159,7 @@ export function App() {
   }, []);
 
   const handleVisitWudu = useCallback(() => {
+    setBuildingMode('mosque');
     setIsGuidedTour(false);
     setHoverHint(null);
     setSelectedArtwork(null);
@@ -223,6 +255,14 @@ export function App() {
     setArtworks(updated);
     setEditingArtwork(null);
     setStudioInspiration(null);
+    if (buildingMode === 'rotunda') {
+      const idx = updated.findIndex((a) => a.id === newArtwork.id);
+      if (idx >= 0) {
+        const targetArc = 6.0 + (Math.floor(idx / 2) + 0.5) * 6.2;
+        setRotundaJumpS((prev) => ({ s: targetArc, seq: (prev?.seq ?? 0) + 1 }));
+      }
+      return;
+    }
     setActiveHall(newArtwork.hallId);
     setIsGuidedTour(false);
 
@@ -478,39 +518,60 @@ export function App() {
 
   return (
     <main style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <MuseumScene
-        artworks={artworks}
-        activeHall={activeHall}
-        timeOfDay={timeOfDay}
-        walkGoal={walkGoal}
-        walkIndicator={walkIndicator}
-        isGuidedTour={isGuidedTour}
-        mobileInput={mobileInput}
-        onFloorClick={handleFloorClick}
-        onUserInterruptWalk={() => setIsGuidedTour(false)}
-        onWalkProgress={setWalkIndicator}
-        onJourneyProgress={setJourneyProgress}
-        onZoneChange={setActiveHall}
-        onHoverHint={setHoverHint}
-        onSelectArtwork={handleSelectArtwork}
-        quranPhase={quranPhase}
-        quranShelfOrigin={quranShelfOrigin}
-        quranRightPage={quranRightPage}
-        quranLeftPage={quranLeftPage}
-        quranTurnToken={quranTurnToken}
-        quranTurnDir={quranTurnDir}
-        onClickQuranShelf={handleClickQuranShelf}
-        onQuranArrivedOpen={handleQuranArrivedOpen}
-        onQuranReturnedToShelf={handleQuranReturnedStep}
-        onQuranReopenReader={() => setQuranReaderVisible(true)}
-        onQuranFlipFrom3D={handleFlipQuranFrom3D}
-        onOpenAsmaModal={(tab) => {
-          setHoverHint(null);
-          setAsmaModalTab(tab);
-        }}
-        initialSpawnOverride={initialSpawnOverride}
-        suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
-      />
+      {buildingMode === 'rotunda' ? (
+        <Suspense
+          fallback={
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#6e6e73', fontSize: '0.9rem' }}>
+              Opening Circular Exhibition Rotunda…
+            </div>
+          }
+        >
+          <CircularGalleryScene
+            artworks={rotundaArtworks}
+            timeOfDay={timeOfDay}
+            mobileInput={mobileInput}
+            jumpToS={rotundaJumpS}
+            onSelectArtwork={(art) => handleSelectArtwork(art)}
+            onHoverHint={setHoverHint}
+            onStatusChange={setRotundaStatus}
+            suspendKeyboard={Boolean(studioInspiration) || Boolean(asmaModalTab)}
+          />
+        </Suspense>
+      ) : (
+        <MuseumScene
+          artworks={artworks}
+          activeHall={activeHall}
+          timeOfDay={timeOfDay}
+          walkGoal={walkGoal}
+          walkIndicator={walkIndicator}
+          isGuidedTour={isGuidedTour}
+          mobileInput={mobileInput}
+          onFloorClick={handleFloorClick}
+          onUserInterruptWalk={() => setIsGuidedTour(false)}
+          onWalkProgress={setWalkIndicator}
+          onJourneyProgress={setJourneyProgress}
+          onZoneChange={setActiveHall}
+          onHoverHint={setHoverHint}
+          onSelectArtwork={handleSelectArtwork}
+          quranPhase={quranPhase}
+          quranShelfOrigin={quranShelfOrigin}
+          quranRightPage={quranRightPage}
+          quranLeftPage={quranLeftPage}
+          quranTurnToken={quranTurnToken}
+          quranTurnDir={quranTurnDir}
+          onClickQuranShelf={handleClickQuranShelf}
+          onQuranArrivedOpen={handleQuranArrivedOpen}
+          onQuranReturnedToShelf={handleQuranReturnedStep}
+          onQuranReopenReader={() => setQuranReaderVisible(true)}
+          onQuranFlipFrom3D={handleFlipQuranFrom3D}
+          onOpenAsmaModal={(tab) => {
+            setHoverHint(null);
+            setAsmaModalTab(tab);
+          }}
+          initialSpawnOverride={initialSpawnOverride}
+          suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
+        />
+      )}
 
       <HUD
         activeHall={activeHall}
@@ -529,7 +590,10 @@ export function App() {
         showFloorplan={showFloorplan}
         onToggleFloorplan={() => setShowFloorplan((v) => !v)}
         journeyProgress={journeyProgress}
-        onOpenQuran={() => handleClickQuranShelf([-7.25, 2.55, MOSQUE.northZ + 0.65])}
+        onOpenQuran={() => {
+          setBuildingMode('mosque');
+          handleClickQuranShelf([-7.25, 2.55, MOSQUE.northZ + 0.65]);
+        }}
         isQuranOpen={quranPhase !== 'idle'}
         onOpenAsmaModal={(tab) => {
           setHoverHint(null);
@@ -537,6 +601,14 @@ export function App() {
         }}
         isAsmaOpen={asmaModalTab !== null}
         onVisitWudu={handleVisitWudu}
+        buildingMode={buildingMode}
+        onChangeBuildingMode={(mode) => {
+          setHoverHint(null);
+          setIsGuidedTour(false);
+          setBuildingMode(mode);
+        }}
+        rotundaStatus={rotundaStatus}
+        onScrubRotunda={(s) => setRotundaJumpS((prev) => ({ s, seq: (prev?.seq ?? 0) + 1 }))}
         hoverHint={hoverHint}
         hideDock={Boolean(showDirectory || studioInspiration || asmaModalTab || quranReaderVisible)}
         onMobileInputChange={setMobileInput}
