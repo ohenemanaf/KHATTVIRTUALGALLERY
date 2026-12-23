@@ -1,0 +1,28 @@
+services:
+  typography-engine:
+    build:
+      context: ./services/typography-engine
+    environment:
+      KHATT_DB_URL: sqlite:////data/khatt.db
+      KHATT_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      KHATT_RATE_LIMIT_PER_MIN: "60"
+    volumes:
+      - khatt_data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  gallery:
+    build:
+      context: ./apps/gallery
+      args:
+        VITE_API_BASE_URL: ""
+    depends_on:
+      typography-engine:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  khatt_data:

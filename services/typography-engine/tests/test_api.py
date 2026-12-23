@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
 from app.database import build_engine, init_db
-from app.main import app, get_db
+from app.main import app, get_db, rate_limiter
+from app.security import MAX_SVG_BYTES
 
 
 @pytest.fixture()
@@ -140,3 +141,41 @@ def test_weave_supports_metallic_ink_watermark_and_mihrab(client: TestClient):
     assert 'id="arabic-ink-grad"' in svg
     assert 'id="bg-watermark"' in svg
     assert body["stats"]["wovenIntersectionArea"] < 1.0
+
+
+def test_security_headers_present(client: TestClient):
+    res = client.get("/api/v1/health")
+    assert res.status_code == 200
+    assert res.headers.get("x-content-type-options") == "nosniff"
+    assert res.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert res.headers.get("x-frame-options") == "DENY"
+
+
+def test_create_artwork_rejects_xss_and_oversized_svg(client: TestClient):
+    base_res = client.post("/api/v1/weave", json={"arabicText": "نور", "englishText": "NOOR"})
+    assert base_res.status_code == 200
+    art = base_res.json()["artwork"]
+
+    xss_script = {**art, "id": "art_xss_1", "slug": "xss-1", "svg": '<svg><script>alert(1)</script></svg>'}
+    assert client.post("/api/v1/artworks", json=xss_script).status_code == 422
+
+    xss_event = {**art, "id": "art_xss_2", "slug": "xss-2", "svg": '<svg onload="alert(1)"></svg>'}
+    assert client.post("/api/v1/artworks", json=xss_event).status_code == 422
+
+    oversized = {**art, "id": "art_big", "slug": "big-1", "svg": f'<svg>{"a" * (MAX_SVG_BYTES + 100)}</svg>'}
+    assert client.post("/api/v1/artworks", json=oversized).status_code == 422
+
+
+def test_rate_limiter_enforces_429_with_retry_after(client: TestClient):
+    original_max = rate_limiter.max_requests
+    rate_limiter.reset()
+    rate_limiter.max_requests = 2
+    try:
+        assert client.post("/api/v1/weave", json={"arabicText": "نور", "englishText": "NOOR"}).status_code == 200
+        assert client.post("/api/v1/weave", json={"arabicText": "نور", "englishText": "NOOR"}).status_code == 200
+        blocked = client.post("/api/v1/weave", json={"arabicText": "نور", "englishText": "NOOR"})
+        assert blocked.status_code == 429
+        assert blocked.headers.get("retry-after") == "60"
+    finally:
+        rate_limiter.max_requests = original_max
+        rate_limiter.reset()

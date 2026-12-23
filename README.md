@@ -62,6 +62,22 @@ cd services/typography-engine
 
 API docs are available at `http://127.0.0.1:8000/docs`.
 
+## Production Deployment
+
+### Option 1: Docker Compose (Gallery + Nginx + FastAPI + Persistent Volume)
+
+```bash
+docker compose up --build -d
+```
+
+- Gallery & reverse-proxied API: `http://localhost:8080`
+- Direct Typography Engine health check: `http://localhost:8000/api/v1/health`
+
+### Option 2: Vercel (Frontend) + Render/Railway/Fly.io (Backend)
+
+- **Frontend**: Deploy `apps/gallery` on Vercel (uses [vercel.json](apps/gallery/vercel.json) with SPA rewrites and immutable asset caching). Set `VITE_API_BASE_URL` to your backend URL, or leave it pointed at offline **HarfBuzz WASM** mode.
+- **Backend**: Deploy `services/typography-engine` using [Dockerfile](services/typography-engine/Dockerfile) and configure `DATABASE_URL`, `KHATT_ALLOWED_ORIGINS`, and `KHATT_RATE_LIMIT_PER_MIN` (see [.env.example](.env.example)).
+
 ## Documentation
 
 - [PROJECT_VISION.md](PROJECT_VISION.md)

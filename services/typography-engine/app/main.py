@@ -1,5 +1,6 @@
 """FastAPI application for the KhattVirtualGallery Computational Typography Engine."""
 
+import os
 import re
 import time
 from contextlib import asynccontextmanager
@@ -7,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
@@ -37,6 +38,11 @@ from .schemas import (
     WeaveRequest,
     WeaveResponse,
     WeaveStatsModel,
+)
+from .security import (
+    SlidingWindowRateLimiter,
+    parse_allowed_origins,
+    validate_safe_svg,
 )
 
 FONTS_DIR = Path(__file__).resolve().parents[1] / "assets" / "fonts"
@@ -135,18 +141,27 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+rate_limiter = SlidingWindowRateLimiter(
+    max_requests=int(os.environ.get("KHATT_RATE_LIMIT_PER_MIN", "60")),
+    window_seconds=60,
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ],
+    allow_origins=parse_allowed_origins(os.environ.get("KHATT_ALLOWED_ORIGINS")),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    return response
 
 
 def get_db():
@@ -168,7 +183,9 @@ def health():
 
 
 @app.post("/api/v1/weave", response_model=WeaveResponse)
-def weave_artwork(req: WeaveRequest):
+def weave_artwork(req: WeaveRequest, request: Request):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(client_ip)
     result, ar_count, en_count, en_font_label = _run_weave_pipeline(req)
     en_clean = req.englishText.strip()
     ar_clean = req.arabicText.strip()
@@ -237,7 +254,10 @@ def get_artwork(artwork_id: str, db: Session = Depends(get_db)):
 
 
 @app.post("/api/v1/artworks", response_model=ArtworkV1Model, status_code=201)
-def create_artwork(artwork: ArtworkV1Model, db: Session = Depends(get_db)):
+def create_artwork(artwork: ArtworkV1Model, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(client_ip)
+    validate_safe_svg(artwork.svg)
     return upsert_artwork(db, artwork)
 
 

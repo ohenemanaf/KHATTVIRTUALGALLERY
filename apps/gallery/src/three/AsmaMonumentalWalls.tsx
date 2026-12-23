@@ -75,24 +75,24 @@ function createNames99AtlasTexture(): THREE.CanvasTexture {
       const rw = cellW * 0.44;
       const rh = cellH * 0.41;
 
-      // Subtle gilded rounded medallion
-      ctx.fillStyle = idx % 2 === 0 ? '#fffdf6' : '#f2f7f6';
-      ctx.strokeStyle = '#c8a355';
-      ctx.lineWidth = 3;
+      // Subtle gilded rounded medallion with crisp high-contrast rim
+      ctx.fillStyle = idx % 2 === 0 ? '#fffdf6' : '#f1f7f6';
+      ctx.strokeStyle = '#b88c32';
+      ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Tiny index badge at top rim
-      ctx.fillStyle = GOLD_DARK;
-      ctx.font = '700 18px Amiri, serif';
-      ctx.fillText(toArabicDigits(idx + 1), cx, cy - rh + 17);
+      // Index badge at top rim
+      ctx.fillStyle = '#7b5816';
+      ctx.font = '700 20px Amiri, serif';
+      ctx.fillText(toArabicDigits(idx + 1), cx, cy - rh + 18);
 
-      // Arabic Name calligraphy
-      ctx.fillStyle = '#152221';
-      ctx.font = `400 ${entry.ar.length > 12 ? 25 : 32}px ${QURAN_FONT}`;
-      ctx.fillText(entry.ar, cx, cy + 8);
+      // Sharpened Arabic Name calligraphy for distance legibility
+      ctx.fillStyle = '#082423';
+      ctx.font = `400 ${entry.ar.length > 12 ? 28 : 36}px ${QURAN_FONT}`;
+      ctx.fillText(entry.ar, cx, cy + 9);
     });
 
     // Bottom subtle gold hairline & caption

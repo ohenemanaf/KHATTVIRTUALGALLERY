@@ -34,7 +34,12 @@ class ArtworkRecord(Base):
 
 
 def build_engine(db_url: str | None = None):
-    url = db_url or os.environ.get("KHATT_DB_URL", f"sqlite:///{DEFAULT_DB_PATH.as_posix()}")
+    url = (
+        db_url
+        or os.environ.get("DATABASE_URL")
+        or os.environ.get("KHATT_DB_URL")
+        or f"sqlite:///{DEFAULT_DB_PATH.as_posix()}"
+    )
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
     if url in ("sqlite:///:memory:", "sqlite://"):
         return create_engine(url, connect_args=connect_args, poolclass=StaticPool)

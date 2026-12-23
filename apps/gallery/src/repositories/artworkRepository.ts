@@ -39,7 +39,9 @@ export interface WeaveResultPayload {
 }
 
 export const DEFAULT_API_BASE_URL: string =
-  (import.meta.env?.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000';
+  import.meta.env?.VITE_API_BASE_URL !== undefined
+    ? String(import.meta.env.VITE_API_BASE_URL)
+    : 'http://localhost:8000';
 
 /**
  * Validates that an unknown payload conforms to the Artwork v1 contract.
@@ -81,7 +83,7 @@ export class ArtworkRepository {
   }
 
   async listArtworks(): Promise<ArtworkV1[]> {
-    if (this.apiBaseUrl) {
+    if (this.apiBaseUrl !== undefined) {
       try {
         const res = await fetch(`${this.apiBaseUrl}/api/v1/artworks`);
         if (res.ok) {
@@ -113,7 +115,7 @@ export class ArtworkRepository {
   }
 
   async weaveComposition(params: WeaveParams): Promise<WeaveResultPayload | null> {
-    if (!this.apiBaseUrl) return null;
+    if (this.apiBaseUrl === undefined) return null;
     try {
       const res = await fetch(`${this.apiBaseUrl}/api/v1/weave`, {
         method: 'POST',
@@ -161,7 +163,7 @@ export class ArtworkRepository {
       else this.items.push(item);
     };
 
-    if (this.apiBaseUrl) {
+    if (this.apiBaseUrl !== undefined) {
       try {
         const res = await fetch(`${this.apiBaseUrl}/api/v1/artworks`, {
           method: 'POST',
@@ -185,7 +187,7 @@ export class ArtworkRepository {
   }
 
   async deleteArtwork(id: string): Promise<void> {
-    if (this.apiBaseUrl) {
+    if (this.apiBaseUrl !== undefined) {
       try {
         await fetch(`${this.apiBaseUrl}/api/v1/artworks/${encodeURIComponent(id)}`, {
           method: 'DELETE',

@@ -474,7 +474,7 @@ export function GrandMosque({
 
       {/* Courtyard Facade Title */}
       <Label
-        position={[0, 10.6, MOSQUE.facadeZ + 0.52]}
+        position={[0, 10.65, MOSQUE.facadeZ + 0.52]}
         fontSize={0.52}
         letterSpacing={0.24}
         color={isNight ? '#cfd6e2' : '#6c6c67'}
@@ -483,17 +483,41 @@ export function GrandMosque({
       >
         KHATT GRAND GALLERY MOSQUE
       </Label>
-      <Label
-        arabic
-        position={[0, 9.75, MOSQUE.facadeZ + 0.52]}
-        fontSize={0.68}
-        color={isNight ? '#b9c4d6' : '#7b7b75'}
-        anchorX="center"
-        anchorY="middle"
-      >
-        مسجد ومعرض خط
-      </Label>
+      <FacadeArabicInscription key={`facade-ar-${fontsReadyTick}-${isNight}`} isNight={isNight} />
     </group>
+  );
+}
+
+/** Connected CanvasTexture Arabic calligraphy plaque (avoids disconnected troika RTL glyphs). */
+function FacadeArabicInscription({ isNight }: { isNight: boolean }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = isNight ? '#d9e0ec' : '#5e5e58';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.direction = 'rtl';
+      ctx.font = '400 108px "KFGQPC Uthmanic", Amiri, serif';
+      ctx.fillText('مسجد ومعرض خط', 512, 134);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }, [isNight]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  return (
+    <mesh position={[0, 9.72, MOSQUE.facadeZ + 0.53]}>
+      <planeGeometry args={[6.4, 1.6]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
   );
 }
 
