@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
-  ALL_PILLARS,
+  COURTYARD_PILLARS,
   FLOOR_HOTSPOTS,
+  INTERIOR_PILLARS,
   MOSQUE,
 } from '../data/halls';
 import type { LightingPreset } from './lightingPresets';
@@ -11,6 +12,8 @@ import { resolveMovement } from './collision';
 import {
   createCalligraphyMedallionTexture,
   createFootprintDiscTexture,
+  createGlulamTimberBumpTexture,
+  createGlulamTimberTexture,
   createMarbleRoughnessTexture,
   createMarbleTexture,
   createMashrabiyaLatticeTexture,
@@ -20,6 +23,7 @@ import {
   createSanctuaryCarpetTexture,
   createWaterNormalTexture,
 } from './materials';
+import { createTimberTreeColumnGeometry } from './timberTreeGeometry';
 import {
   createArchMouldingShape,
   createPointedArchShape,
@@ -69,6 +73,8 @@ export function GrandMosque({
     const rainOfLight = createRainOfLightTexture();
     const carpet = createSanctuaryCarpetTexture();
     const footprint = createFootprintDiscTexture();
+    const timberColor = createGlulamTimberTexture();
+    const timberBump = createGlulamTimberBumpTexture();
     return {
       marble,
       marbleRoughness,
@@ -78,6 +84,8 @@ export function GrandMosque({
       rainOfLight,
       carpet,
       footprint,
+      timberColor,
+      timberBump,
     };
   }, []);
 
@@ -379,14 +387,20 @@ export function GrandMosque({
       <Minaret position={[-23.5, 0, MOSQUE.facadeZ]} plasterBump={textures.plasterBump} />
       <Minaret position={[23.5, 0, MOSQUE.facadeZ]} plasterBump={textures.plasterBump} />
 
-      {/* Monumental Pillars with Octagonal Plinths & Flared Capitals */}
-      <Pillars plasterBump={textures.plasterBump} />
+      {/* Sculptural Glulam Timber Tree-Columns (Cambridge Central Mosque inspo) */}
+      <InteriorTimberTrees
+        timberColor={textures.timberColor}
+        timberBump={textures.timberBump}
+      />
 
-      {/* Instanced Side Colonnade Arches */}
-      <ArcadeArches plasterBump={textures.plasterBump} aisleLightIntensity={preset.aisleLightIntensity} isNight={isNight} />
+      {/* Pure-White Marble Outdoor Courtyard Colonnade Pillars */}
+      <CourtyardWhitePillars plasterBump={textures.plasterBump} />
 
-      {/* Monumental Transverse Pointed Arches Framing the Central Nave (sr-5C0e03S inspo) */}
-      <NaveTransverseArches plasterBump={textures.plasterBump} />
+      {/* Circular Skylight Oculi & Glowing Halo Light Rings in Canopy Bays */}
+      <CanopyOculiAndRings skyColor={preset.envSkyColor} isNight={isNight} />
+
+      {/* Balanced Sanctuary Aisle Fill Lights */}
+      <SanctuaryAisleLights aisleLightIntensity={preset.aisleLightIntensity} isNight={isNight} />
 
       {/* Ottoman-Inspired Concentric Ring Chandelier with Suspended Glass Globe Lanterns */}
       <DomeChandelier
@@ -544,8 +558,53 @@ function Minaret({
   );
 }
 
-/** Instanced white marble pillars with octagonal tapered plinths and flared sculptural capitals. */
-function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
+/** 20 instanced curved glulam timber "Tree of Paradise" columns (1 GPU draw call). */
+function InteriorTimberTrees({
+  timberColor,
+  timberBump,
+}: {
+  timberColor: THREE.Texture;
+  timberBump: THREE.Texture;
+}) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => createTimberTreeColumnGeometry(MOSQUE.height), []);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    INTERIOR_PILLARS.forEach(([x, z], i) => {
+      // Subtle alternating 22.5° twist lets neighboring canopy ribs weave gracefully
+      const rot = (i % 2) * (Math.PI / 8);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+      m.compose(new THREE.Vector3(x, 0, z), q, one);
+      meshRef.current?.setMatrixAt(i, m);
+    });
+    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  return (
+    <instancedMesh
+      castShadow
+      receiveShadow
+      ref={meshRef}
+      args={[geometry, undefined, INTERIOR_PILLARS.length]}
+    >
+      <meshStandardMaterial
+        map={timberColor}
+        bumpMap={timberBump}
+        bumpScale={0.018}
+        roughness={0.68}
+        metalness={0.02}
+      />
+    </instancedMesh>
+  );
+}
+
+/** Instanced pure-white marble pillars for the sunlit outer Courtyard (Riwaq) colonnades. */
+function CourtyardWhitePillars({ plasterBump }: { plasterBump: THREE.Texture }) {
   const shaftRef = useRef<THREE.InstancedMesh>(null);
   const baseRef = useRef<THREE.InstancedMesh>(null);
   const capRef = useRef<THREE.InstancedMesh>(null);
@@ -553,20 +612,12 @@ function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    ALL_PILLARS.forEach(([x, z], i) => {
-      const isInterior = z < MOSQUE.facadeZ;
-      const pillarH = isInterior ? MOSQUE.height : 7.0;
-
-      m.compose(
-        new THREE.Vector3(x, pillarH / 2, z),
-        q,
-        new THREE.Vector3(1, pillarH, 1),
-      );
+    const pillarH = 7.0;
+    COURTYARD_PILLARS.forEach(([x, z], i) => {
+      m.compose(new THREE.Vector3(x, pillarH / 2, z), q, new THREE.Vector3(1, pillarH, 1));
       shaftRef.current?.setMatrixAt(i, m);
-
       m.compose(new THREE.Vector3(x, 0.36, z), q, new THREE.Vector3(1, 1, 1));
       baseRef.current?.setMatrixAt(i, m);
-
       m.compose(new THREE.Vector3(x, pillarH - 0.55, z), q, new THREE.Vector3(1, 1, 1));
       capRef.current?.setMatrixAt(i, m);
     });
@@ -577,7 +628,7 @@ function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
 
   return (
     <group>
-      <instancedMesh castShadow receiveShadow ref={shaftRef} args={[undefined, undefined, ALL_PILLARS.length]}>
+      <instancedMesh castShadow receiveShadow ref={shaftRef} args={[undefined, undefined, COURTYARD_PILLARS.length]}>
         <cylinderGeometry args={[MOSQUE.pillarRadius * 0.9, MOSQUE.pillarRadius, 1, 18]} />
         <meshStandardMaterial
           color={WHITE_STONE}
@@ -587,13 +638,11 @@ function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
           metalness={0.04}
         />
       </instancedMesh>
-      {/* Tapered Octagonal Marble Plinth Base */}
-      <instancedMesh castShadow receiveShadow ref={baseRef} args={[undefined, undefined, ALL_PILLARS.length]}>
+      <instancedMesh castShadow receiveShadow ref={baseRef} args={[undefined, undefined, COURTYARD_PILLARS.length]}>
         <cylinderGeometry args={[0.72, 0.9, 0.72, 8]} />
         <meshStandardMaterial color={TRIM_GREY} roughness={0.55} />
       </instancedMesh>
-      {/* Gracefully Flared Sculptural Capital */}
-      <instancedMesh castShadow receiveShadow ref={capRef} args={[undefined, undefined, ALL_PILLARS.length]}>
+      <instancedMesh castShadow receiveShadow ref={capRef} args={[undefined, undefined, COURTYARD_PILLARS.length]}>
         <cylinderGeometry args={[0.98, 0.56, 1.1, 12]} />
         <meshStandardMaterial color={TRIM_GREY} roughness={0.55} />
       </instancedMesh>
@@ -601,52 +650,90 @@ function Pillars({ plasterBump }: { plasterBump: THREE.Texture }) {
   );
 }
 
-/**
- * Monumental transverse pointed arches spanning the 20m-wide central nave at
- * z = -18, +6, +14 (leaving the central dome bay at z = -4 wide open!).
- */
-function NaveTransverseArches({ plasterBump }: { plasterBump: THREE.Texture }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-  const zs = useMemo(() => [-18, 6, 14], []);
+/** Circular sky-lit ceiling oculi & floating luminous white LED halo rings across the timber vault. */
+function CanopyOculiAndRings({ skyColor, isNight }: { skyColor: string; isNight: boolean }) {
+  const oculusRef = useRef<THREE.InstancedMesh>(null);
+  const ringRef = useRef<THREE.InstancedMesh>(null);
 
-  // Single closed spandrel contour (no hole touching y=0 -> zero phantom bottom bar)
-  const geometry = useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(-10, 0);
-    s.lineTo(-9.15, 0);
-    s.lineTo(-9.15, 0.45);
-    s.quadraticCurveTo(-8.8, 3.85, 0, 4.6);
-    s.quadraticCurveTo(8.8, 3.85, 9.15, 0.45);
-    s.lineTo(9.15, 0);
-    s.lineTo(10, 0);
-    s.lineTo(10, 5.2);
-    s.lineTo(-10, 5.2);
-    s.closePath();
-    return new THREE.ExtrudeGeometry(s, { depth: 0.72, bevelEnabled: false, curveSegments: 22 });
-  }, []);
-
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const centers: [number, number][] = useMemo(
+    () => [
+      // 8 side-aisle bay centers between timber tree-columns
+      [-14, -14],
+      [-14, -6],
+      [-14, 2],
+      [-14, 10],
+      [14, -14],
+      [14, -6],
+      [14, 2],
+      [14, 10],
+      // 4 flanking nave bays outside the central dome
+      [-5.5, -14],
+      [5.5, -14],
+      [-5.5, 10],
+      [5.5, 10],
+    ],
+    [],
+  );
 
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
+    const qFlat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
     const one = new THREE.Vector3(1, 1, 1);
-    zs.forEach((z, i) => {
-      m.compose(new THREE.Vector3(0, MOSQUE.height - 5.2, z - 0.36), q, one);
-      meshRef.current?.setMatrixAt(i, m);
+    centers.forEach(([x, z], i) => {
+      m.compose(new THREE.Vector3(x, MOSQUE.height - 0.04, z), qFlat, one);
+      oculusRef.current?.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(x, 10.85, z), qFlat, one);
+      ringRef.current?.setMatrixAt(i, m);
     });
-    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
-  }, [zs]);
+    if (oculusRef.current) oculusRef.current.instanceMatrix.needsUpdate = true;
+    if (ringRef.current) ringRef.current.instanceMatrix.needsUpdate = true;
+  }, [centers]);
 
   return (
-    <instancedMesh castShadow receiveShadow ref={meshRef} args={[geometry, undefined, zs.length]}>
-      <meshStandardMaterial
-        color={WHITE_STONE}
-        bumpMap={plasterBump}
-        bumpScale={PLASTER_BUMP}
-        roughness={0.82}
-      />
-    </instancedMesh>
+    <group>
+      <instancedMesh ref={oculusRef} args={[undefined, undefined, centers.length]}>
+        <circleGeometry args={[1.65, 28]} />
+        <meshStandardMaterial
+          color={skyColor}
+          emissive={skyColor}
+          emissiveIntensity={isNight ? 0.14 : 0.82}
+          roughness={0.2}
+        />
+      </instancedMesh>
+      <instancedMesh ref={ringRef} args={[undefined, undefined, centers.length]}>
+        <torusGeometry args={[1.45, 0.075, 10, 36]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          emissive="#fff9ec"
+          emissiveIntensity={isNight ? 1.55 : 0.9}
+          roughness={0.25}
+        />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/** Balanced fill lights illuminating the white walls and artworks between the timber tree-columns. */
+function SanctuaryAisleLights({
+  aisleLightIntensity,
+  isNight,
+}: {
+  aisleLightIntensity: number;
+  isNight: boolean;
+}) {
+  return (
+    <group>
+      {[-14, 14].map((lx) => (
+        <pointLight
+          key={lx}
+          position={[lx, 8.2, -2]}
+          intensity={isNight ? aisleLightIntensity * 1.45 : aisleLightIntensity * 0.95}
+          distance={40}
+          decay={1.15}
+          color={isNight ? '#ffefd6' : '#ffffff'}
+        />
+      ))}
+    </group>
   );
 }
 
@@ -703,14 +790,14 @@ function ClerestoryWindows({ skyColor, isNight }: { skyColor: string; isNight: b
   );
 }
 
-/** 4 Ottoman-inspired circular calligraphic medallions (Levha) on the inner nave piers. */
+/** 4 Ottoman-inspired circular calligraphic medallions (Levha) mounted cleanly on the pure-white walls. */
 function CalligraphyMedallions() {
   const items = useMemo(
     () => [
-      { word: 'نور', pos: [-9.25, 7.6, -17.35] as [number, number, number], rotY: 0 },
-      { word: 'سلام', pos: [9.25, 7.6, -17.35] as [number, number, number], rotY: 0 },
-      { word: 'حكمة', pos: [-9.25, 7.6, 5.35] as [number, number, number], rotY: Math.PI },
-      { word: 'جمال', pos: [9.25, 7.6, 5.35] as [number, number, number], rotY: Math.PI },
+      { word: 'نور', pos: [-7.2, 6.8, MOSQUE.northZ + 0.42] as [number, number, number], rotY: 0 },
+      { word: 'سلام', pos: [7.2, 6.8, MOSQUE.northZ + 0.42] as [number, number, number], rotY: 0 },
+      { word: 'حكمة', pos: [-7.2, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI },
+      { word: 'جمال', pos: [7.2, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI },
     ],
     [],
   );
@@ -840,76 +927,6 @@ function RainOfLightProjection({
         depthWrite={false}
       />
     </mesh>
-  );
-}
-
-/** Instanced pointed-arch spandrels spanning every 8m side colonnade bay (1 draw call). */
-function ArcadeArches({
-  plasterBump,
-  aisleLightIntensity,
-  isNight,
-}: {
-  plasterBump: THREE.Texture;
-  aisleLightIntensity: number;
-  isNight: boolean;
-}) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-
-  const placements = useMemo(() => {
-    const xs = [-18, -10, 10, 18];
-    const bayCentersZ = [-14, -6, 2, 10];
-    const list: [number, number][] = [];
-    for (const x of xs) {
-      for (const z of bayCentersZ) list.push([x, z]);
-    }
-    return list;
-  }, []);
-
-  // Single closed spandrel contour (clean open pointed arch underneath)
-  const geometry = useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(-4, 0);
-    s.lineTo(-3.35, 0);
-    s.lineTo(-3.35, 0.35);
-    s.quadraticCurveTo(-3.35, 2.35, 0, 2.85);
-    s.quadraticCurveTo(3.35, 2.35, 3.35, 0.35);
-    s.lineTo(3.35, 0);
-    s.lineTo(4, 0);
-    s.lineTo(4, 3.6);
-    s.lineTo(-4, 3.6);
-    s.closePath();
-    return new THREE.ExtrudeGeometry(s, { depth: 0.76, bevelEnabled: false, curveSegments: 18 });
-  }, []);
-
-  useEffect(() => () => geometry.dispose(), [geometry]);
-
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-    const one = new THREE.Vector3(1, 1, 1);
-    placements.forEach(([x, z], i) => {
-      m.compose(new THREE.Vector3(x - 0.38, MOSQUE.height - 3.6, z), q, one);
-      meshRef.current?.setMatrixAt(i, m);
-    });
-    if (meshRef.current) meshRef.current.instanceMatrix.needsUpdate = true;
-  }, [placements]);
-
-  return (
-    <group>
-      <instancedMesh castShadow receiveShadow ref={meshRef} args={[geometry, undefined, placements.length]}>
-        <meshStandardMaterial color={WHITE_STONE} bumpMap={plasterBump} bumpScale={PLASTER_BUMP} roughness={0.82} />
-      </instancedMesh>
-      {[-14, 14].map((lx) => (
-        <pointLight
-          key={lx}
-          position={[lx, 7.8, -2]}
-          intensity={isNight ? aisleLightIntensity * 1.45 : aisleLightIntensity * 0.9}
-          distance={38}
-          decay={1.15}
-          color={isNight ? '#ffefd6' : '#ffffff'}
-        />
-      ))}
-    </group>
   );
 }
 

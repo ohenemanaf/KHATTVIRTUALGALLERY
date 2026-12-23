@@ -680,3 +680,120 @@ export function createQiblaFriezeTexture(): THREE.CanvasTexture {
   texture.anisotropy = 4;
   return texture;
 }
+
+/**
+ * Procedural pale European spruce / larch glulam laminated timber texture (512x512).
+ * Inspired by Cambridge Central Mosque's warm, sunlit curved timber tree-columns.
+ */
+export function createGlulamTimberTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm pale spruce base
+  ctx.fillStyle = '#d8ad78';
+  ctx.fillRect(0, 0, size, size);
+
+  // Laminated longitudinal lamella strips with natural plank-to-plank variation
+  const strips = 8;
+  const stripW = size / strips;
+  const tones = ['#d2a46d', '#dfb784', '#c9975e', '#e2bc8b', '#d5a871', '#dcb27d', '#cfa068', '#e4be8d'];
+  for (let s = 0; s < strips; s++) {
+    const x0 = s * stripW;
+    ctx.fillStyle = tones[s % tones.length];
+    ctx.fillRect(x0, 0, stripW, size);
+
+    // Subtle organic longitudinal grain fibers
+    for (let g = 0; g < 18; g++) {
+      const gx = x0 + ((g + 0.5) / 18) * stripW;
+      ctx.strokeStyle = g % 2 === 0 ? 'rgba(130, 82, 34, 0.09)' : 'rgba(255, 236, 206, 0.09)';
+      ctx.lineWidth = 0.8 + (g % 3) * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      for (let y = 0; y <= size; y += 32) {
+        const wave = Math.sin(y * 0.015 + s * 2.1 + g * 0.6) * 2.2;
+        ctx.lineTo(gx + wave, y);
+      }
+      ctx.stroke();
+    }
+
+    // Subtle lamella glue seam between strips
+    ctx.fillStyle = 'rgba(112, 68, 28, 0.24)';
+    ctx.fillRect(x0, 0, 1.4, size);
+  }
+
+  // Deterministic small spruce knots
+  const knots = [
+    [92, 130, 5, 11],
+    [220, 310, 4, 9],
+    [352, 85, 4.5, 10],
+    [418, 390, 5.5, 12],
+    [156, 440, 3.8, 8],
+    [290, 210, 4.2, 9],
+  ];
+  for (const [kx, ky, rx, ry] of knots) {
+    ctx.save();
+    ctx.translate(kx, ky);
+    ctx.fillStyle = 'rgba(118, 72, 32, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(136, 86, 40, 0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx + 3, ry + 5, 0.08, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Deterministic grayscale longitudinal wood-grain bump map (256x256) so natural
+ * daylight and golden hour graze realistically across the curved glulam ribs.
+ */
+export function createGlulamTimberBumpTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, size, size);
+
+  const strips = 8;
+  const stripW = size / strips;
+  for (let s = 0; s < strips; s++) {
+    const x0 = s * stripW;
+    // Slight height offset at glue seams
+    ctx.fillStyle = '#505050';
+    ctx.fillRect(x0, 0, 1.5, size);
+
+    for (let g = 0; g < 16; g++) {
+      const gx = x0 + ((g + 0.5) / 16) * stripW;
+      ctx.strokeStyle = g % 2 === 0 ? 'rgba(65,65,65,0.45)' : 'rgba(195,195,195,0.38)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      for (let y = 0; y <= size; y += 24) {
+        ctx.lineTo(gx + Math.sin(y * 0.025 + s * 1.9 + g * 0.7) * 1.6, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 4;
+  return texture;
+}
