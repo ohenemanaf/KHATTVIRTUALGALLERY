@@ -6,6 +6,7 @@ import { toArabicDigits } from '../data/quranPaginator';
 
 interface AsmaMonumentalWallsProps {
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
+  onHoverHint?: (hint: string | null) => void;
 }
 
 const ALABASTER = '#fcf7ea';
@@ -205,9 +206,17 @@ function createKeyVersesAtlasTexture(): THREE.CanvasTexture {
  * - East Pier (+8.0): All 99 Names of Allah (أسماء الله الحسنى)
  * - West Pier (-8.0): 6 Iconic Key Quranic Verses (آيات مختارة)
  */
-export function AsmaMonumentalWalls({ onOpenAsmaModal }: AsmaMonumentalWallsProps) {
+export function AsmaMonumentalWalls({ onOpenAsmaModal, onHoverHint }: AsmaMonumentalWallsProps) {
   const [hovered, setHovered] = useState<'names' | 'verses' | null>(null);
   const [fontsTick, setFontsTick] = useState(0);
+
+  useEffect(
+    () => () => {
+      onHoverHint?.(null);
+      document.body.style.cursor = 'auto';
+    },
+    [onHoverHint],
+  );
 
   useEffect(() => {
     let active = true;
@@ -253,14 +262,21 @@ export function AsmaMonumentalWalls({ onOpenAsmaModal }: AsmaMonumentalWallsProp
               e.stopPropagation();
               setHovered(p.id);
               document.body.style.cursor = 'pointer';
+              onHoverHint?.(
+                p.id === 'names'
+                  ? '99 Names of Allah · أسماء الله الحسنى — Click to explore & create'
+                  : 'Key Quranic Verses · آيات مختارة — Click to read or open in Mushaf',
+              );
             }}
             onPointerOut={() => {
               setHovered((cur) => (cur === p.id ? null : cur));
               document.body.style.cursor = 'auto';
+              onHoverHint?.(null);
             }}
             onClick={(e) => {
               if (e.delta > 6) return;
               e.stopPropagation();
+              onHoverHint?.(null);
               onOpenAsmaModal?.(p.id);
             }}
           >

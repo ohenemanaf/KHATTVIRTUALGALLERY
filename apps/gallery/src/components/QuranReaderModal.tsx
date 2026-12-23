@@ -372,20 +372,20 @@ function MushafPageView({
               )}
 
               {showTranslation ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                   {block.verses.map((v) => (
                     <div
                       key={v.id}
                       style={{
                         borderBottom: '1px solid rgba(107, 68, 32, 0.14)',
-                        paddingBottom: '0.42rem',
+                        paddingBottom: '0.34rem',
                       }}
                     >
                       <div
                         style={{
                           fontFamily: 'var(--font-quran)',
                           fontSize: `${page.primarySurahId === 1 ? arabicSize * 1.06 : arabicSize}rem`,
-                          lineHeight: 2.15,
+                          lineHeight: 1.98,
                           color: '#171512',
                           textAlign: 'right',
                           wordSpacing: '0.06em',
@@ -471,7 +471,7 @@ export function QuranReaderModal({
   onMinimizeToStand,
   onReturnToShelf,
 }: QuranReaderModalProps) {
-  const [arabicSize, setArabicSize] = useState(1.38);
+  const [arabicSize, setArabicSize] = useState(1.24);
   const [showTranslation, setShowTranslation] = useState(true);
   const [showSurahIndex, setShowSurahIndex] = useState(false);
   const [surahQuery, setSurahQuery] = useState('');
@@ -1379,6 +1379,16 @@ export function QuranReaderModal({
               </button>
             );
           })}
+        </div>
+        <div
+          style={{
+            textAlign: 'center',
+            fontSize: '0.66rem',
+            color: '#6e6e73',
+            letterSpacing: '0.01em',
+          }}
+        >
+          Drag pages, click edges, or use ← / → keys
         </div>
       </div>
     </div>

@@ -81,8 +81,8 @@ export const FLOOR_HOTSPOTS: readonly { id: string; x: number; z: number; rotY: 
   { id: 'grand-arch', x: 0, z: 21, rotY: 0, label: 'Grand Entrance Archway' },
   { id: 'sanctuary', x: 0, z: 7, rotY: 0, label: 'Grand Pillar Sanctuary' },
   { id: 'mihrab', x: 0, z: -14, rotY: 0, label: 'Mihrab & Minbar' },
-  { id: 'west-gallery', x: -14, z: -2, rotY: Math.PI / 2, label: 'West Colonnade Gallery' },
-  { id: 'east-gallery', x: 14, z: -2, rotY: -Math.PI / 2, label: 'East Colonnade Gallery' },
+  { id: 'west-gallery', x: -21.2, z: -2, rotY: Math.PI / 2, label: 'West Colonnade Gallery' },
+  { id: 'east-gallery', x: 21.2, z: -2, rotY: -Math.PI / 2, label: 'East Colonnade Gallery' },
 ];
 
 const BASE_WHITE = {
@@ -133,7 +133,7 @@ export const HALLS: Record<HallId, HallDefinition> = {
     name: 'West Colonnade Gallery',
     arabicName: 'رواق المعرض الغربي',
     subtitle: 'Western wall artworks between marble pillars',
-    spawn: [-14, 1.75, -2],
+    spawn: [-21.2, 1.75, -2],
     spawnYaw: Math.PI / 2,
   },
   'ivory-minimalist': {
@@ -142,7 +142,7 @@ export const HALLS: Record<HallId, HallDefinition> = {
     name: 'East Colonnade Gallery',
     arabicName: 'رواق المعرض الشرقي',
     subtitle: 'Eastern wall artworks between marble pillars',
-    spawn: [14, 1.75, -2],
+    spawn: [21.2, 1.75, -2],
     spawnYaw: -Math.PI / 2,
   },
   'night-exhibition': {

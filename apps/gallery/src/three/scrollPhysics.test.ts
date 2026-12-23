@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HALL_LIST } from '../data/halls';
 import {
   BASE_FOV,
   JOURNEY_END_Z,
@@ -11,6 +12,7 @@ import {
   computeJourneyProgress,
   computeWalkBob,
   dampValue,
+  detectHallFromPosition,
   normalizeWheelDelta,
 } from './scrollPhysics';
 
@@ -67,5 +69,17 @@ describe('scrollPhysics', () => {
     expect(computeJourneyProgress(-13.2)).toBeCloseTo(54.2 / 65, 4); // ~0.8338 Qibla
     expect(computeJourneyProgress(JOURNEY_END_Z)).toBe(1);
     expect(computeJourneyProgress(-40)).toBe(1);
+  });
+
+  it('detectHallFromPosition maps every HALL_LIST spawn to its own HallId', () => {
+    for (const hall of HALL_LIST) {
+      expect(detectHallFromPosition(hall.spawn[0], hall.spawn[2])).toBe(hall.id);
+    }
+    expect(detectHallFromPosition(0, 20)).toBe('entrance');
+    expect(detectHallFromPosition(0, 0)).toBe('typography');
+    expect(detectHallFromPosition(12, -16)).toBe('night-exhibition');
+    expect(detectHallFromPosition(-14, 4)).toBe('turquoise');
+    expect(detectHallFromPosition(14, 4)).toBe('ivory-minimalist');
+    expect(detectHallFromPosition(0, -18)).toBe('royal-gold');
   });
 });

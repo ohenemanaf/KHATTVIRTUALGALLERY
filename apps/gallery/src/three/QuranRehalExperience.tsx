@@ -33,6 +33,7 @@ interface QuranRehalExperienceProps {
   onReturnedToShelf: () => void;
   onReopenReader: () => void;
   onFlipFrom3D: (direction: 'next' | 'prev') => void;
+  onHoverHint?: (hint: string | null) => void;
 }
 
 const WALNUT_DARK = '#422612';
@@ -300,9 +301,18 @@ export function QuranRehalExperience({
   onReturnedToShelf,
   onReopenReader,
   onFlipFrom3D,
+  onHoverHint,
 }: QuranRehalExperienceProps) {
   const [hoveredStand, setHoveredStand] = useState(false);
   const [fontsTick, setFontsTick] = useState(0);
+
+  useEffect(
+    () => () => {
+      onHoverHint?.(null);
+      document.body.style.cursor = 'auto';
+    },
+    [onHoverHint],
+  );
 
   const bookGroupRef = useRef<THREE.Group>(null);
   const leftWingPivotRef = useRef<THREE.Group>(null);
@@ -470,14 +480,21 @@ export function QuranRehalExperience({
           e.stopPropagation();
           setHoveredStand(true);
           document.body.style.cursor = 'pointer';
+          onHoverHint?.(
+            phase === 'open'
+              ? 'Carved Kursi Stand — Click to reopen the Mushaf reader'
+              : 'Carved Kursi Stand — Click to summon the Noble Quran',
+          );
         }}
         onPointerOut={() => {
           setHoveredStand(false);
           document.body.style.cursor = 'auto';
+          onHoverHint?.(null);
         }}
         onClick={(e) => {
           if (e.delta > 6) return;
           e.stopPropagation();
+          onHoverHint?.(null);
           if (phase === 'idle') {
             onSummonFromShelf([0, 2.55, MOSQUE.northZ + 0.65], 1);
           } else if (phase === 'open') {

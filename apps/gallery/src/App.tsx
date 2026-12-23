@@ -79,6 +79,7 @@ export function App() {
   });
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [hoverHint, setHoverHint] = useState<string | null>(null);
 
   // Interactive 3D Quran Shelf -> Rehal Stand -> RTL Page-Flipping Mushaf state
   const [quranPhase, setQuranPhase] = useState<QuranBookPhase>('idle');
@@ -129,6 +130,7 @@ export function App() {
   /** Opens the floating side sheet AND glides the camera smoothly up to view the artwork live on the wall. */
   const handleSelectArtwork = useCallback(
     (artwork: ArtworkV1, worldPos?: [number, number, number], rotationY?: number) => {
+      setHoverHint(null);
       setSelectedArtwork(artwork);
       const slot = slotMap.get(artwork.id);
       const resolvedPos = worldPos ?? slot?.pos;
@@ -172,6 +174,7 @@ export function App() {
   }, []);
 
   const handleOpenStudio = useCallback(() => {
+    setHoverHint(null);
     setEditingArtwork(null);
     setStudioInspiration({
       designStyle: 'Geometric Interweaving',
@@ -242,6 +245,7 @@ export function App() {
   const handleClickQuranShelf = useCallback(
     (origin: [number, number, number]) => {
       void ensureQuranLoaded();
+      setHoverHint(null);
       setSelectedArtwork(null);
       setShowDirectory(false);
       setStudioInspiration(null);
@@ -457,6 +461,8 @@ export function App() {
         onUserInterruptWalk={() => setIsGuidedTour(false)}
         onWalkProgress={setWalkIndicator}
         onJourneyProgress={setJourneyProgress}
+        onZoneChange={setActiveHall}
+        onHoverHint={setHoverHint}
         onSelectArtwork={handleSelectArtwork}
         quranPhase={quranPhase}
         quranShelfOrigin={quranShelfOrigin}
@@ -469,7 +475,10 @@ export function App() {
         onQuranReturnedToShelf={handleQuranReturnedStep}
         onQuranReopenReader={() => setQuranReaderVisible(true)}
         onQuranFlipFrom3D={handleFlipQuranFrom3D}
-        onOpenAsmaModal={(tab) => setAsmaModalTab(tab)}
+        onOpenAsmaModal={(tab) => {
+          setHoverHint(null);
+          setAsmaModalTab(tab);
+        }}
         suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
       />
 
@@ -482,15 +491,23 @@ export function App() {
         isGuidedTour={isGuidedTour}
         onToggleGuidedTour={handleToggleGuidedTour}
         onSelectHall={handleSelectHall}
-        onOpenDirectory={() => setShowDirectory(true)}
+        onOpenDirectory={() => {
+          setHoverHint(null);
+          setShowDirectory(true);
+        }}
         onOpenStudio={handleOpenStudio}
         showFloorplan={showFloorplan}
         onToggleFloorplan={() => setShowFloorplan((v) => !v)}
         journeyProgress={journeyProgress}
         onOpenQuran={() => handleClickQuranShelf([0, 2.55, MOSQUE.northZ + 0.65])}
         isQuranOpen={quranPhase !== 'idle'}
-        onOpenAsmaModal={(tab) => setAsmaModalTab(tab)}
+        onOpenAsmaModal={(tab) => {
+          setHoverHint(null);
+          setAsmaModalTab(tab);
+        }}
         isAsmaOpen={asmaModalTab !== null}
+        hoverHint={hoverHint}
+        hideDock={Boolean(showDirectory || studioInspiration || asmaModalTab || quranReaderVisible)}
         onMobileInputChange={setMobileInput}
       />
 

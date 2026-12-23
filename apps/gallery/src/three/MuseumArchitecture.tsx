@@ -49,6 +49,7 @@ interface GrandMosqueProps {
   walkIndicator?: { x: number; z: number } | null;
   onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
+  onHoverHint?: (hint: string | null) => void;
 }
 
 const WHITE_STONE = '#ffffff';
@@ -69,6 +70,7 @@ export function GrandMosque({
   walkIndicator,
   onClickQuranShelf,
   onOpenAsmaModal,
+  onHoverHint,
 }: GrandMosqueProps) {
   const { camera } = useThree();
   const hoverFootprintRef = useRef<THREE.Mesh>(null);
@@ -453,7 +455,7 @@ export function GrandMosque({
       <CalligraphyMedallions key={`med-${fontsReadyTick}`} />
 
       {/* Monumental 99 Names of Allah & Key Verses Tablets on Interior South Facade Piers */}
-      <AsmaMonumentalWalls onOpenAsmaModal={onOpenAsmaModal} />
+      <AsmaMonumentalWalls onOpenAsmaModal={onOpenAsmaModal} onHoverHint={onHoverHint} />
 
       {/* Fast Rippling Reflecting Pool in the Outer Courtyard */}
       <CourtyardReflectingPool
@@ -470,6 +472,7 @@ export function GrandMosque({
         mihrabIntensity={preset.mihrabIntensity}
         isNight={isNight}
         onClickQuranShelf={onClickQuranShelf}
+        onHoverHint={onHoverHint}
       />
 
       {/* Courtyard Facade Title */}
@@ -501,7 +504,7 @@ function FacadeArabicInscription({ isNight }: { isNight: boolean }) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.direction = 'rtl';
-      ctx.font = '400 108px "KFGQPC Uthmanic", Amiri, serif';
+      ctx.font = '400 112px Amiri, "KFGQPC Uthmanic", serif';
       ctx.fillText('مسجد ومعرض خط', 512, 134);
     }
     const tex = new THREE.CanvasTexture(canvas);
@@ -1651,15 +1654,25 @@ function QiblaTripartiteSanctuary({
   mihrabIntensity,
   isNight,
   onClickQuranShelf,
+  onHoverHint,
 }: {
   plasterBump: THREE.Texture;
   bookshelfTexture: THREE.Texture;
   mihrabIntensity: number;
   isNight: boolean;
   onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
+  onHoverHint?: (hint: string | null) => void;
 }) {
   const [hoveredAlcove, setHoveredAlcove] = useState<number | null>(null);
   const friezeTex = useMemo(() => createQiblaFriezeTexture(), []);
+
+  useEffect(
+    () => () => {
+      onHoverHint?.(null);
+      document.body.style.cursor = 'auto';
+    },
+    [onHoverHint],
+  );
   const crestWords = useMemo(() => ['المؤمن', 'السلام', 'القدوس'], []);
   const crestTextures = useMemo(
     () => crestWords.map((word) => createAlcoveCalligraphyCrestTexture(word)),
@@ -1759,14 +1772,17 @@ function QiblaTripartiteSanctuary({
               e.stopPropagation();
               setHoveredAlcove(idx);
               document.body.style.cursor = 'pointer';
+              onHoverHint?.('Click to open the Noble Quran on the stand');
             }}
             onPointerOut={() => {
               setHoveredAlcove((cur) => (cur === idx ? null : cur));
               document.body.style.cursor = 'auto';
+              onHoverHint?.(null);
             }}
             onClick={(e) => {
               if (e.delta > 6) return;
               e.stopPropagation();
+              onHoverHint?.(null);
               onClickQuranShelf?.([ax, 2.55, MOSQUE.northZ + 0.65], idx);
             }}
           >

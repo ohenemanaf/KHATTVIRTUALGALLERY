@@ -9,6 +9,7 @@ interface ArtworkFrameProps {
   position: [number, number, number];
   rotationY?: number;
   onSelect: (artwork: ArtworkV1, worldPos: [number, number, number], rotationY: number) => void;
+  onHoverHint?: (hint: string | null) => void;
 }
 
 /**
@@ -21,9 +22,18 @@ export function ArtworkFrame({
   position,
   rotationY = 0,
   onSelect,
+  onHoverHint,
 }: ArtworkFrameProps) {
   const [hovered, setHovered] = useState(false);
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+
+  useEffect(
+    () => () => {
+      onHoverHint?.(null);
+      document.body.style.cursor = 'auto';
+    },
+    [onHoverHint],
+  );
 
   useEffect(() => {
     let active = true;
@@ -159,13 +169,17 @@ export function ArtworkFrame({
           e.stopPropagation();
           setHovered(true);
           document.body.style.cursor = 'pointer';
+          onHoverHint?.(`${artwork.title.en} · ${artwork.title.ar} — Click to inspect & download`);
         }}
         onPointerOut={() => {
           setHovered(false);
           document.body.style.cursor = 'auto';
+          onHoverHint?.(null);
         }}
         onClick={(e) => {
+          if (e.delta > 6) return;
           e.stopPropagation();
+          onHoverHint?.(null);
           onSelect(artwork, position, rotationY);
         }}
       >
@@ -179,13 +193,17 @@ export function ArtworkFrame({
           e.stopPropagation();
           setHovered(true);
           document.body.style.cursor = 'pointer';
+          onHoverHint?.(`${artwork.title.en} · ${artwork.title.ar} — Click to inspect & download`);
         }}
         onPointerOut={() => {
           setHovered(false);
           document.body.style.cursor = 'auto';
+          onHoverHint?.(null);
         }}
         onClick={(e) => {
+          if (e.delta > 6) return;
           e.stopPropagation();
+          onHoverHint?.(null);
           onSelect(artwork, position, rotationY);
         }}
       >

@@ -25,6 +25,8 @@ interface MuseumSceneProps {
   onUserInterruptWalk: () => void;
   onWalkProgress: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
+  onZoneChange?: (hallId: HallId) => void;
+  onHoverHint?: (hint: string | null) => void;
   onSelectArtwork: (artwork: ArtworkV1, worldPos: [number, number, number], rotationY: number) => void;
   quranPhase: QuranBookPhase;
   quranShelfOrigin: [number, number, number];
@@ -77,6 +79,8 @@ export function MuseumScene({
   onUserInterruptWalk,
   onWalkProgress,
   onJourneyProgress,
+  onZoneChange,
+  onHoverHint,
   onSelectArtwork,
   quranPhase,
   quranShelfOrigin,
@@ -97,10 +101,11 @@ export function MuseumScene({
   const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
 
   return (
-    <Canvas
-      shadows
-      style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
-      camera={{ fov: 64, near: 0.1, far: 180, position: initialWaypoint.spawn }}
+    <div style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', overflow: 'hidden' }}>
+      <Canvas
+        shadows
+        style={{ width: '100%', height: '100%', display: 'block' }}
+        camera={{ fov: 64, near: 0.1, far: 180, position: initialWaypoint.spawn }}
       dpr={[1, 1.5]}
       gl={{
         antialias: true,
@@ -185,6 +190,7 @@ export function MuseumScene({
           walkIndicator={walkIndicator}
           onClickQuranShelf={onClickQuranShelf}
           onOpenAsmaModal={onOpenAsmaModal}
+          onHoverHint={onHoverHint}
         />
 
         <QuranRehalExperience
@@ -199,6 +205,7 @@ export function MuseumScene({
           onReturnedToShelf={onQuranReturnedToShelf}
           onReopenReader={onQuranReopenReader}
           onFlipFrom3D={onQuranFlipFrom3D}
+          onHoverHint={onHoverHint}
         />
 
         {artworks.map((art) => {
@@ -211,6 +218,7 @@ export function MuseumScene({
               position={slot.pos}
               rotationY={slot.rotY}
               onSelect={onSelectArtwork}
+              onHoverHint={onHoverHint}
             />
           );
         })}
@@ -219,12 +227,15 @@ export function MuseumScene({
           walkGoal={walkGoal}
           isGuidedTour={isGuidedTour}
           mobileInput={mobileInput}
+          initialYaw={initialWaypoint.spawnYaw}
           onUserInterruptWalk={onUserInterruptWalk}
           onWalkProgress={onWalkProgress}
           onJourneyProgress={onJourneyProgress}
+          onZoneChange={onZoneChange}
           suspendKeyboard={suspendKeyboard}
         />
       </Suspense>
-    </Canvas>
+      </Canvas>
+    </div>
   );
 }

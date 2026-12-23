@@ -1,3 +1,5 @@
+import type { HallId } from '../contracts/artwork';
+
 export const BASE_FOV = 64;
 export const MIN_FOV = 42;
 export const MAX_FOV = 72;
@@ -55,4 +57,17 @@ export function computeWalkBob(phase: number, speedMps: number): number {
 export function computeJourneyProgress(z: number): number {
   const raw = (JOURNEY_START_Z - z) / (JOURNEY_START_Z - JOURNEY_END_Z);
   return Math.max(0, Math.min(1, raw));
+}
+
+/**
+ * Pure spatial classifier mapping a camera (x, z) position inside the Grand Mosque
+ * complex to its logical exhibition zone. Every HALL_LIST spawn maps to itself.
+ */
+export function detectHallFromPosition(x: number, z: number): HallId {
+  if (z >= 18) return 'entrance';
+  if (z <= -11 && Math.abs(x) <= 9) return 'royal-gold';
+  if (z <= -11 && Math.abs(x) > 9) return 'night-exhibition';
+  if (x <= -9.5) return 'turquoise';
+  if (x >= 9.5) return 'ivory-minimalist';
+  return 'typography';
 }

@@ -43,6 +43,29 @@ body,
   -moz-osx-font-smoothing: grayscale;
 }
 
+canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-only {
+  display: none !important;
+}
+
+.desktop-only {
+  display: inline-flex;
+}
+
 button {
   font-family: inherit;
   cursor: pointer;
@@ -132,6 +155,14 @@ input:focus-visible {
 
   .desktop-scroll-rail {
     display: none !important;
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: inline-flex !important;
   }
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
+import type { HallId } from '../contracts/artwork';
 import { spatialAudio } from '../audio/ambientSound';
 import { resolveMovement } from './collision';
 import {
@@ -13,6 +14,7 @@ import {
   computeJourneyProgress,
   computeWalkBob,
   dampValue,
+  detectHallFromPosition,
   normalizeWheelDelta,
 } from './scrollPhysics';
 
@@ -32,9 +34,11 @@ interface PlayerControllerProps {
   walkGoal: WalkGoal | null;
   isGuidedTour: boolean;
   mobileInput: MobileMoveInput;
+  initialYaw?: number;
   onUserInterruptWalk: () => void;
   onWalkProgress?: (pos: { x: number; z: number } | null) => void;
   onJourneyProgress?: (percent: number) => void;
+  onZoneChange?: (hallId: HallId) => void;
   suspendKeyboard?: boolean;
 }
 
@@ -72,19 +76,22 @@ export function PlayerController({
   walkGoal,
   isGuidedTour,
   mobileInput,
+  initialYaw = 0,
   onUserInterruptWalk,
   onWalkProgress,
   onJourneyProgress,
+  onZoneChange,
   suspendKeyboard = false,
 }: PlayerControllerProps) {
   const { camera, gl } = useThree();
   const keys = useRef<Record<string, boolean>>({});
-  const yaw = useRef(0);
+  const yaw = useRef(initialYaw);
   const pitch = useRef(0);
   const isDragging = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
   const walkQueue = useRef<{ x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[]>([]);
   const pendingLookAt = useRef<[number, number, number] | null>(null);
+  const pendingYaw = useRef<number | null>(null);
   const tourIndex = useRef(0);
   const scrollForwardVel = useRef(0);
   const scrollYawVel = useRef(0);
@@ -92,6 +99,7 @@ export function PlayerController({
   const smoothedSpeed = useRef(0);
   const bobPhase = useRef(0);
   const lastReportedProgress = useRef(-1);
+  const lastReportedZone = useRef<HallId | null>(null);
 
   // Queue smooth footprint-glide waypoints whenever walkGoal changes
   useEffect(() => {
@@ -103,6 +111,7 @@ export function PlayerController({
     const toOutside = finalTarget.z >= MOSQUE.facadeZ;
 
     pendingLookAt.current = finalTarget.lookAt ?? null;
+    pendingYaw.current = null;
 
     const path: { x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[] = [];
     if (fromOutside !== toOutside) {
@@ -117,6 +126,7 @@ export function PlayerController({
     if (isGuidedTour) {
       walkQueue.current = [];
       pendingLookAt.current = null;
+      pendingYaw.current = null;
       tourIndex.current = 0;
     }
   }, [isGuidedTour]);
@@ -132,9 +142,10 @@ export function PlayerController({
         targetBaseFov.current = BASE_FOV;
       }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current) {
+        if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current || pendingYaw.current !== null) {
           walkQueue.current = [];
           pendingLookAt.current = null;
+          pendingYaw.current = null;
           onWalkProgress?.(null);
           onUserInterruptWalk();
         }
@@ -150,6 +161,7 @@ export function PlayerController({
       if (e.button !== 0) return;
       isDragging.current = true;
       pendingLookAt.current = null;
+      pendingYaw.current = null;
       lastPointer.current = { x: e.clientX, y: e.clientY };
     };
     const onPointerMove = (e: PointerEvent) => {
@@ -173,9 +185,10 @@ export function PlayerController({
         return;
       }
 
-      if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current) {
+      if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current || pendingYaw.current !== null) {
         walkQueue.current = [];
         pendingLookAt.current = null;
+        pendingYaw.current = null;
         onWalkProgress?.(null);
         onUserInterruptWalk();
       }
@@ -214,6 +227,7 @@ export function PlayerController({
 
     if (mobileInput.lookDeltaX !== 0 || mobileInput.lookDeltaY !== 0) {
       pendingLookAt.current = null;
+      pendingYaw.current = null;
       yaw.current -= mobileInput.lookDeltaX * 0.004;
       pitch.current = Math.max(-0.85, Math.min(0.85, pitch.current - mobileInput.lookDeltaY * 0.004));
     }
@@ -278,7 +292,7 @@ export function PlayerController({
             const finished = walkQueue.current.shift();
             if (walkQueue.current.length === 0) {
               if (finished?.yaw !== undefined && !finished.lookAt) {
-                yaw.current = lerpAngle(yaw.current, finished.yaw, 0.35);
+                pendingYaw.current = finished.yaw;
               }
               onWalkProgress?.(null);
             }
@@ -323,6 +337,17 @@ export function PlayerController({
         const desiredPitch = Math.atan2(ly, horiz);
         yaw.current = lerpAngle(yaw.current, desiredYaw, Math.min(1, dt * 6.5));
         pitch.current += (desiredPitch - pitch.current) * Math.min(1, dt * 6.5);
+      } else if (pendingYaw.current !== null && !isDragging.current) {
+        // Finish turning smoothly toward the destination landmark yaw once arrived
+        yaw.current = lerpAngle(yaw.current, pendingYaw.current, Math.min(1, dt * 6.5));
+        pitch.current += (0 - pitch.current) * Math.min(1, dt * 6.5);
+        let diff = ((pendingYaw.current - yaw.current + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < 0.008 && Math.abs(pitch.current) < 0.008) {
+          yaw.current = pendingYaw.current;
+          pitch.current = 0;
+          pendingYaw.current = null;
+        }
       }
     }
 
@@ -348,6 +373,16 @@ export function PlayerController({
       if (pct !== lastReportedProgress.current) {
         lastReportedProgress.current = pct;
         onJourneyProgress(pct);
+      }
+    }
+
+    if (onZoneChange) {
+      const zone = detectHallFromPosition(camera.position.x, camera.position.z);
+      if (lastReportedZone.current === null) {
+        lastReportedZone.current = zone;
+      } else if (zone !== lastReportedZone.current) {
+        lastReportedZone.current = zone;
+        onZoneChange(zone);
       }
     }
 

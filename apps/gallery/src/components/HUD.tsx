@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   BookOpen,
   Compass,
@@ -7,6 +7,7 @@ import {
   Home,
   Layers,
   Map as MapIcon,
+  Menu,
   Moon,
   Pause,
   Sparkles,
@@ -50,8 +51,19 @@ interface HUDProps {
   isQuranOpen?: boolean;
   onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
   isAsmaOpen?: boolean;
+  hoverHint?: string | null;
+  hideDock?: boolean;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
+
+const SHORT_HALL_LABELS: Record<HallId, string> = {
+  entrance: 'Courtyard',
+  typography: 'Sanctuary',
+  'royal-gold': 'Qibla',
+  turquoise: 'West Wing',
+  'ivory-minimalist': 'East Wing',
+  'night-exhibition': 'North Alcoves',
+};
 
 const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
   dawn: Sunrise,
@@ -88,14 +100,41 @@ export function HUD({
   isQuranOpen = false,
   onOpenAsmaModal,
   isAsmaOpen = false,
+  hoverHint = null,
+  hideDock = false,
   onMobileInputChange,
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && !window.sessionStorage.getItem('khatt_welcome_seen');
+    } catch {
+      return false;
+    }
+  });
   const [initialSidebarExpanded] = useState(() =>
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('sidebar') === 'open',
   );
   const hall = HALLS[activeHall];
+
+  const dismissWelcome = () => {
+    setShowWelcome(false);
+    try {
+      window.sessionStorage.setItem('khatt_welcome_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (!showWelcome) return;
+    const timer = window.setTimeout(() => {
+      dismissWelcome();
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [showWelcome]);
 
   const sidebarGroups: GlassNavGroup[] = useMemo(
     () => [
@@ -149,7 +188,6 @@ export function HUD({
           },
           { id: 'directory', label: 'Exhibition Directory', href: '#directory', icon: <Layers /> },
           { id: 'map', label: 'Floorplan Map', href: '#map', icon: <MapIcon /> },
-          { id: 'controls', label: 'Controls & Help', href: '#controls', icon: <HelpCircle /> },
         ],
       },
     ],
@@ -211,46 +249,64 @@ export function HUD({
       <header
         style={{
           position: 'fixed',
-          top: '1rem',
-          left: '1rem',
-          right: '1rem',
+          top: '0.85rem',
+          left: '0.85rem',
+          right: '0.85rem',
           zIndex: 20,
           display: 'flex',
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
-          gap: '0.6rem',
+          gap: '0.5rem',
           pointerEvents: 'none',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', pointerEvents: 'auto' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: '0.45rem',
+            pointerEvents: 'auto',
+            minWidth: 0,
+            flex: '0 1 auto',
+            maxWidth: 'calc(100% - 140px)',
+          }}
+        >
           <div
             style={{
               ...glassPillStyle,
               borderRadius: '18px',
-              padding: '0.5rem 1rem',
+              padding: '0.46rem 0.9rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.05rem',
+              maxWidth: '100%',
             }}
           >
             <span
               style={{
-                fontSize: '0.65rem',
+                fontSize: '0.62rem',
                 fontWeight: 600,
                 letterSpacing: '0.08em',
                 color: 'var(--apple-tertiary)',
                 textTransform: 'uppercase',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
               KhattVirtualGallery
             </span>
             <span
               style={{
-                fontSize: '0.98rem',
+                fontSize: '0.92rem',
                 fontWeight: 600,
                 letterSpacing: '-0.01em',
                 color: 'var(--apple-ink)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
               {hall.name}
@@ -263,9 +319,10 @@ export function HUD({
             aria-label="Time of day lighting"
             style={{
               ...glassPillStyle,
-              padding: '0.24rem',
-              display: 'flex',
-              gap: '0.15rem',
+              padding: '0.22rem',
+              display: 'inline-flex',
+              alignSelf: 'flex-start',
+              gap: '0.12rem',
               alignItems: 'center',
             }}
           >
@@ -283,7 +340,7 @@ export function HUD({
                     color: isActive ? '#ffffff' : 'var(--apple-secondary)',
                     border: 'none',
                     borderRadius: '9999px',
-                    padding: '0.32rem 0.62rem',
+                    padding: '0.32rem 0.56rem',
                     fontSize: '0.73rem',
                     fontWeight: isActive ? 500 : 400,
                     display: 'flex',
@@ -293,101 +350,32 @@ export function HUD({
                   }}
                 >
                   <Icon size={13} />
-                  {preset.label}
+                  <span className="desktop-only">{preset.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.45rem', pointerEvents: 'auto', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.4rem', pointerEvents: 'auto', flexWrap: 'nowrap', alignItems: 'center', flexShrink: 0 }}>
           <button
             onClick={onOpenStudio}
+            aria-label="Create artwork"
             style={{
               ...glassPillStyle,
               backgroundColor: '#1d1d1f',
               color: '#ffffff',
-              padding: '0.5rem 0.95rem',
+              padding: '0.5rem 0.72rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.4rem',
+              gap: '0.38rem',
               fontSize: '0.82rem',
               fontWeight: 500,
+              whiteSpace: 'nowrap',
             }}
           >
-            <Sparkles size={14} /> Create
+            <Sparkles size={14} /> <span className="desktop-only">Create</span>
           </button>
-
-          <button
-            onClick={onToggleGuidedTour}
-            style={{
-              ...glassPillStyle,
-              backgroundColor: isGuidedTour ? '#1d1d1f' : 'var(--apple-glass)',
-              color: isGuidedTour ? '#ffffff' : 'var(--apple-ink)',
-              padding: '0.5rem 0.95rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.82rem',
-              fontWeight: 500,
-            }}
-          >
-            {isGuidedTour ? <Pause size={14} /> : <Footprints size={14} />}
-            {isGuidedTour ? 'Pause Walk' : 'Guided Walk'}
-          </button>
-
-          <button
-            onClick={onOpenDirectory}
-            style={{
-              ...glassPillStyle,
-              padding: '0.5rem 0.95rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.82rem',
-              fontWeight: 500,
-            }}
-          >
-            <Layers size={14} /> Directory
-          </button>
-
-          {onToggleFloorplan && (
-            <button
-              onClick={onToggleFloorplan}
-              aria-label="Toggle floorplan map"
-              aria-pressed={showFloorplan}
-              style={{
-                ...glassPillStyle,
-                backgroundColor: showFloorplan ? '#1d1d1f' : 'var(--apple-glass)',
-                color: showFloorplan ? '#ffffff' : 'var(--apple-ink)',
-                padding: '0.5rem 0.85rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.82rem',
-                fontWeight: 500,
-              }}
-            >
-              <MapIcon size={14} /> Map
-            </button>
-          )}
-
-          {activeHall !== 'entrance' && (
-            <button
-              onClick={() => onSelectHall('entrance')}
-              style={{
-                ...glassPillStyle,
-                padding: '0.5rem 0.95rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.82rem',
-                fontWeight: 500,
-              }}
-            >
-              <Home size={14} /> Courtyard
-            </button>
-          )}
 
           <button
             onClick={onToggleSound}
@@ -397,7 +385,7 @@ export function HUD({
               ...glassPillStyle,
               backgroundColor: soundEnabled ? '#1d1d1f' : 'var(--apple-glass)',
               color: soundEnabled ? '#ffffff' : 'var(--apple-ink)',
-              padding: '0.5rem 0.72rem',
+              padding: '0.5rem 0.68rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -407,19 +395,38 @@ export function HUD({
           </button>
 
           <button
+            className="desktop-only"
             onClick={() => setShowHelp((v) => !v)}
             aria-label="Navigation instructions"
             style={{
               ...glassPillStyle,
               padding: '0.5rem 0.9rem',
-              display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
               fontSize: '0.82rem',
               fontWeight: 500,
+              whiteSpace: 'nowrap',
             }}
           >
             <HelpCircle size={14} /> Controls
+          </button>
+
+          <button
+            className="mobile-only"
+            onClick={() => setShowMobileMenu((v) => !v)}
+            aria-label="Open gallery menu"
+            aria-expanded={showMobileMenu}
+            style={{
+              ...glassPillStyle,
+              padding: '0.5rem 0.68rem',
+              alignItems: 'center',
+              gap: '0.3rem',
+              fontSize: '0.78rem',
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Menu size={15} />
           </button>
         </div>
       </header>
@@ -434,7 +441,7 @@ export function HUD({
           transform: 'translateY(-50%)',
           zIndex: 24,
           pointerEvents: 'auto',
-          marginTop: '18px',
+          marginTop: '24px',
         }}
       >
         <LiquidGlassExpandableSidebar
@@ -449,54 +456,223 @@ export function HUD({
           selectionLight={0.9}
           defaultExpanded={initialSidebarExpanded}
           onNavigate={handleSidebarNavigate}
-          style={{ '--gn-sidebar-inset': '225px' } as React.CSSProperties}
+          style={{ '--gn-sidebar-inset': '145px' } as React.CSSProperties}
         />
       </div>
 
+      {/* Contextual Hover Hint Pill */}
+      {hoverHint && !hideDock && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '4.5rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 21,
+            maxWidth: '92vw',
+            pointerEvents: 'none',
+          }}
+        >
+          <div
+            className="apple-sheet-enter"
+            style={{
+              ...glassPillStyle,
+              padding: '0.42rem 0.95rem',
+              fontSize: '0.78rem',
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {hoverHint}
+          </div>
+        </div>
+      )}
+
+      {/* Dismissible First-Visit Welcome Hint (desktop; mobile shows touch D-pad) */}
+      {showWelcome && !hoverHint && !hideDock && (
+        <div
+          className="desktop-only"
+          style={{
+            position: 'fixed',
+            bottom: '4.5rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 21,
+            maxWidth: '92vw',
+          }}
+        >
+          <div
+            role="status"
+            className="apple-sheet-enter"
+            onClick={dismissWelcome}
+            style={{
+              ...glassPillStyle,
+              padding: '0.4rem 0.9rem',
+              fontSize: '0.76rem',
+              fontWeight: 500,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              whiteSpace: 'nowrap',
+              cursor: 'pointer',
+            }}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Drag to look · Scroll or click floor to walk · Click artworks &amp; Quran shelves
+            </span>
+            <X size={13} style={{ flexShrink: 0, opacity: 0.6 }} />
+          </div>
+        </div>
+      )}
+
       {/* Bottom Floating Apple-Style Segmented Dock */}
-      <nav
-        aria-label="Mosque Waypoints"
-        style={{
-          ...glassPillStyle,
-          position: 'fixed',
-          bottom: '1.1rem',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 20,
-          padding: '0.32rem',
-          display: 'flex',
-          gap: '0.2rem',
-          maxWidth: '94vw',
-          overflowX: 'auto',
-        }}
-      >
-        {HALL_LIST.map((h) => {
-          const isActive = h.id === activeHall;
-          return (
-            <button
-              key={h.id}
-              onClick={() => onSelectHall(h.id)}
-              aria-current={isActive ? 'page' : undefined}
-              style={{
-                backgroundColor: isActive ? '#1d1d1f' : 'transparent',
-                border: 'none',
-                color: isActive ? '#ffffff' : 'var(--apple-secondary)',
-                borderRadius: '9999px',
-                padding: '0.45rem 0.85rem',
-                fontSize: '0.78rem',
-                fontWeight: isActive ? 500 : 400,
-                whiteSpace: 'nowrap',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-              }}
-            >
-              <Compass size={13} />
-              {h.name}
-            </button>
-          );
-        })}
-      </nav>
+      {!hideDock && (
+        <nav
+          aria-label="Mosque Waypoints"
+          className="no-scrollbar"
+          style={{
+            ...glassPillStyle,
+            position: 'fixed',
+            bottom: '1.1rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 20,
+            padding: '0.32rem',
+            display: 'flex',
+            gap: '0.2rem',
+            maxWidth: '94vw',
+            overflowX: 'auto',
+          }}
+        >
+          {HALL_LIST.map((h) => {
+            const isActive = h.id === activeHall;
+            return (
+              <button
+                key={h.id}
+                onClick={() => onSelectHall(h.id)}
+                aria-current={isActive ? 'page' : undefined}
+                title={h.name}
+                style={{
+                  backgroundColor: isActive ? '#1d1d1f' : 'transparent',
+                  border: 'none',
+                  color: isActive ? '#ffffff' : 'var(--apple-secondary)',
+                  borderRadius: '9999px',
+                  padding: '0.45rem 0.85rem',
+                  fontSize: '0.78rem',
+                  fontWeight: isActive ? 500 : 400,
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
+                <Compass size={13} />
+                {SHORT_HALL_LABELS[h.id]}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Frosted Mobile Menu Drawer */}
+      {showMobileMenu && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gallery Menu"
+          onClick={() => setShowMobileMenu(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 45,
+            backgroundColor: 'rgba(0, 0, 0, 0.28)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'flex-end',
+            padding: '4.5rem 1rem 1rem',
+          }}
+        >
+          <div
+            className="apple-sheet-enter"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: 'var(--apple-surface)',
+              border: '1px solid var(--apple-border)',
+              boxShadow: 'var(--apple-shadow)',
+              borderRadius: '20px',
+              padding: '0.85rem',
+              width: 'min(270px, calc(100vw - 2rem))',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.3rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.2rem 0.4rem 0.45rem' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--apple-ink)' }}>
+                Explore Mosque
+              </span>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setShowMobileMenu(false)}
+                style={{
+                  border: 'none',
+                  backgroundColor: '#f0f0f2',
+                  color: '#6e6e73',
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '9999px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            {[
+              { icon: BookOpen, label: 'Noble Quran', action: () => onOpenQuran?.() },
+              { icon: Star, label: '99 Names & Verses', action: () => onOpenAsmaModal?.('names') },
+              { icon: isGuidedTour ? Pause : Footprints, label: isGuidedTour ? 'Pause Walk' : 'Guided Walk', action: onToggleGuidedTour },
+              { icon: Layers, label: 'Exhibition Directory', action: onOpenDirectory },
+              ...(onToggleFloorplan ? [{ icon: MapIcon, label: 'Floorplan Map', action: onToggleFloorplan }] : []),
+              { icon: HelpCircle, label: 'Controls & Help', action: () => setShowHelp(true) },
+            ].map((item) => {
+              const ItemIcon = item.icon;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    item.action();
+                  }}
+                  style={{
+                    border: 'none',
+                    borderRadius: '12px',
+                    backgroundColor: 'transparent',
+                    color: 'var(--apple-ink)',
+                    padding: '0.62rem 0.7rem',
+                    fontSize: '0.84rem',
+                    fontWeight: 500,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.65rem',
+                    textAlign: 'left',
+                  }}
+                >
+                  <ItemIcon size={16} color="var(--apple-secondary)" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Touch-friendly Mobile D-Pad */}
       <div
