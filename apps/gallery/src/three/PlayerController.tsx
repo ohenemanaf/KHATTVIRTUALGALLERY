@@ -4,6 +4,17 @@ import * as THREE from 'three';
 import { MOSQUE } from '../data/halls';
 import { spatialAudio } from '../audio/ambientSound';
 import { resolveMovement } from './collision';
+import {
+  BASE_FOV,
+  MAX_SCROLL_SPEED,
+  MAX_SCROLL_YAW_RATE,
+  clampZoomFov,
+  computeDynamicFov,
+  computeJourneyProgress,
+  computeWalkBob,
+  dampValue,
+  normalizeWheelDelta,
+} from './scrollPhysics';
 
 export interface MobileMoveInput {
   forward: number;
@@ -23,6 +34,7 @@ interface PlayerControllerProps {
   mobileInput: MobileMoveInput;
   onUserInterruptWalk: () => void;
   onWalkProgress?: (pos: { x: number; z: number } | null) => void;
+  onJourneyProgress?: (percent: number) => void;
 }
 
 const EYE_HEIGHT = 1.75;
@@ -61,6 +73,7 @@ export function PlayerController({
   mobileInput,
   onUserInterruptWalk,
   onWalkProgress,
+  onJourneyProgress,
 }: PlayerControllerProps) {
   const { camera, gl } = useThree();
   const keys = useRef<Record<string, boolean>>({});
@@ -71,11 +84,18 @@ export function PlayerController({
   const walkQueue = useRef<{ x: number; z: number; yaw?: number; lookAt?: [number, number, number] }[]>([]);
   const pendingLookAt = useRef<[number, number, number] | null>(null);
   const tourIndex = useRef(0);
+  const scrollForwardVel = useRef(0);
+  const scrollYawVel = useRef(0);
+  const targetBaseFov = useRef(BASE_FOV);
+  const smoothedSpeed = useRef(0);
+  const bobPhase = useRef(0);
+  const lastReportedProgress = useRef(-1);
 
   // Queue smooth footprint-glide waypoints whenever walkGoal changes
   useEffect(() => {
     if (!walkGoal || walkGoal.waypoints.length === 0) return;
 
+    scrollForwardVel.current = 0;
     const finalTarget = walkGoal.waypoints[walkGoal.waypoints.length - 1];
     const fromOutside = camera.position.z >= MOSQUE.facadeZ;
     const toOutside = finalTarget.z >= MOSQUE.facadeZ;
@@ -101,6 +121,13 @@ export function PlayerController({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTextInput =
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+      if (!isTextInput && (e.code === 'Digit0' || e.code === 'Numpad0')) {
+        targetBaseFov.current = BASE_FOV;
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current) {
           walkQueue.current = [];
@@ -133,10 +160,37 @@ export function PlayerController({
     const onPointerUp = () => {
       isDragging.current = false;
     };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const dy = normalizeWheelDelta(e.deltaY, e.deltaMode);
+      const dx = normalizeWheelDelta(e.deltaX, e.deltaMode);
+
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        targetBaseFov.current = clampZoomFov(targetBaseFov.current + dy * 0.045);
+        return;
+      }
+
+      if (walkQueue.current.length > 0 || isGuidedTour || pendingLookAt.current) {
+        walkQueue.current = [];
+        pendingLookAt.current = null;
+        onWalkProgress?.(null);
+        onUserInterruptWalk();
+      }
+
+      scrollForwardVel.current = Math.max(
+        -MAX_SCROLL_SPEED,
+        Math.min(MAX_SCROLL_SPEED, scrollForwardVel.current + dy * 0.032),
+      );
+      scrollYawVel.current = Math.max(
+        -MAX_SCROLL_YAW_RATE,
+        Math.min(MAX_SCROLL_YAW_RATE, scrollYawVel.current - dx * 0.0085),
+      );
+    };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     dom.addEventListener('pointerdown', onPointerDown);
+    dom.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
 
@@ -144,6 +198,7 @@ export function PlayerController({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
@@ -151,11 +206,20 @@ export function PlayerController({
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
+    const prevX = camera.position.x;
+    const prevZ = camera.position.z;
 
     if (mobileInput.lookDeltaX !== 0 || mobileInput.lookDeltaY !== 0) {
       pendingLookAt.current = null;
       yaw.current -= mobileInput.lookDeltaX * 0.004;
       pitch.current = Math.max(-0.85, Math.min(0.85, pitch.current - mobileInput.lookDeltaY * 0.004));
+    }
+
+    if (Math.abs(scrollYawVel.current) > 0.001) {
+      yaw.current += scrollYawVel.current * dt;
+      scrollYawVel.current = dampValue(scrollYawVel.current, 0, 7.5, dt);
+    } else {
+      scrollYawVel.current = 0;
     }
 
     let forward = 0;
@@ -168,6 +232,7 @@ export function PlayerController({
     strafe += mobileInput.strafe;
 
     if (forward !== 0 || strafe !== 0) {
+      scrollForwardVel.current = 0;
       const dir = new THREE.Vector3(strafe, 0, -forward).normalize();
       dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
       const resolved = resolveMovement(
@@ -179,7 +244,20 @@ export function PlayerController({
       );
       camera.position.x = resolved.x;
       camera.position.z = resolved.z;
+    } else if (Math.abs(scrollForwardVel.current) > 0.02) {
+      const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current);
+      const resolved = resolveMovement(
+        { x: camera.position.x, z: camera.position.z },
+        {
+          x: camera.position.x + dir.x * scrollForwardVel.current * dt,
+          z: camera.position.z + dir.z * scrollForwardVel.current * dt,
+        },
+      );
+      camera.position.x = resolved.x;
+      camera.position.z = resolved.z;
+      scrollForwardVel.current = dampValue(scrollForwardVel.current, 0, 5.2, dt);
     } else {
+      scrollForwardVel.current = 0;
       // Silky Matterport-style camera glide with smooth ease-out deceleration
       const activeTarget = isGuidedTour
         ? GUIDED_TOUR_PATH[tourIndex.current]
@@ -245,8 +323,31 @@ export function PlayerController({
       }
     }
 
-    // Rock-steady architectural eye height + spatial courtyard/sanctuary audio cross-fade
-    camera.position.y = EYE_HEIGHT;
+    // Speed-driven gentle walking bob & dynamic FOV breathing (zero jitter at rest)
+    const speedMps = Math.hypot(camera.position.x - prevX, camera.position.z - prevZ) / Math.max(dt, 0.001);
+    smoothedSpeed.current = dampValue(smoothedSpeed.current, Math.min(speedMps, 12), 6, dt);
+    if (smoothedSpeed.current > 0.15) {
+      bobPhase.current += dt * (4.2 + smoothedSpeed.current * 0.55);
+    }
+    camera.position.y = EYE_HEIGHT + computeWalkBob(bobPhase.current, smoothedSpeed.current);
+
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const desiredFov = computeDynamicFov(targetBaseFov.current, smoothedSpeed.current);
+      const nextFov = dampValue(camera.fov, desiredFov, 7, dt);
+      if (Math.abs(nextFov - camera.fov) > 0.01) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    if (onJourneyProgress) {
+      const pct = Math.round(computeJourneyProgress(camera.position.z) * 100);
+      if (pct !== lastReportedProgress.current) {
+        lastReportedProgress.current = pct;
+        onJourneyProgress(pct);
+      }
+    }
+
     spatialAudio.updateListenerZ(camera.position.z);
 
     const euler = new THREE.Euler(pitch.current, yaw.current, 0, 'YXZ');

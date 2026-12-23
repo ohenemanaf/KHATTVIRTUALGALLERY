@@ -447,6 +447,7 @@ export function CreationStudioModal({
       onClick={onClose}
     >
       <div
+        className="apple-scroll-panel apple-sheet-enter"
         style={{
           backgroundColor: 'rgba(255, 255, 255, 0.94)',
           border: '1px solid var(--apple-border)',

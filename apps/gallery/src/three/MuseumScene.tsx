@@ -21,6 +21,7 @@ interface MuseumSceneProps {
   onFloorClick: (point: { x: number; z: number }) => void;
   onUserInterruptWalk: () => void;
   onWalkProgress: (pos: { x: number; z: number } | null) => void;
+  onJourneyProgress?: (percent: number) => void;
   onSelectArtwork: (artwork: ArtworkV1, worldPos: [number, number, number], rotationY: number) => void;
 }
 
@@ -59,6 +60,7 @@ export function MuseumScene({
   onFloorClick,
   onUserInterruptWalk,
   onWalkProgress,
+  onJourneyProgress,
   onSelectArtwork,
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
@@ -174,6 +176,7 @@ export function MuseumScene({
           mobileInput={mobileInput}
           onUserInterruptWalk={onUserInterruptWalk}
           onWalkProgress={onWalkProgress}
+          onJourneyProgress={onJourneyProgress}
         />
       </Suspense>
     </Canvas>

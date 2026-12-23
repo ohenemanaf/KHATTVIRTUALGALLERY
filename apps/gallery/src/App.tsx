@@ -6,6 +6,7 @@ import { spatialAudio } from './audio/ambientSound';
 import { assignArtworkSlots } from './three/artworkSlots';
 import { resolveMovement } from './three/collision';
 import { isTimeOfDay, type TimeOfDay } from './three/lightingPresets';
+import { computeJourneyProgress } from './three/scrollPhysics';
 import { MuseumScene } from './three/MuseumScene';
 import { HUD } from './components/HUD';
 import { FloorplanPopover } from './components/FloorplanPopover';
@@ -43,6 +44,9 @@ export function App() {
   const [selectedArtwork, setSelectedArtwork] = useState<ArtworkV1 | null>(null);
   const [showDirectory, setShowDirectory] = useState(false);
   const [showFloorplan, setShowFloorplan] = useState(false);
+  const [journeyProgress, setJourneyProgress] = useState(() =>
+    Math.round(computeJourneyProgress(HALLS[activeHall].spawn[2]) * 100),
+  );
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -256,6 +260,7 @@ export function App() {
         onFloorClick={handleFloorClick}
         onUserInterruptWalk={() => setIsGuidedTour(false)}
         onWalkProgress={setWalkIndicator}
+        onJourneyProgress={setJourneyProgress}
         onSelectArtwork={handleSelectArtwork}
       />
 
@@ -272,6 +277,7 @@ export function App() {
         onOpenStudio={handleOpenStudio}
         showFloorplan={showFloorplan}
         onToggleFloorplan={() => setShowFloorplan((v) => !v)}
+        journeyProgress={journeyProgress}
         onMobileInputChange={setMobileInput}
       />
 

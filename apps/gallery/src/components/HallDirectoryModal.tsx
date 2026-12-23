@@ -49,6 +49,7 @@ export function HallDirectoryModal({
       onClick={onClose}
     >
       <div
+        className="apple-scroll-panel apple-sheet-enter"
         style={{
           backgroundColor: 'var(--apple-surface)',
           border: '1px solid var(--apple-border)',

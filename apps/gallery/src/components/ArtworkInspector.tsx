@@ -125,6 +125,7 @@ export function ArtworkInspector({
       role="dialog"
       aria-modal="false"
       aria-labelledby="inspector-title"
+      className="apple-scroll-panel apple-sheet-enter"
       style={{
         position: 'fixed',
         top: '1rem',

@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BASE_FOV,
+  JOURNEY_END_Z,
+  JOURNEY_START_Z,
+  MAX_FOV,
+  MAX_MOTION_FOV_BOOST,
+  MIN_FOV,
+  clampZoomFov,
+  computeDynamicFov,
+  computeJourneyProgress,
+  computeWalkBob,
+  dampValue,
+  normalizeWheelDelta,
+} from './scrollPhysics';
+
+describe('scrollPhysics', () => {
+  it('normalizes wheel deltas across pixel, line, and page modes and clamps spikes', () => {
+    expect(normalizeWheelDelta(45, 0)).toBe(45);
+    expect(normalizeWheelDelta(3, 1)).toBe(48);
+    expect(normalizeWheelDelta(0.5, 2)).toBe(200);
+    expect(normalizeWheelDelta(999, 0)).toBe(240);
+    expect(normalizeWheelDelta(-10, 2)).toBe(-240);
+  });
+
+  it('damps monotonically and converges toward the target', () => {
+    let val = 0;
+    const target = 10;
+    for (let i = 0; i < 20; i += 1) {
+      const next = dampValue(val, target, 6, 1 / 60);
+      expect(next).toBeGreaterThanOrEqual(val);
+      expect(next).toBeLessThanOrEqual(target);
+      val = next;
+    }
+    expect(val).toBeGreaterThan(8);
+    expect(dampValue(target, target, 6, 1 / 60)).toBe(target);
+  });
+
+  it('clamps zoom FOV to [42, 72]', () => {
+    expect(MIN_FOV).toBe(42);
+    expect(MAX_FOV).toBe(72);
+    expect(clampZoomFov(20)).toBe(42);
+    expect(clampZoomFov(64)).toBe(64);
+    expect(clampZoomFov(110)).toBe(72);
+  });
+
+  it('computes dynamic FOV boost with zero boost at rest and bounded boost at speed', () => {
+    expect(computeDynamicFov(BASE_FOV, 0)).toBe(BASE_FOV);
+    expect(computeDynamicFov(BASE_FOV, -5)).toBe(BASE_FOV);
+    expect(computeDynamicFov(BASE_FOV, 6)).toBeCloseTo(BASE_FOV + MAX_MOTION_FOV_BOOST / 2, 5);
+    expect(computeDynamicFov(BASE_FOV, 12)).toBeCloseTo(BASE_FOV + MAX_MOTION_FOV_BOOST, 5);
+    expect(computeDynamicFov(MAX_FOV, 50)).toBe(MAX_FOV + MAX_MOTION_FOV_BOOST);
+  });
+
+  it('returns exact 0 walk bob at rest and bounds amplitude within ±0.022 during motion', () => {
+    expect(computeWalkBob(Math.PI / 2, 0)).toBe(0);
+    expect(computeWalkBob(Math.PI / 2, 0.15)).toBe(0);
+    expect(computeWalkBob(Math.PI / 2, 6)).toBeCloseTo(0.022, 6);
+    expect(computeWalkBob((3 * Math.PI) / 2, 12)).toBeCloseTo(-0.022, 6);
+    expect(Math.abs(computeWalkBob(Math.PI / 2, 3))).toBeCloseTo(0.011, 6);
+  });
+
+  it('maps mosque Z depth cleanly from South Courtyard (0) to North Qibla Wall (1)', () => {
+    expect(computeJourneyProgress(JOURNEY_START_Z)).toBe(0);
+    expect(computeJourneyProgress(50)).toBe(0);
+    expect(computeJourneyProgress(11)).toBeCloseTo(30 / 65, 4); // ~0.4615 Grand Sanctuary
+    expect(computeJourneyProgress(-13.2)).toBeCloseTo(54.2 / 65, 4); // ~0.8338 Qibla
+    expect(computeJourneyProgress(JOURNEY_END_Z)).toBe(1);
+    expect(computeJourneyProgress(-40)).toBe(1);
+  });
+});

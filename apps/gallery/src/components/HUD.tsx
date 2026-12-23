@@ -38,8 +38,15 @@ interface HUDProps {
   onOpenStudio: () => void;
   showFloorplan?: boolean;
   onToggleFloorplan?: () => void;
+  journeyProgress?: number;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
+
+const SCROLL_LANDMARKS: { hallId: HallId; label: string; pct: number }[] = [
+  { hallId: 'entrance', label: 'Courtyard', pct: 3 },
+  { hallId: 'typography', label: 'Sanctuary', pct: 46 },
+  { hallId: 'royal-gold', label: 'Qibla', pct: 83 },
+];
 
 const TIME_ICONS: Record<TimeOfDay, typeof Sun> = {
   dawn: Sunrise,
@@ -71,6 +78,7 @@ export function HUD({
   onOpenStudio,
   showFloorplan = false,
   onToggleFloorplan,
+  journeyProgress = 0,
   onMobileInputChange,
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
@@ -299,6 +307,86 @@ export function HUD({
         </div>
       </header>
 
+      {/* Slim Apple Frosted Vertical Scroll-Depth Rail (Desktop) */}
+      <aside
+        className="desktop-scroll-rail"
+        aria-label="Mosque walkthrough depth"
+        style={{
+          ...glassPillStyle,
+          position: 'fixed',
+          left: '1rem',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 18,
+          width: '34px',
+          padding: '12px 0',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '8px',
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            width: '3px',
+            height: '144px',
+            borderRadius: '9999px',
+            backgroundColor: 'rgba(29, 29, 31, 0.12)',
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: `${Math.max(0, Math.min(100, journeyProgress))}%`,
+              borderRadius: '9999px',
+              backgroundColor: '#1d1d1f',
+              transition: 'height 0.18s ease-out',
+            }}
+          />
+          {SCROLL_LANDMARKS.map((mark) => {
+            const reached = journeyProgress >= mark.pct - 4;
+            return (
+              <button
+                key={mark.hallId}
+                type="button"
+                onClick={() => onSelectHall(mark.hallId)}
+                aria-label={`Walk to ${mark.label}`}
+                title={mark.label}
+                style={{
+                  position: 'absolute',
+                  top: `${mark.pct}%`,
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: reached ? '11px' : '9px',
+                  height: reached ? '11px' : '9px',
+                  padding: 0,
+                  borderRadius: '9999px',
+                  border: reached ? '2px solid rgba(255, 255, 255, 0.92)' : '1.5px solid rgba(29, 29, 31, 0.28)',
+                  backgroundColor: reached ? '#1d1d1f' : 'rgba(255, 255, 255, 0.9)',
+                  boxShadow: reached ? '0 0 0 3px rgba(29, 29, 31, 0.14)' : 'none',
+                }}
+              />
+            );
+          })}
+        </div>
+        <span
+          style={{
+            fontSize: '0.58rem',
+            fontWeight: 600,
+            color: 'var(--apple-secondary)',
+            fontVariantNumeric: 'tabular-nums',
+            letterSpacing: '-0.02em',
+            lineHeight: 1,
+          }}
+        >
+          {Math.max(0, Math.min(100, journeyProgress))}%
+        </span>
+      </aside>
+
       {/* Bottom Floating Apple-Style Segmented Dock */}
       <nav
         aria-label="Mosque Waypoints"
@@ -470,6 +558,12 @@ export function HUD({
               </li>
               <li>
                 <strong style={{ color: 'var(--apple-ink)' }}>Manual Walk:</strong> Use W A S D or Arrow Keys (or touch D-pad).
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Scroll Walkthrough:</strong> Scroll down/up to glide smoothly forward or backward through the mosque; swipe horizontally on a trackpad to turn.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--apple-ink)' }}>Pinch / Camera Zoom:</strong> Hold Ctrl + Scroll (or pinch on a trackpad) to zoom smoothly, and press 0 to reset view.
               </li>
               <li>
                 <strong style={{ color: 'var(--apple-ink)' }}>Look Around:</strong> Click and drag anywhere on the scene.
