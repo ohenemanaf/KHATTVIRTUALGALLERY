@@ -246,20 +246,34 @@ export function ArtworkInspector({
             justifyContent: 'center',
           }}
         >
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transform: `scale(${zoom})`,
-              transition: 'transform 0.2s ease',
-            }}
-            dangerouslySetInnerHTML={{
-              __html: artwork.svg.replace('<svg ', '<svg style="width:100%;height:100%" '),
-            }}
-          />
+          {artwork.pngPreviewUrl ? (
+            <img
+              src={artwork.pngPreviewUrl}
+              alt={artwork.title.en}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                transform: `scale(${zoom})`,
+                transition: 'transform 0.2s ease',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transform: `scale(${zoom})`,
+                transition: 'transform 0.2s ease',
+              }}
+              dangerouslySetInnerHTML={{
+                __html: artwork.svg.replace('<svg ', '<svg style="width:100%;height:100%" '),
+              }}
+            />
+          )}
         </div>
         <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center' }}>
           <button onClick={() => setZoom((z) => Math.max(1, z - 0.25))} style={secondaryPillStyle}>

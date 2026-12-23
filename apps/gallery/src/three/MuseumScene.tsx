@@ -17,6 +17,7 @@ import type { QuranBookPhase } from './quranBookAnimation';
 
 interface MuseumSceneProps {
   artworks: ArtworkV1[];
+  heritageArtworks?: ArtworkV1[];
   activeHall: HallId;
   timeOfDay: TimeOfDay;
   walkGoal: WalkGoal | null;
@@ -74,6 +75,7 @@ function ScenePerformanceSync({ exposure, timeOfDay }: { exposure: number; timeO
 
 export function MuseumScene({
   artworks,
+  heritageArtworks = [],
   activeHall,
   timeOfDay,
   walkGoal,
@@ -229,6 +231,7 @@ export function MuseumScene({
 
         <EmbeddedCircularRotunda
           artworks={artworks}
+          heritageArtworks={heritageArtworks}
           isNight={timeOfDay === 'night'}
           skyColor={preset.envSkyColor}
           onSelectArtwork={onSelectArtwork}

@@ -128,30 +128,41 @@ export function buildDeviceWallpaperSvg(
 }
 
 export async function exportWallpaper(
-  artwork: Pick<ArtworkV1, 'slug' | 'svg' | 'palette'>,
+  artwork: Pick<ArtworkV1, 'slug' | 'svg' | 'palette' | 'pngPreviewUrl'>,
   deviceId: DeviceId,
   format: ExportFormat,
 ): Promise<void> {
   const { width: W, height: H } = DEVICE_PRESETS[deviceId];
   const filename = `${artwork.slug}-${deviceId}.${format}`;
-  const deviceSvg = buildDeviceWallpaperSvg(artwork.svg, artwork.palette.background, deviceId);
+  const isPhoto = Boolean(artwork.pngPreviewUrl);
 
-  if (format === 'svg') {
+  if (format === 'svg' && !isPhoto) {
+    const deviceSvg = buildDeviceWallpaperSvg(artwork.svg, artwork.palette.background, deviceId);
     const blob = new Blob([deviceSvg], { type: 'image/svg+xml;charset=utf-8' });
     triggerDownload(blob, filename);
     return;
   }
 
+  const outFormat: ExportFormat = format === 'svg' && isPhoto ? 'png' : format;
+  const outFilename = `${artwork.slug}-${deviceId}.${outFormat}`;
   const mime =
-    format === 'jpg' || format === 'pdf'
+    outFormat === 'jpg' || outFormat === 'pdf'
       ? 'image/jpeg'
-      : format === 'webp'
+      : outFormat === 'webp'
         ? 'image/webp'
         : 'image/png';
-  const quality = format === 'jpg' || format === 'pdf' ? 0.95 : format === 'webp' ? 0.94 : undefined;
+  const quality =
+    outFormat === 'jpg' || outFormat === 'pdf' ? 0.95 : outFormat === 'webp' ? 0.94 : undefined;
+
+  const imgSrc = isPhoto
+    ? artwork.pngPreviewUrl!
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        buildDeviceWallpaperSvg(artwork.svg, artwork.palette.background, deviceId),
+      )}`;
 
   await new Promise<void>((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = W;
@@ -163,19 +174,30 @@ export async function exportWallpaper(
       }
       ctx.fillStyle = artwork.palette.background;
       ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(img, 0, 0, W, H);
+      if (isPhoto) {
+        // Fit photo cleanly inside generous museum mat margins preserving aspect ratio
+        const pad = Math.min(W, H) * 0.08;
+        const maxW = W - pad * 2;
+        const maxH = H - pad * 2;
+        const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      } else {
+        ctx.drawImage(img, 0, 0, W, H);
+      }
       canvas.toBlob(
         async (blob) => {
           if (!blob) {
             reject(new Error('Failed to encode wallpaper image'));
             return;
           }
-          if (format === 'pdf') {
+          if (outFormat === 'pdf') {
             const jpegBytes = new Uint8Array(await blob.arrayBuffer());
             const pdfBytes = buildSingleImagePdf(jpegBytes, W, H);
-            triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), filename);
+            triggerDownload(new Blob([pdfBytes], { type: 'application/pdf' }), outFilename);
           } else {
-            triggerDownload(blob, filename);
+            triggerDownload(blob, outFilename);
           }
           resolve();
         },
@@ -183,7 +205,7 @@ export async function exportWallpaper(
         quality,
       );
     };
-    img.onerror = () => reject(new Error('Failed to rasterize SVG wallpaper'));
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(deviceSvg)}`;
+    img.onerror = () => reject(new Error('Failed to rasterize artwork wallpaper'));
+    img.src = imgSrc;
   });
 }

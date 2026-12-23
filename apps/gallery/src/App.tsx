@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ArtworkV1, HallId, StudioInspiration } from './contracts/artwork';
 import { HALLS, MOSQUE } from './data/halls';
+import { ISLAMIC_HERITAGE_ARTWORKS } from './data/islamicHeritageArtworks';
 import {
   getSpreadIndexForSurah,
   loadFullQuran,
@@ -87,9 +88,10 @@ export function App() {
   const [hoverHint, setHoverHint] = useState<string | null>(null);
   const [buildingMode, setBuildingMode] = useState<'mosque' | 'rotunda'>(() => {
     const params = new URLSearchParams(window.location.search);
+    const view = params.get('view');
     const raw = params.get('demoCount');
     const hasDemo = raw !== null && Number.isFinite(Number(raw)) && Number(raw) > 0;
-    return hasDemo && params.get('view') === 'rotunda' ? 'rotunda' : 'mosque';
+    return view === 'full-rotunda' || (hasDemo && view === 'rotunda') ? 'rotunda' : 'mosque';
   });
   const [rotundaDemoCount] = useState<number | null>(() => {
     const raw = new URLSearchParams(window.location.search).get('demoCount');
@@ -119,10 +121,14 @@ export function App() {
   });
 
   const slotMap = useMemo(() => assignArtworkSlots(artworks), [artworks]);
+  const allExhibitionArtworks = useMemo(
+    () => [...artworks, ...ISLAMIC_HERITAGE_ARTWORKS],
+    [artworks],
+  );
   const rotundaArtworks = useMemo(() => {
-    if (!rotundaDemoCount || artworks.length === 0) return artworks;
+    if (!rotundaDemoCount || allExhibitionArtworks.length === 0) return allExhibitionArtworks;
     return Array.from({ length: rotundaDemoCount }, (_, i) => {
-      const base = artworks[i % artworks.length];
+      const base = allExhibitionArtworks[i % allExhibitionArtworks.length];
       return {
         ...base,
         id: `${base.id}_demo_${i + 1}`,
@@ -133,7 +139,7 @@ export function App() {
         },
       };
     });
-  }, [artworks, rotundaDemoCount]);
+  }, [allExhibitionArtworks, rotundaDemoCount]);
   const deepLinkHandled = useRef(false);
 
   // Smoothly walk to a selected landmark waypoint (no abrupt black-screen teleport)
@@ -204,17 +210,17 @@ export function App() {
   );
 
   const selectedIndex = useMemo(
-    () => (selectedArtwork ? artworks.findIndex((a) => a.id === selectedArtwork.id) : -1),
-    [selectedArtwork, artworks],
+    () => (selectedArtwork ? allExhibitionArtworks.findIndex((a) => a.id === selectedArtwork.id) : -1),
+    [selectedArtwork, allExhibitionArtworks],
   );
 
   const handleNavigateArtwork = useCallback(
     (delta: -1 | 1) => {
-      if (artworks.length === 0 || selectedIndex < 0) return;
-      const nextIdx = (selectedIndex + delta + artworks.length) % artworks.length;
-      handleSelectArtwork(artworks[nextIdx]);
+      if (allExhibitionArtworks.length === 0 || selectedIndex < 0) return;
+      const nextIdx = (selectedIndex + delta + allExhibitionArtworks.length) % allExhibitionArtworks.length;
+      handleSelectArtwork(allExhibitionArtworks[nextIdx]);
     },
-    [artworks, selectedIndex, handleSelectArtwork],
+    [allExhibitionArtworks, selectedIndex, handleSelectArtwork],
   );
 
   const handleToggleSound = useCallback(() => {
@@ -536,7 +542,9 @@ export function App() {
       deepLinkHandled.current = true;
       const requested = new URLSearchParams(window.location.search).get('artwork');
       if (!requested) return;
-      const match = loaded.find((a) => a.slug === requested || a.id === requested);
+      const match = [...loaded, ...ISLAMIC_HERITAGE_ARTWORKS].find(
+        (a) => a.slug === requested || a.id === requested,
+      );
       if (!match) return;
       setSelectedArtwork(match);
       const slot = assignArtworkSlots(loaded).get(match.id);
@@ -618,6 +626,7 @@ export function App() {
       ) : (
         <MuseumScene
           artworks={artworks}
+          heritageArtworks={ISLAMIC_HERITAGE_ARTWORKS}
           activeHall={activeHall}
           timeOfDay={timeOfDay}
           walkGoal={walkGoal}
@@ -714,10 +723,16 @@ export function App() {
         {showDirectory && (
           <HallDirectoryModal
             activeHall={activeHall}
-            artworks={artworks}
+            artworks={allExhibitionArtworks}
             onClose={() => setShowDirectory(false)}
             onSelectHall={handleSelectHall}
             onInspectArtwork={(art) => handleSelectArtwork(art)}
+            onOpenFullRotunda={() => {
+              setHoverHint(null);
+              setIsGuidedTour(false);
+              setShowFloorplan(false);
+              setBuildingMode('rotunda');
+            }}
           />
         )}
 
@@ -726,7 +741,7 @@ export function App() {
             artwork={selectedArtwork}
             timeOfDay={timeOfDay}
             currentIndex={selectedIndex}
-            totalCount={artworks.length}
+            totalCount={allExhibitionArtworks.length}
             onNavigate={handleNavigateArtwork}
             onClose={() => setSelectedArtwork(null)}
             onEditArtwork={handleEditArtwork}

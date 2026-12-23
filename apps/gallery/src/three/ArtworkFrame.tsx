@@ -14,6 +14,8 @@ interface ArtworkFrameProps {
 }
 
 const ARTWORK_TEX_CACHE = new Map<string, THREE.CanvasTexture>();
+const IMAGE_TEX_CACHE = new Map<string, THREE.Texture>();
+const IMAGE_LOADER = new THREE.TextureLoader();
 const ARTWORK_TEX_SIZE = 1024;
 
 interface NicheGeoBundle {
@@ -83,9 +85,10 @@ export function ArtworkFrame({
   onHoverHint,
 }: ArtworkFrameProps) {
   const [hovered, setHovered] = useState(false);
-  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(
-    () => ARTWORK_TEX_CACHE.get(artwork.svg) ?? null,
-  );
+  const [texture, setTexture] = useState<THREE.Texture | null>(() => {
+    if (artwork.pngPreviewUrl) return IMAGE_TEX_CACHE.get(artwork.pngPreviewUrl) ?? null;
+    return ARTWORK_TEX_CACHE.get(artwork.svg) ?? null;
+  });
 
   useEffect(
     () => () => {
@@ -96,6 +99,28 @@ export function ArtworkFrame({
   );
 
   useEffect(() => {
+    // Fast native path for local CC0 museum photography / raster artworks
+    if (artwork.pngPreviewUrl) {
+      const url = artwork.pngPreviewUrl;
+      const cachedImg = IMAGE_TEX_CACHE.get(url);
+      if (cachedImg) {
+        setTexture(cachedImg);
+        return;
+      }
+      let active = true;
+      IMAGE_LOADER.load(url, (loaded) => {
+        if (!active) return;
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.anisotropy = 8;
+        loaded.needsUpdate = true;
+        IMAGE_TEX_CACHE.set(url, loaded);
+        setTexture(loaded);
+      });
+      return () => {
+        active = false;
+      };
+    }
+
     const cached = ARTWORK_TEX_CACHE.get(artwork.svg);
     if (cached) {
       setTexture(cached);
@@ -133,7 +158,7 @@ export function ArtworkFrame({
     return () => {
       active = false;
     };
-  }, [artwork.svg]);
+  }, [artwork.svg, artwork.pngPreviewUrl]);
 
   const frameWidth = 3.2;
   const frameHeight = 3.2 / artwork.dimensions.aspectRatio;

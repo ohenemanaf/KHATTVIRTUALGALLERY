@@ -11,6 +11,7 @@ interface HallDirectoryModalProps {
   onClose: () => void;
   onSelectHall: (hallId: HallId) => void;
   onInspectArtwork: (artwork: ArtworkV1) => void;
+  onOpenFullRotunda?: () => void;
 }
 
 export function HallDirectoryModal({
@@ -19,6 +20,7 @@ export function HallDirectoryModal({
   onClose,
   onSelectHall,
   onInspectArtwork,
+  onOpenFullRotunda,
 }: HallDirectoryModalProps) {
   const [selectedCollection, setSelectedCollection] = useState<string>('All');
   const displayArtworks = artworks.length > 0 ? artworks : ARTWORKS;
@@ -94,8 +96,33 @@ export function HallDirectoryModal({
             Grand Mosque &amp; Exhibition Guide
           </h2>
           <p style={{ color: 'var(--apple-secondary)', fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.35rem', maxWidth: '64ch' }}>
-            Walk smoothly to any area of the mosque or browse curated and visitor-created Arabic–English artworks below.
+            Walk smoothly to any area of the mosque or browse curated Islamic heritage masterpieces and Arabic–English interwoven artworks below.
           </p>
+          {onOpenFullRotunda && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenFullRotunda();
+              }}
+              style={{
+                marginTop: '0.85rem',
+                backgroundColor: '#0e4c4b',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '9999px',
+                padding: '0.52rem 1.05rem',
+                fontSize: '0.8rem',
+                fontWeight: 500,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                cursor: 'pointer',
+              }}
+            >
+              <Compass size={14} /> Explore All {displayArtworks.length} Works in Grand Circular Rotunda
+            </button>
+          )}
         </div>
 
         <h3 style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--apple-tertiary)', marginBottom: '0.7rem' }}>
@@ -177,7 +204,9 @@ export function HallDirectoryModal({
         >
           {filteredArtworks.map((art) => {
             const identity = lookupVerifiedIdentity(art.sourceText.en, art.sourceText.ar);
-            const thumbSrc = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svg)}`;
+            const thumbSrc = art.pngPreviewUrl
+              ? art.pngPreviewUrl
+              : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svg)}`;
             return (
               <div
                 key={art.id}

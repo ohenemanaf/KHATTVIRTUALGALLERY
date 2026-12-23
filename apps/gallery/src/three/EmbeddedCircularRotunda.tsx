@@ -23,6 +23,7 @@ import {
 
 interface EmbeddedCircularRotundaProps {
   artworks: ArtworkV1[];
+  heritageArtworks?: ArtworkV1[];
   isNight: boolean;
   skyColor: string;
   onSelectArtwork: (artwork: ArtworkV1, worldPos: [number, number, number], rotationY: number) => void;
@@ -89,6 +90,7 @@ function buildRibbon(
  */
 export function EmbeddedCircularRotunda({
   artworks,
+  heritageArtworks = [],
   isNight,
   skyColor,
   onSelectArtwork,
@@ -149,11 +151,29 @@ export function EmbeddedCircularRotunda({
     });
   }, []);
 
+  // Pair 7 woven Arabic–English works on the Left wall with 7 highlight CC0 Islamic Art masterpieces on the Right wall
+  const rotundaDisplay = useMemo(() => {
+    const woven = artworks.slice(0, 7);
+    if (heritageArtworks.length === 0) return artworks;
+    const highlightIndices = [0, 4, 5, 12, 13, 23, 44];
+    const heritage = highlightIndices
+      .map((i) => heritageArtworks[i])
+      .filter((x): x is ArtworkV1 => Boolean(x));
+    const fallback = heritage.length > 0 ? heritage : heritageArtworks.slice(0, 7);
+    const mixed: ArtworkV1[] = [];
+    const maxLen = Math.max(woven.length, fallback.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (woven[i]) mixed.push(woven[i]);
+      if (fallback[i]) mixed.push(fallback[i]);
+    }
+    return mixed;
+  }, [artworks, heritageArtworks]);
+
   // Outer curved-wall Mashrabiya lancet windows dynamically centered between actual artwork pairs
   const windowSamples = useMemo(() => {
     const sStart = 8.0;
     const sEnd = ROTUNDA_WORLD_ARC - 8.0;
-    const pairCount = Math.max(1, Math.ceil(artworks.length / 2));
+    const pairCount = Math.max(1, Math.ceil(rotundaDisplay.length / 2));
     if (pairCount < 2) return [];
     const step = (sEnd - sStart) / (pairCount - 1);
     const outerChord = step * (22.1 / 17.5);
@@ -163,9 +183,9 @@ export function EmbeddedCircularRotunda({
       const s = sStart + (i + 0.5) * step;
       return sampleEmbeddedRotunda(s, 0.96, 4.35);
     });
-  }, [artworks.length]);
+  }, [rotundaDisplay.length]);
 
-  const placements = useMemo(() => getEmbeddedRotundaArtworkPlacements(artworks.length), [artworks.length]);
+  const placements = useMemo(() => getEmbeddedRotundaArtworkPlacements(rotundaDisplay.length), [rotundaDisplay.length]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -342,8 +362,8 @@ export function EmbeddedCircularRotunda({
         </group>
       ))}
 
-      {/* Live Paired Artworks Hanging Inside the Curving Rotunda */}
-      {artworks.map((artwork, i) => {
+      {/* Live Paired Artworks (Woven Calligraphy Left + CC0 Islamic Heritage Right) */}
+      {rotundaDisplay.map((artwork, i) => {
         const placement = placements[i];
         if (!placement) return null;
         return (
