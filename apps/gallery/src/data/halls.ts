@@ -106,7 +106,7 @@ export const HALLS: Record<HallId, HallDefinition> = {
     name: 'Outer Courtyard (Sahn)',
     arabicName: 'الصحن الخارجي',
     subtitle: 'Sunlit white marble plaza, reflecting pool & grand arches',
-    spawn: [0, 1.75, 37.5],
+    spawn: [0, 1.75, 39.2],
     spawnYaw: 0,
   },
   typography: {

@@ -81,7 +81,7 @@ export function MuseumScene({
     <Canvas
       shadows
       style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'block' }}
-      camera={{ fov: 58, near: 0.1, far: 180, position: initialWaypoint.spawn }}
+      camera={{ fov: 64, near: 0.1, far: 180, position: initialWaypoint.spawn }}
       dpr={[1, 1.5]}
       gl={{
         antialias: true,

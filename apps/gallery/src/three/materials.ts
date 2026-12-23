@@ -538,3 +538,145 @@ export function createFootprintDiscTexture(): THREE.CanvasTexture {
   texture.anisotropy = 4;
   return texture;
 }
+
+/**
+ * Cambridge Central Mosque–inspired continuous minimalist pale-ivory sanctuary carpet (512x512):
+ * subtle woven textile grain, crisp parallel horizontal prayer-row lines, and faint
+ * minimalist pointed-arch stitch outlines along each row.
+ */
+export function createSanctuaryCarpetTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#efeee9';
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle horizontal & vertical woven textile grain
+  ctx.fillStyle = 'rgba(0,0,0,0.02)';
+  for (let y = 0; y < size; y += 4) ctx.fillRect(0, y, size, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let x = 0; x < size; x += 6) ctx.fillRect(x, 0, 1, size);
+
+  // Two crisp horizontal prayer-row alignment bands per tile
+  for (const rowY of [0, size / 2]) {
+    ctx.fillStyle = '#d4d1c8';
+    ctx.fillRect(0, rowY + 8, size, 5);
+    ctx.fillStyle = '#e2dfd7';
+    ctx.fillRect(0, rowY + 18, size, 2);
+
+    // Subtle repeated pointed-arch prayer-space stitch motifs across each row
+    ctx.strokeStyle = 'rgba(182, 178, 168, 0.48)';
+    ctx.lineWidth = 2;
+    const cols = 4;
+    const cw = size / cols;
+    for (let i = 0; i < cols; i++) {
+      const cx = i * cw + cw / 2;
+      const topY = rowY + 42;
+      const botY = rowY + size / 2 - 22;
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.34, botY);
+      ctx.lineTo(cx - cw * 0.34, topY + 42);
+      ctx.quadraticCurveTo(cx - cw * 0.34, topY + 6, cx, topY);
+      ctx.quadraticCurveTo(cx + cw * 0.34, topY + 6, cx + cw * 0.34, topY + 42);
+      ctx.lineTo(cx + cw * 0.34, botY);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 5);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Ottoman-inspired circular calligraphic pendentive medallion (Levha, 512x512):
+ * deep charcoal-slate disc with refined concentric light borders and bold Amiri script.
+ */
+export function createCalligraphyMedallionTexture(arabicWord: string): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Outer charcoal-slate circular disc
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.47, 0, Math.PI * 2);
+  ctx.fillStyle = '#1b1f26';
+  ctx.fill();
+
+  // Concentric fine champagne-ivory rings
+  ctx.strokeStyle = 'rgba(232, 224, 206, 0.85)';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.435, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(232, 224, 206, 0.42)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.405, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Centered bold Arabic word using self-hosted Amiri font
+  ctx.fillStyle = '#ece4d0';
+  ctx.font = '700 185px Amiri, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText(arabicWord, cx, cy + 10);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/**
+ * Qibla wall horizontal Arabic calligraphic frieze (1024x192) inspired by
+ * mosquegrapher reference: refined dark architectural band with flowing script.
+ */
+export function createQiblaFriezeTexture(): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 192;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#1b1f26';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle double architectural border
+  ctx.strokeStyle = 'rgba(232, 224, 206, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(12, 12, w - 24, h - 24);
+  ctx.strokeStyle = 'rgba(232, 224, 206, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(22, 22, w - 44, h - 44);
+
+  // Flowing Arabic inscription with generous horizontal breathing room
+  ctx.fillStyle = '#ece4d0';
+  ctx.font = '700 48px Amiri, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText('نور على نور  ·  سلام وجمال  ·  إبداع وخط', w / 2, h / 2 + 4);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
