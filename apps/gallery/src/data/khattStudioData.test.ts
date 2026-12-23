@@ -11,6 +11,7 @@ import {
   applyKashida,
   getHijriDateLabel,
   lookupVerifiedIdentity,
+  parseSurahFromRef,
 } from './khattStudioData';
 import { buildDeviceWallpaperSvg } from '../utils/wallpaperExport';
 
@@ -19,8 +20,12 @@ describe('khattStudioData', () => {
     expect(NAMES99).toHaveLength(99);
     expect(KHATT_PALETTES).toHaveLength(12);
     expect(Object.keys(ARABIC_DICT).length).toBeGreaterThan(130);
-    expect(VERSES.length).toBeGreaterThanOrEqual(14);
+    expect(VERSES.length).toBeGreaterThanOrEqual(17);
     expect(PHRASES.length).toBeGreaterThanOrEqual(12);
+    expect(parseSurahFromRef('Quran 2:255')).toBe(2);
+    expect(parseSurahFromRef('Quran 94:5')).toBe(94);
+    expect(parseSurahFromRef('invalid')).toBe(1);
+    expect(parseSurahFromRef('Quran 999:1')).toBe(114);
   });
 
   it('analyzes verified names, direct Arabic script, and non-Arabic warnings', () => {

@@ -58,4 +58,7 @@ export interface StudioInspiration {
   weavingStyle: string;
   palette: ArtworkV1['palette'];
   sourceArtworkTitle: string;
+  initialEnglish?: string;
+  initialArabic?: string;
+  isSacred?: boolean;
 }

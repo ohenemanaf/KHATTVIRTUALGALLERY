@@ -41,12 +41,14 @@ import {
   createPointedArchShape,
 } from './shapes';
 import { Label } from './Label';
+import { AsmaMonumentalWalls } from './AsmaMonumentalWalls';
 
 interface GrandMosqueProps {
   preset: LightingPreset;
   onFloorClick?: (point: { x: number; z: number }) => void;
   walkIndicator?: { x: number; z: number } | null;
   onClickQuranShelf?: (origin: [number, number, number], alcoveIndex: number) => void;
+  onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
 }
 
 const WHITE_STONE = '#ffffff';
@@ -66,6 +68,7 @@ export function GrandMosque({
   onFloorClick,
   walkIndicator,
   onClickQuranShelf,
+  onOpenAsmaModal,
 }: GrandMosqueProps) {
   const { camera } = useThree();
   const hoverFootprintRef = useRef<THREE.Mesh>(null);
@@ -448,6 +451,9 @@ export function GrandMosque({
 
       {/* 4 Circular Calligraphic Medallions (Levha) on Interior South Facade Wall */}
       <CalligraphyMedallions key={`med-${fontsReadyTick}`} />
+
+      {/* Monumental 99 Names of Allah & Key Verses Tablets on Interior South Facade Piers */}
+      <AsmaMonumentalWalls onOpenAsmaModal={onOpenAsmaModal} />
 
       {/* Fast Rippling Reflecting Pool in the Outer Courtyard */}
       <CourtyardReflectingPool
@@ -1013,10 +1019,10 @@ function ClerestoryWindows({ skyColor, isNight }: { skyColor: string; isNight: b
 function CalligraphyMedallions() {
   const items = useMemo(
     () => [
-      { word: 'نور', pos: [-7.2, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI },
-      { word: 'سلام', pos: [7.2, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI },
-      { word: 'حكمة', pos: [-19.5, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI },
-      { word: 'جمال', pos: [19.5, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI },
+      { word: 'نور', pos: [-8.0, 8.4, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI, r: 1.12 },
+      { word: 'سلام', pos: [8.0, 8.4, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI, r: 1.12 },
+      { word: 'حكمة', pos: [-19.5, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI, r: 1.38 },
+      { word: 'جمال', pos: [19.5, 6.8, MOSQUE.facadeZ - 0.52] as [number, number, number], rotY: Math.PI, r: 1.38 },
     ],
     [],
   );
@@ -1032,7 +1038,7 @@ function CalligraphyMedallions() {
     <group>
       {items.map((item, idx) => (
         <mesh key={item.word} position={item.pos} rotation={[0, item.rotY, 0]}>
-          <circleGeometry args={[1.38, 36]} />
+          <circleGeometry args={[item.r, 36]} />
           <meshStandardMaterial
             map={textures[idx]}
             transparent

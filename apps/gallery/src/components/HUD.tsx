@@ -10,6 +10,7 @@ import {
   Moon,
   Pause,
   Sparkles,
+  Star,
   Sun,
   Sunrise,
   Sunset,
@@ -47,6 +48,8 @@ interface HUDProps {
   journeyProgress?: number;
   onOpenQuran?: () => void;
   isQuranOpen?: boolean;
+  onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
+  isAsmaOpen?: boolean;
   onMobileInputChange: (input: MobileMoveInput) => void;
 }
 
@@ -83,6 +86,8 @@ export function HUD({
   journeyProgress = 0,
   onOpenQuran,
   isQuranOpen = false,
+  onOpenAsmaModal,
+  isAsmaOpen = false,
   onMobileInputChange,
 }: HUDProps) {
   const [showHelp, setShowHelp] = useState(false);
@@ -122,6 +127,13 @@ export function HUD({
             icon: <BookOpen />,
             badge: 'Al-Fatiha – An-Nas',
           },
+          {
+            id: 'asma',
+            label: '99 Names & Verses',
+            href: '#asma',
+            icon: <Star />,
+            badge: '99 Names',
+          },
         ],
       },
       {
@@ -144,16 +156,22 @@ export function HUD({
     [isGuidedTour],
   );
 
-  const sidebarActiveId = isQuranOpen
-    ? 'quran'
-    : showFloorplan
-      ? 'map'
-      : isGuidedTour
-        ? 'tour'
-        : activeHall;
+  const sidebarActiveId = isAsmaOpen
+    ? 'asma'
+    : isQuranOpen
+      ? 'quran'
+      : showFloorplan
+        ? 'map'
+        : isGuidedTour
+          ? 'tour'
+          : activeHall;
 
   const handleSidebarNavigate = (item: GlassNavItem, event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
+    if (item.id === 'asma') {
+      onOpenAsmaModal?.('names');
+      return;
+    }
     if (item.id === 'quran') {
       onOpenQuran?.();
       return;

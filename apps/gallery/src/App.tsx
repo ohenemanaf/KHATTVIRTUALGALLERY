@@ -34,6 +34,9 @@ const CreationStudioModal = lazy(() =>
 const QuranReaderModal = lazy(() =>
   import('./components/QuranReaderModal').then((m) => ({ default: m.QuranReaderModal })),
 );
+const AsmaAndVersesModal = lazy(() =>
+  import('./components/AsmaAndVersesModal').then((m) => ({ default: m.AsmaAndVersesModal })),
+);
 const WebGLFallback = lazy(() =>
   import('./components/WebGLFallback').then((m) => ({ default: m.WebGLFallback })),
 );
@@ -70,6 +73,10 @@ export function App() {
     Math.round(computeJourneyProgress(HALLS[activeHall].spawn[2]) * 100),
   );
   const [studioInspiration, setStudioInspiration] = useState<StudioInspiration | null>(null);
+  const [asmaModalTab, setAsmaModalTab] = useState<'names' | 'verses' | null>(() => {
+    const param = new URLSearchParams(window.location.search).get('asma');
+    return param === 'names' || param === 'verses' ? param : null;
+  });
   const [editingArtwork, setEditingArtwork] = useState<ArtworkV1 | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
 
@@ -296,6 +303,55 @@ export function App() {
     [quranPagination],
   );
 
+  const handleOpenQuranAtSurah = useCallback(
+    (surahId: number) => {
+      setAsmaModalTab(null);
+      setSelectedArtwork(null);
+      setShowDirectory(false);
+      void ensureQuranLoaded().then((paginated) => {
+        setQuranSpreadIndex(getSpreadIndexForSurah(paginated, surahId));
+        setActiveHall('royal-gold');
+        setQuranPhase('open');
+        setQuranReaderVisible(true);
+      });
+    },
+    [ensureQuranLoaded],
+  );
+
+  const handleCreateSacredWallpaper = useCallback(
+    (en: string, ar: string, title: string) => {
+      setAsmaModalTab(null);
+      setEditingArtwork(null);
+      setStudioInspiration({
+        designStyle: 'Sacred Calligraphy',
+        weavingStyle: 'Clean Wallpaper',
+        palette: {
+          background: '#0e3c3b',
+          arabicFill: '#e6c268',
+          englishFill: '#f4efe2',
+          accent: '#d4af37',
+        },
+        sourceArtworkTitle: title,
+        initialEnglish: en,
+        initialArabic: ar,
+        isSacred: true,
+      });
+    },
+    [],
+  );
+
+  // Support deep-linking straight to the interior South Facade 99 Names & Key Verses wall
+  useEffect(() => {
+    const viewParam = new URLSearchParams(window.location.search).get('view');
+    if (viewParam === 'asma-wall') {
+      setActiveHall('typography');
+      setWalkGoal((prev) => ({
+        waypoints: [{ x: 0, z: 7.5, lookAt: [0, 3.6, MOSQUE.facadeZ - 0.5] }],
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    }
+  }, []);
+
   // Support deep-linking straight to any Surah (e.g. ?quran=1, ?quran=114, or ?quran=1&view=stand)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -413,7 +469,8 @@ export function App() {
         onQuranReturnedToShelf={handleQuranReturnedStep}
         onQuranReopenReader={() => setQuranReaderVisible(true)}
         onQuranFlipFrom3D={handleFlipQuranFrom3D}
-        suspendKeyboard={quranReaderVisible || Boolean(studioInspiration)}
+        onOpenAsmaModal={(tab) => setAsmaModalTab(tab)}
+        suspendKeyboard={quranReaderVisible || Boolean(studioInspiration) || Boolean(asmaModalTab)}
       />
 
       <HUD
@@ -432,6 +489,8 @@ export function App() {
         journeyProgress={journeyProgress}
         onOpenQuran={() => handleClickQuranShelf([0, 2.55, MOSQUE.northZ + 0.65])}
         isQuranOpen={quranPhase !== 'idle'}
+        onOpenAsmaModal={(tab) => setAsmaModalTab(tab)}
+        isAsmaOpen={asmaModalTab !== null}
         onMobileInputChange={setMobileInput}
       />
 
@@ -532,6 +591,17 @@ export function App() {
             Return to Shelf
           </button>
         </div>
+      )}
+
+      {asmaModalTab && (
+        <Suspense fallback={null}>
+          <AsmaAndVersesModal
+            initialTab={asmaModalTab}
+            onClose={() => setAsmaModalTab(null)}
+            onOpenQuranAtSurah={handleOpenQuranAtSurah}
+            onCreateSacredWallpaper={handleCreateSacredWallpaper}
+          />
+        </Suspense>
       )}
 
       {quranReaderVisible && quranPagination && (

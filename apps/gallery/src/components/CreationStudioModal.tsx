@@ -140,10 +140,16 @@ export function CreationStudioModal({
   const [libraryTab, setLibraryTab] = useState<LibraryTab>('custom');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [englishText, setEnglishText] = useState(editingArtwork?.sourceText.en ?? '');
-  const [arabicText, setArabicText] = useState(editingArtwork?.sourceText.ar ?? '');
-  const [arabicManualOverride, setArabicManualOverride] = useState(Boolean(editingArtwork));
-  const [isSacred, setIsSacred] = useState(false);
+  const [englishText, setEnglishText] = useState(
+    editingArtwork?.sourceText.en ?? inspiration.initialEnglish ?? '',
+  );
+  const [arabicText, setArabicText] = useState(
+    editingArtwork?.sourceText.ar ?? inspiration.initialArabic ?? '',
+  );
+  const [arabicManualOverride, setArabicManualOverride] = useState(
+    Boolean(editingArtwork || inspiration.initialArabic),
+  );
+  const [isSacred, setIsSacred] = useState(Boolean(inspiration.isSacred));
 
   const [englishFont, setEnglishFont] = useState<EnglishFontId>('montserrat');
   const [kashida, setKashida] = useState(40);

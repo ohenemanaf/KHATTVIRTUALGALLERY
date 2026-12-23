@@ -450,6 +450,9 @@ export interface VerseEntry {
 }
 
 export const VERSES: VerseEntry[] = [
+  { ar: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ', ref: 'Quran 2:255', en: 'Allah — there is no deity except Him, the Ever-Living, the Sustainer of all existence' },
+  { ar: 'اللَّهُ نُورُ السَّمَاوَاتِ وَالْأَرْضِ', ref: 'Quran 24:35', en: 'Allah is the Light of the heavens and the earth' },
+  { ar: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', ref: 'Quran 2:286', en: 'Allah does not burden a soul beyond that it can bear' },
   { ar: 'وَقُل رَّبِّ زِدْنِي عِلْمًا', ref: 'Quran 20:114', en: 'My Lord, increase me in knowledge' },
   { ar: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', ref: 'Quran 94:5', en: 'Indeed, with hardship comes ease' },
   { ar: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا', ref: 'Quran 94:6', en: 'Verily, with hardship comes ease' },
@@ -465,6 +468,15 @@ export const VERSES: VerseEntry[] = [
   { ar: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', ref: 'Quran 2:153', en: 'God is with those who persevere' },
   { ar: 'وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ', ref: 'Quran 7:156', en: 'My mercy encompasses all things' },
 ];
+
+/** Extracts the Surah number (1..114) from a reference like "Quran 94:5". */
+export function parseSurahFromRef(ref: string): number {
+  const match = ref.match(/(\d+)\s*:/);
+  if (!match) return 1;
+  const parsed = Number(match[1]);
+  if (!Number.isFinite(parsed)) return 1;
+  return Math.max(1, Math.min(114, Math.floor(parsed)));
+}
 
 export interface PhraseEntry {
   ar: string;

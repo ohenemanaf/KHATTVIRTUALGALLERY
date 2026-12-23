@@ -37,6 +37,7 @@ interface MuseumSceneProps {
   onQuranReturnedToShelf: () => void;
   onQuranReopenReader: () => void;
   onQuranFlipFrom3D: (direction: 'next' | 'prev') => void;
+  onOpenAsmaModal?: (tab: 'names' | 'verses') => void;
   suspendKeyboard?: boolean;
 }
 
@@ -88,6 +89,7 @@ export function MuseumScene({
   onQuranReturnedToShelf,
   onQuranReopenReader,
   onQuranFlipFrom3D,
+  onOpenAsmaModal,
   suspendKeyboard = false,
 }: MuseumSceneProps) {
   const initialWaypoint = HALLS[activeHall];
@@ -182,6 +184,7 @@ export function MuseumScene({
           onFloorClick={onFloorClick}
           walkIndicator={walkIndicator}
           onClickQuranShelf={onClickQuranShelf}
+          onOpenAsmaModal={onOpenAsmaModal}
         />
 
         <QuranRehalExperience
