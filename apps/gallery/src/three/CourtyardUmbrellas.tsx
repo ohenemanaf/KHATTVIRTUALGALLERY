@@ -136,11 +136,11 @@ function createUmbrellaCanopyGeometry(size = 10.8, centerLift = 0.05, rimLift = 
 }
 
 /**
- * 12 Monumental Al-Masjid an-Nabawi (Medina)–inspired retractable shading umbrellas
- * arranged across the grand white-marble Sahn Courtyard:
+ * 6 Monumental Al-Masjid an-Nabawi (Medina)–inspired retractable shading umbrellas
+ * arranged across the wide, open white-marble Sahn Courtyard:
  * - Instanced carved octagonal plinths, fluted white-marble columns, gold/turquoise
  *   geometric capitals, and warm glowing night lantern bands (4 draw calls total).
- * - Sculpted 10.8m × 10.8m lotus-ribbed PTFE canopies that gracefully shade the
+ * - Sculpted 13.0m × 13.0m lotus-ribbed PTFE canopies that gracefully shade the
  *   courtyard during Dawn/Midday/Golden and fold into lotus towers at Night
  *   (click any umbrella to toggle open/fold anytime).
  */
@@ -167,7 +167,7 @@ export function CourtyardUmbrellas({
   const targetOpen = overrideOpen !== null ? (overrideOpen ? 1.0 : 0.16) : isNight ? 0.16 : 1.0;
 
   const canopyTex = useMemo(() => createMedinaUmbrellaTexture(), []);
-  const canopyGeo = useMemo(() => createUmbrellaCanopyGeometry(10.8, 0.05, 1.95, 0.28), []);
+  const canopyGeo = useMemo(() => createUmbrellaCanopyGeometry(13.0, 0.05, 2.2, 0.3), []);
   const finialGeo = useMemo(() => createGoldFinialCrescentGeometry(0.92), []);
 
   const ribSpecs = useMemo(() => {
@@ -175,8 +175,8 @@ export function CourtyardUmbrellas({
     for (let i = 0; i < 8; i++) {
       const ang = (i * Math.PI) / 4;
       const isCorner = i % 2 === 1;
-      const reach = isCorner ? Math.hypot(5.32, 5.32) : 5.32;
-      const yEnd = isCorner ? 1.72 : 1.96;
+      const reach = isCorner ? Math.hypot(6.4, 6.4) : 6.4;
+      const yEnd = isCorner ? 1.95 : 2.2;
       specs.push({ ang, len: Math.hypot(reach, yEnd), yEnd });
     }
     return specs;
@@ -306,7 +306,7 @@ export function CourtyardUmbrellas({
         />
       </instancedMesh>
 
-      {/* 12 Animated Retractable Square Lotus PTFE Canopies */}
+      {/* 6 Animated Retractable Square Lotus PTFE Canopies */}
       {UMBRELLA_POSITIONS.map(([x, z], idx) => (
         <group
           key={`umb-${idx}`}

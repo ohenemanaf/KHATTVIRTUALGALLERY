@@ -498,7 +498,7 @@ export function GrandMosque({
       <Minaret position={[-39.5, 0, MOSQUE.southZ - 1.6]} scale={1.15} plasterBump={textures.plasterBump} diamondBump={textures.diamondBump} />
       <Minaret position={[39.5, 0, MOSQUE.southZ - 1.6]} scale={1.15} plasterBump={textures.plasterBump} diamondBump={textures.diamondBump} />
 
-      {/* 12 Iconic Al-Masjid an-Nabawi (Medina) Retractable Courtyard Shading Umbrellas */}
+      {/* 6 Iconic Al-Masjid an-Nabawi (Medina) Retractable Courtyard Shading Umbrellas */}
       <CourtyardUmbrellas
         plasterBump={textures.plasterBump}
         isNight={isNight}
@@ -1386,29 +1386,20 @@ function CourtyardRiwaqArches({ diamondBump }: { diamondBump: THREE.Texture }) {
   const placements = useMemo(() => {
     const list: { x: number; z: number; rotY: number; scaleX: number }[] = [];
     const zBays: [number, number][] = [
-      [23, 6],
-      [29.5, 7],
-      [36.5, 7],
-      [43.5, 7],
-      [50.5, 7],
-      [57.5, 7],
-      [65, 8],
+      [26, 12],
+      [38, 12],
+      [50, 12],
+      [62.5, 13],
     ];
     for (const [z, span] of zBays) {
       list.push({ x: -37.5 - 0.3, z, rotY: Math.PI / 2, scaleX: span / 6 });
       list.push({ x: 37.5 - 0.3, z, rotY: Math.PI / 2, scaleX: span / 6 });
     }
     const xBays: [number, number][] = [
-      [-33.75, 7.5],
-      [-26.25, 7.5],
-      [-18.75, 7.5],
-      [-11.25, 7.5],
-      [-3.75, 7.5],
-      [3.75, 7.5],
-      [11.25, 7.5],
-      [18.75, 7.5],
-      [26.25, 7.5],
-      [33.75, 7.5],
+      [-28.25, 18.5],
+      [-9.5, 19],
+      [9.5, 19],
+      [28.25, 18.5],
     ];
     for (const [x, span] of xBays) {
       list.push({ x, z: 69 - 0.3, rotY: 0, scaleX: span / 6 });

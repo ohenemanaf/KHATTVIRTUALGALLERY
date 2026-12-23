@@ -284,15 +284,15 @@ export function FloorplanPopover({
           </text>
         </g>
 
-        {/* 12 Medina-Style Courtyard Shading Umbrellas */}
+        {/* 6 Medina-Style Courtyard Shading Umbrellas */}
         {UMBRELLA_POSITIONS.map(([ux, uz], idx) => (
           <rect
             key={`umb-${idx}`}
-            x={toSvgX(ux) - 6}
-            y={toSvgY(uz) - 6}
-            width={12}
-            height={12}
-            rx={1.5}
+            x={toSvgX(ux) - 7.5}
+            y={toSvgY(uz) - 7.5}
+            width={15}
+            height={15}
+            rx={1.8}
             fill="#fdfaf2"
             stroke="#c9a148"
             strokeWidth={0.9}
